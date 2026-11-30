@@ -4,6 +4,12 @@ Elke versie is een stand van `main` met een tag (bijvoorbeeld `v0.9.1`). Wat liv
 
 ## Volgende versie (in de maak)
 
+**Beveiliging** (audit 24 november 2026)
+- Redirect-allowlist van Supabase Auth zonder wildcard (H1, live); minimale wachtwoordlengte 12 (live).
+- Beheer vraagt een code uit een authenticator-app (TOTP). De database geeft beheerrechten pas bij aal2 met migratie
+  `20261124100000_beheer_alleen_met_tweestap` (nog niet live: eerst app koppelen).
+- Open redirect na het inloggen via `/%09/…` dicht (M1).
+
 **UX-audit "volwassen maken"** ([plan](plan.md), README 145; geen migraties)
 - Plekpagina: eerst de vertrektijd (groot), dan de prijs, dan aankomst, open en reserveren. Eén hoofdknop Route
   openen; geen rij met vier knoppen en geen springlinks meer. Op een computer staat de vertrektijd zonder scrollen in
