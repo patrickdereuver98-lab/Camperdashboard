@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useHydrated } from "@/lib/use-media";
 import { CONSENT_VERSION, readConsent, useConsent, useWelcomeSeen, writeConsent } from "@/lib/store";
 import { supabase } from "@/lib/supabase-browser";
@@ -50,7 +50,29 @@ export function CookieBanner() {
   const waitForWelcome = mounted && window.location.pathname === "/" && !consent && !welcomeSeen;
   // Beheer telt geen bezoek en heeft geen cookievraag nodig (beheerdashboard, 26 november 2026)
   const inAdmin = mounted && window.location.pathname.startsWith("/admin");
-  if (!mounted || waitForWelcome || (inAdmin && !forced) || (!needed && !forced)) return null;
+  const visible = !(!mounted || waitForWelcome || (inAdmin && !forced) || (!needed && !forced));
+
+  // Hoogte van de balk als CSS-variabele (--cookie-banner-h), zodat zwevende panelen (het kaartpaneel) erboven blijven
+  // in plaats van eronder te verdwijnen (kaartronde 30 november 2026)
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = document.documentElement;
+    const el = box.current;
+    if (!visible || !el) {
+      root.style.removeProperty("--cookie-banner-h");
+      return;
+    }
+    const set = () => root.style.setProperty("--cookie-banner-h", `${Math.round(el.getBoundingClientRect().height)}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty("--cookie-banner-h");
+    };
+  }, [visible]);
+
+  if (!visible) return null;
 
   const close = (a: boolean) => {
     save(a);
@@ -62,6 +84,7 @@ export function CookieBanner() {
   // klapt de uitleg open.
   return (
     <div
+      ref={box}
       role="dialog"
       aria-modal="false"
       aria-labelledby="cookie-titel"

@@ -34,6 +34,29 @@ async function pickStip(page: Page, panel: Locator) {
   await expect(panel).toBeVisible();
 }
 
+/** Het midden van het element is aanklikbaar: daar ligt het element zelf (of een kind ervan), niets eroverheen */
+async function expectOnTop(loc: import("@playwright/test").Locator) {
+  const hit = await loc.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return !!top && (top === el || el.contains(top));
+  });
+  expect(hit, "knop ligt onder iets anders (tabbalk of cookiebalk)").toBe(true);
+}
+
+test("kaartpaneel op een kleine telefoon met cookiebalk: Route openen ligt bovenop", async ({ page, request, isMobile }) => {
+  test.skip(!isMobile, "alleen telefoon");
+  await page.setViewportSize({ width: 375, height: 667 });
+  const all = (await (await request.get("/api/places")).json()) as P[];
+  const p = all[5];
+  // Geen cookiekeuze: de balk staat er, zoals bij een eerste bezoek
+  await page.goto(`/zoeken?kaart=1&waar=Test&lat=${p.lat}&lng=${p.lng}&straal=1`);
+  await expect(page.getByRole("dialog", { name: /Mogen we bezoek tellen/ })).toBeVisible();
+  const panel = page.getByRole("region", { name: /Gekozen plek/ });
+  await pickStip(page, panel);
+  await expectOnTop(panel.getByRole("button", { name: "Route openen", exact: true }));
+});
+
 test.describe("Zoeken: lijst, kaart en terug", () => {
   test("filters blijven staan na een plek bekijken en terug (lijst)", async ({ page }) => {
     await consent(page);
@@ -65,6 +88,9 @@ test.describe("Zoeken: lijst, kaart en terug", () => {
     await expect(panel.getByRole("button", { name: "Route", exact: true })).toHaveCount(0);
     await expect(panel.getByRole("link", { name: "Bekijk plek" })).toBeVisible();
     await expect(panel.getByRole("button", { name: /bewaren in Mijn reis/ })).toBeVisible();
+    // Kaartronde 30 november 2026: de knoppen liggen echt bovenop, niet onder de tabbalk of de cookiebalk
+    await expectOnTop(panel.getByRole("button", { name: "Route openen", exact: true }));
+    await expectOnTop(panel.getByRole("link", { name: "Bekijk plek" }));
 
     // Sluiten en opnieuw kiezen
     await panel.getByRole("button", { name: "Sluiten" }).click();

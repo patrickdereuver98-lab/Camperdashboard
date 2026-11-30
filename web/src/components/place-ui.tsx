@@ -548,6 +548,19 @@ export function DepartureChip({ place, compact = false }: { place: DepartureFact
   );
 }
 
+/** Prijs op één regel ("vanaf € 18 per nacht"), voor het kaartpaneel waar de ruimte krap is */
+function InlinePrice({ place }: { place: PlaceSummary }) {
+  const price = cardPrice(place);
+  if (!price) return <span className="text-sm text-muted">Prijs onbekend</span>;
+  const sub = price.extras || place.touristTaxIncluded === false ? "+ toeslagen" : price.perNight ? "per nacht" : undefined;
+  return (
+    <span className="whitespace-nowrap">
+      <span className="font-display text-h3 font-semibold text-ink">{price.value}</span>
+      {sub && <span className="ml-1 text-sm text-ink-2">{sub}</span>}
+    </span>
+  );
+}
+
 function CardPrice({ place }: { place: PlaceSummary }) {
   const price = cardPrice(place);
   if (!price) return <p className="ml-auto max-w-20 shrink-0 text-right text-sm leading-tight text-muted">Prijs onbekend</p>;
@@ -666,50 +679,57 @@ export function MapPick({
         opacity: leaving ? 0 : dy > 0 ? Math.max(0.4, 1 - dy / 240) : undefined,
         transition: dragging ? "none" : "transform 220ms var(--ease-out), opacity 220ms var(--ease-out)",
       }}
-      className="animate-rise absolute inset-x-2 bottom-2 z-20 touch-none rounded-2xl bg-surface p-3 pt-2 shadow-float select-none"
+      // Boven de cookiebalk zolang die er staat (--cookie-banner-h, gezet door cookie-banner.tsx)
+      className="animate-rise absolute inset-x-2 bottom-[calc(0.5rem+var(--cookie-banner-h,0px))] z-20 touch-none rounded-2xl bg-surface p-3 pt-1 shadow-float select-none"
     >
-      {/* Greepje: zegt "je kunt dit omhoog vegen"; de knop Bekijk plek doet hetzelfde */}
-      <span aria-hidden="true" className="mx-auto mb-2 block h-1 w-10 rounded-full bg-line" />
+      {/* Compact (kaartronde 30 november 2026): bovenregel met vorige, greepje en positie, volgende en sluiten; geen
+          aparte rij met pijlen en geen voorzieningen meer, zodat Route openen ook op een iPhone SE in beeld blijft.
+          Greepje: zegt "je kunt dit omhoog vegen"; de knop Bekijk plek doet hetzelfde */}
+      <div className="-mx-1 flex h-11 items-center">
+        {onPrev || onNext ? (
+          <button type="button" onClick={onPrev} disabled={!onPrev} aria-label="Vorige plek" className="grid h-11 w-11 place-items-center rounded-lg hover:bg-sunken disabled:opacity-30">
+            <Icon name="chevronLeft" size={20} />
+          </button>
+        ) : (
+          <span className="w-11" />
+        )}
+        <div className="flex flex-1 flex-col items-center gap-1">
+          <span aria-hidden="true" className="block h-1 w-10 rounded-full bg-line" />
+          {position && <span className="text-sm leading-none text-muted tabular-nums">{position}</span>}
+        </div>
+        {onPrev || onNext ? (
+          <button type="button" onClick={onNext} disabled={!onNext} aria-label="Volgende plek" className="grid h-11 w-11 place-items-center rounded-lg hover:bg-sunken disabled:opacity-30">
+            <Icon name="chevronRight" size={20} />
+          </button>
+        ) : (
+          <span className="w-11" />
+        )}
+        <button type="button" onClick={onClose} aria-label="Sluiten" className="grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-sunken">
+          <Icon name="x" size={18} />
+        </button>
+      </div>
+      {/* Zelfde volgorde als de plekpagina: wat en waar, vertrek, prijs, aankomst */}
       <div className="flex gap-3">
-        <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-lg bg-sunken">
+        <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-sunken">
           <PlacePhoto src={place.imageUrl} alt={`Foto van ${place.name}`} kind={place.kind} town={place.town} className="h-full w-full" />
         </div>
-        <div className="min-w-0 flex-1 space-y-1 pr-9">
-          <h2 className="font-display text-h3 font-semibold">{place.name}</h2>
+        <div className="min-w-0 flex-1 space-y-1">
+          <h2 className="line-clamp-2 font-display text-h3 font-semibold">{place.name}</h2>
           {drive && <p className="text-ink">{drive}</p>}
           <p className="truncate text-sm text-ink-2">
             {place.kind ? KIND_LABEL[place.kind] : "Camperplaats"} in {place.town}
           </p>
-          <DepartureChip place={place} />
-          {arrival && <p className="text-sm text-ink-2">{arrival}</p>}
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Sluiten"
-          className="absolute top-2.5 right-1.5 grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-sunken"
-        >
-          <Icon name="x" size={18} />
-        </button>
       </div>
-      <div className="mt-3 flex items-end justify-between gap-3">
-        <FacilitySigns place={place} max={4} size={22} />
-        <CardPrice place={place} />
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <DepartureChip place={place} />
+        <InlinePrice place={place} />
       </div>
-      {(onPrev || onNext) && (
-        <div className="mt-2 flex items-center justify-between text-sm">
-          <button type="button" onClick={onPrev} disabled={!onPrev} aria-label="Vorige plek" className="grid h-11 w-11 place-items-center rounded-lg hover:bg-sunken disabled:opacity-30">
-            <Icon name="chevronLeft" size={20} />
-          </button>
-          {position && <span className="text-muted tabular-nums">{position}</span>}
-          <button type="button" onClick={onNext} disabled={!onNext} aria-label="Volgende plek" className="grid h-11 w-11 place-items-center rounded-lg hover:bg-sunken disabled:opacity-30">
-            <Icon name="chevronRight" size={20} />
-          </button>
-        </div>
-      )}
+      {arrival && <p className="mt-1 text-sm text-ink-2">{arrival}</p>}
       <div className="mt-3 grid grid-cols-[1fr_1fr_auto] items-center gap-2">
-        <NavigateButton to={place} slug={place.slug} className="flex h-12 items-center justify-center gap-2 rounded-lg bg-forest font-semibold text-on-forest hover:bg-forest-deep">
-          <Icon name="route" size={18} /> Route openen
+        {/* Onder 360 px zonder icoon, zodat "Route openen" op één regel past (iPhone SE) */}
+        <NavigateButton to={place} slug={place.slug} className="flex h-12 items-center justify-center gap-2 rounded-lg bg-forest px-2 font-semibold whitespace-nowrap text-on-forest hover:bg-forest-deep">
+          <Icon name="route" size={18} className="hidden min-[360px]:block" /> Route openen
         </NavigateButton>
         <Link
           href={`/plek/${place.slug}`}
