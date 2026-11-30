@@ -63,8 +63,7 @@ test("tussenstop, notitie, omdraaien en ongedaan maken", async ({ page, request 
   await expect(stops.first().getByTestId("stop-note-scope")).toHaveText("Privé");
 
   // Omdraaien en terug
-  // Omdraaien zit in het menu Meer reisopties (ontwerpronde 2)
-  await page.getByRole("button", { name: "Meer reisopties" }).click();
+  // Reisopties staan als knoppen naast elkaar
   await page.getByRole("button", { name: "Omdraaien" }).click();
   await expect(stops.first()).toContainText(picked[2].name);
   await page.getByTestId("undo-toast").getByRole("button", { name: "Ongedaan maken" }).click();
@@ -215,8 +214,7 @@ test("meerdere reizen en een eigen punt: aanmaken, punt toevoegen, hernoemen, wi
   await expect(page.getByTestId("trip-name")).toHaveText("Mijn reis");
   await expect(page.getByTestId("trip-stop")).toHaveCount(2);
 
-  // Nieuwe reis
-  await page.getByRole("button", { name: "Reizen" }).click();
+  // Nieuwe reis: knoppen staan naast de naam, niets weggeklapt
   await page.getByRole("button", { name: "Nieuwe reis" }).click();
   await page.getByLabel("Naam van de nieuwe reis").fill("Ardennen");
   await page.getByRole("button", { name: "Reis maken" }).click();
@@ -240,7 +238,6 @@ test("meerdere reizen en een eigen punt: aanmaken, punt toevoegen, hernoemen, wi
   await expect(stops.first().getByRole("link", { name: "Oma" })).toHaveCount(0);
 
   // Hernoemen
-  await page.getByRole("button", { name: /Reizen/ }).click();
   await page.getByRole("button", { name: "Naam wijzigen" }).click();
   await page.getByLabel("Naam van deze reis").fill("Ardennen 2027");
   await page.getByRole("button", { name: "Bewaren" }).click();

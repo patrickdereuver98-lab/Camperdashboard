@@ -146,11 +146,10 @@ test.describe("Mijn reis", () => {
     await expect(next.getByRole("button", { name: "Route openen", exact: true })).toBeVisible();
     await expect(next.getByRole("button", { name: "Route", exact: true })).toHaveCount(0);
 
-    // Instellingen staan dicht en nemen geen ruimte boven de stops: start en datum, en het reisopties-menu
+    // Start en datum staan dicht; de reisopties staan als knoppen naast elkaar
     await expect(page.getByTestId("trip-setup")).not.toHaveAttribute("open", "");
     await expect(page.getByText("Vertrekdatum", { exact: true })).toBeHidden();
-    await expect(page.getByRole("button", { name: "Meer reisopties" })).toHaveAttribute("aria-expanded", "false");
-    await expect(page.getByRole("button", { name: "Omdraaien" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Omdraaien" })).toBeVisible();
 
     // Volgorde wijzigen zonder slepen
     await expect(stops.first()).toContainText(picked[0].name);

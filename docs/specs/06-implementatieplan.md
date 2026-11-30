@@ -379,6 +379,8 @@ functions: alleen presentatie.
 - ✅ Fase E en F: Dichtbij hoogstens twee uitwegen en locatie geweigerd met zoekveld, kaartpaneel met Route openen en
   hartje, rijtijd nooit bij hemelsbreed (`driveSummary`), Mijn reis Route openen en uitleg bij onbekende vertrektijd.
   e2e `map-and-trip-flow.spec.ts`.
+- ✅ Mijn reis niets wegstoppen (Patrick, 30 november 2026): reizen als tabjes, Nieuwe reis, Naam wijzigen en Reis
+  verwijderen naast de naam (`trip-switcher.tsx`), reisopties als losse knoppen in plaats van het menu Meer reisopties.
 - ✅ Woordenboek, statustaal en informatiedichtheid in de stijlgids (§11a).
 - ✅ Fase G: Doe mee met één primaire actie, Plek aanmelden in vier stappen (e2e `plek-aanmelden.spec.ts`),
   woordenboek doorgevoerd, laadscherm plekpagina in de nieuwe maten.

@@ -47,7 +47,10 @@ import { ExpensesPanel } from "./expenses-panel";
 import { RoutePrefsPanel, vehicleText } from "./route-prefs-panel";
 import { SharedCard } from "./shared-card";
 import { LegRow, OvernightList, Reorder, StopItem } from "./stop-list";
-import { NextStop, TripMoreMenu } from "./next-stop";
+import { NextStop } from "./next-stop";
+
+/** Reisacties naast elkaar als knoppen (besluit Patrick, 30 november 2026: niets wegstoppen) */
+const tripAction = "flex h-11 items-center gap-1.5 rounded-md border border-line bg-surface px-3.5 font-semibold hover:border-forest disabled:opacity-50 disabled:hover:border-line";
 import { TripSwitcher } from "./trip-switcher";
 import { assumedText, dataDateText, fromPriceNote, surchargeNote } from "./trip-notes";
 
@@ -352,16 +355,17 @@ export function TripApp() {
   // Naam van de reis met de lijst met reizen; in de lege toestand is "Je reis is nog leeg" de kop
   const header = (asHeading: boolean) => (
     <div className="text-left">
-      {asHeading ? (
-        <h1 className="font-display text-h1 font-semibold" data-testid="trip-name">
-          {trips.active.name}
-        </h1>
-      ) : (
-        <p className="font-display text-h2 font-semibold" data-testid="trip-name">
-          {trips.active.name}
-        </p>
-      )}
-      <TripSwitcher trips={trips} linkedId={linkedId} signedIn={!!session} onRemoved={onTripRemoved} />
+      <TripSwitcher trips={trips} linkedId={linkedId} signedIn={!!session} onRemoved={onTripRemoved}>
+        {asHeading ? (
+          <h1 className="font-display text-h1 font-semibold" data-testid="trip-name">
+            {trips.active.name}
+          </h1>
+        ) : (
+          <p className="font-display text-h2 font-semibold" data-testid="trip-name">
+            {trips.active.name}
+          </p>
+        )}
+      </TripSwitcher>
     </div>
   );
 
@@ -606,8 +610,9 @@ export function TripApp() {
         >
           <Icon name={shared ? "check" : "share"} size={18} /> {shared ? "Link gekopieerd" : "Delen"}
         </button>
-        <TripMoreMenu
-          items={[
+        {(
+          [
+
             { label: optimizing ? "Rekenen…" : "Slimste volgorde", icon: "route", onSelect: optimize, disabled: optimizing || stops.length < 2 },
             { label: "Omdraaien", icon: "swap", onSelect: () => withUndo("Volgorde omgedraaid.", () => trip.reverse()), disabled: stops.length < 2 },
             { label: "Als tekst delen", icon: "list", onSelect: async () => {
@@ -622,8 +627,18 @@ export function TripApp() {
               }
             } },
             { label: "Statistieken", icon: "chart", href: "/mijn-reis/statistieken" },
-          ]}
-        />
+                    ] as { label: string; icon: Parameters<typeof Icon>[0]["name"]; onSelect?: () => void; href?: string; disabled?: boolean }[]
+        ).map((it) =>
+          it.href ? (
+            <Link key={it.label} href={it.href} className={tripAction}>
+              <Icon name={it.icon} size={18} /> {it.label}
+            </Link>
+          ) : (
+            <button key={it.label} type="button" disabled={it.disabled} onClick={it.onSelect} className={tripAction}>
+              <Icon name={it.icon} size={18} /> {it.label}
+            </button>
+          ),
+        )}
         {textCopied && (
           <p role="status" className="text-sm font-semibold text-forest">
             Tekst gekopieerd
