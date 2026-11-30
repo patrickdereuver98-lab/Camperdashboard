@@ -126,7 +126,7 @@ Gaat vóór de rest van fase 1 en 2. Volgorde: eerst beheer beschermen en meten,
 |---|---|---|---|---|
 | 2.1 Eén merk (R49, R50, R52, R53) | ✅ | Agent | Ja, 8 nov | Hoofdactie op de start zonder schaduw (stijlgids §7) |
 | 2.2 Toegankelijk (R30, R31) | ✅ | Agent | Ja, 8 nov | Admin-`Segmented` gebruikt nog `role="radio"` op knoppen (alleen beheer) |
-| 2.3 Snel op 4G (R33 tot en met R36) | 🔄 | Agent | Ja, 8 nov | R34 en R35 af; R33 en R36 zo ver als besloten (README 114 en 115). Zoeken haalt het doel nog niet (TBT 594 ms, LCP 3,0 s) |
+| 2.3 Snel op 4G (R33 tot en met R36) | 🔄 | Agent | Ja, 8 nov | R34 en R35 af; R33 en R36 zo ver als besloten (README 114 en 115). Zoeken haalt het doel nog niet (TBT 594 ms, LCP 3,0 s). Ronde 30 november (lab, offline build, 412 px, 1,6 Mbit/s en 150 ms, CPU 4×, mediaan van 3): motion uit de bundel van zoeken (filterchips met CSS, 266 → 212 kB JS), galerijfoto 2 en verder pas na foto 1 of bij vegen (plek-LCP 4,2 → 3,1 s), grote bestemmingstegels op de start met voorrang (LCP 3,3 → 2,4 s). Zoeken blijft LCP ±4,5 s door de foto's van de kaarten en `/api/places` (261 kB br) |
 | 2.4 Reizen zonder wrijving (R51, R54) | ✅ | Agent | Ja, 8 nov | Geen |
 | 2.5 Inbox en limieten (R11 tot en met R14, R26) | ✅ | Agent | Ja, 8 nov | Geen |
 | 2.6 Vindbaar (R38, R39) | 🔄 | Agent | Ja, 8 nov | R38 af; R39 deels (SEO-06 tot en met 15 per punt) |

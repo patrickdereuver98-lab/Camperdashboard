@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, ViewTransition } from "react";
+import { useCallback, useEffect, useId, useRef, useState, ViewTransition } from "react";
 import { formatDuration, formatMonth, pluralize, scoreLabel } from "@/lib/format";
 import { coarse, formatKm, type LatLng } from "@/lib/geo";
 import { errorMessage, formValue, supabase } from "@/lib/supabase-browser";
@@ -37,6 +37,10 @@ export function Gallery({ slug, name, photos, kind, town }: { slug: string; name
   const visible = photos.filter((p) => !failed.includes(p.url));
   // Schermvullend bekijken (G4): index van de foto, of null
   const [full, setFull] = useState<number | null>(null);
+  // De volgende foto's pas laden als de eerste staat of als je gaat bladeren: anders delen ze op 4G de lijn met de
+  // eerste foto (LCP) en komt die tot twee keer zo laat binnen. loading="lazy" helpt hier niet: ze staan er direct naast.
+  const [rest, setRest] = useState(false);
+  const showRest = useCallback(() => setRest(true), []);
   const go = (i: number) => {
     const el = track_.current;
     if (!el) return;
@@ -60,7 +64,12 @@ export function Gallery({ slug, name, photos, kind, town }: { slug: string; name
     <div className="relative">
       <div
         ref={track_}
-        onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
+        onScroll={(e) => {
+          setRest(true);
+          setIndex(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth));
+        }}
+        onPointerDown={showRest}
+        onFocus={showRest}
         className="no-scrollbar flex h-[200px] snap-x snap-mandatory overflow-x-auto bg-sunken sm:h-auto sm:aspect-[21/9] sm:rounded-lg lg:aspect-auto lg:h-80"
         // Scrollbaar vak: met Tab bereikbaar, dan bladeren met de pijltjes (WCAG 2.1.1)
         tabIndex={0}
@@ -69,7 +78,10 @@ export function Gallery({ slug, name, photos, kind, town }: { slug: string; name
         aria-label={`Foto's van ${name}`}
       >
         {visible.map((p, i) => {
-          const photo = (
+          // Vak van dezelfde grootte zolang de foto nog wacht: vegen en "1 / 4" werken gewoon
+          const photo = i > 0 && !rest ? (
+            <div className="h-full w-full bg-sunken" aria-hidden="true" />
+          ) : (
             <PlacePhoto
               src={p.url}
               alt={i === 0 ? `Foto van ${name}` : `Foto ${i + 1} van ${name}`}
@@ -79,6 +91,7 @@ export function Gallery({ slug, name, photos, kind, town }: { slug: string; name
               // Alleen de eerste foto meteen en met voorrang (LCP); de rest pas als je erheen veegt (R35)
               eager={i === 0}
               className="h-full w-full"
+              onLoad={i === 0 ? showRest : undefined}
               onFail={() => setFailed((f) => [...f, p.url])}
             />
           );

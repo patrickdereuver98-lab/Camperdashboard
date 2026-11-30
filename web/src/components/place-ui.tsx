@@ -46,6 +46,7 @@ export function PlacePhoto({
   sizes = "small",
   eager = sizes === "large",
   onFail,
+  onLoad,
 }: {
   src?: string;
   alt: string;
@@ -56,6 +57,8 @@ export function PlacePhoto({
   /** Bovenaan de pagina: meteen laden (grootste beeld bij openen, LCP) */
   eager?: boolean;
   onFail?: () => void;
+  /** De foto staat (scherp genoeg) in beeld */
+  onLoad?: () => void;
 }) {
   // Volgorde: verkleinde WebP van de grote versie (wsrv.nl), de grote versie zelf, het origineel van de site.
   // wsrv.nl vergroot nooit (&we), dus de echte breedte blijft meetbaar voor de scherptecheck hieronder. Bewust geen
@@ -93,9 +96,10 @@ export function PlacePhoto({
       setFit("cover");
       return;
     }
+    onLoad?.();
     // Alleen in de grote galerij; een smalle kaartfoto mag gewoon bijgesneden worden
     if (sizes === "large" && fit === "cover" && (ratio / box > 1.8 || box / ratio > 1.45)) setFit("photo");
-  }, [sizes, onFail, fit, src]);
+  }, [sizes, onFail, onLoad, fit, src]);
   // Een foto die al vóór de hydratatie laadde of faalde, mist het load- of error-event
   useEffect(() => {
     const img = ref.current;
@@ -153,19 +157,22 @@ export function CreditedPhoto({
   title,
   subtitle,
   className = "",
+  eager = false,
 }: {
   photos: { src: string; credit?: string }[];
   alt: string;
   title: string;
   subtitle: string;
   className?: string;
+  /** Bovenin beeld: meteen en met voorrang laden */
+  eager?: boolean;
 }) {
   const [index, setIndex] = useState(0);
   const onFail = useCallback(() => setIndex((i) => i + 1), []);
   const photo = photos[index];
   return (
     <>
-      <PlacePhoto key={photo?.src ?? "leeg"} src={photo?.src} alt={alt} className={className} onFail={onFail} />
+      <PlacePhoto key={photo?.src ?? "leeg"} src={photo?.src} alt={alt} className={className} eager={eager} onFail={onFail} />
       <div className="absolute inset-0 bg-gradient-to-t from-[#14281d]/80 via-[#14281d]/20 to-transparent" />
       <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4">
         <h3 className="font-display text-h3 font-semibold text-[#fffcf6]">{title}</h3>

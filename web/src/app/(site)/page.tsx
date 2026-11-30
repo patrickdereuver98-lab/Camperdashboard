@@ -143,6 +143,8 @@ export default async function Home() {
                   alt={`Camperplaatsen in ${d.prov}`}
                   title={d.prov}
                   subtitle={`${nf.format(d.count)} plekken`}
+                  // De twee grote tegels staan bovenin beeld: met voorrang laden (grootste beeld op de start, LCP)
+                  eager={i < 2}
                   className="absolute inset-0 h-full w-full transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
                 />
               </Link>
