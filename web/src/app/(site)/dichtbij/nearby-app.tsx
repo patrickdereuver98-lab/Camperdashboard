@@ -2,14 +2,17 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { coarse, formatKm, type LatLng } from "@/lib/geo";
-import { formatDuration, pluralize } from "@/lib/format";
-import { confirmedFirst, FACILITIES, isOpenOn, type FacilityKey } from "@/lib/search";
+import { coarse, type LatLng } from "@/lib/geo";
+import { pluralize } from "@/lib/format";
+import { confirmedFirst, DEFAULT_FILTERS, FACILITIES, isOpenOn, type FacilityKey } from "@/lib/search";
 import {
   activeFilterLabels,
+  arrivalIsCause,
+  driveSummary,
   clearedChoices,
   closerSuggestions,
   NEARBY_DEFAULTS,
+  NEARBY_WAYS_OUT,
   nearbySuggestions,
   nearestPlaces,
   nearestIsFar,
@@ -22,10 +25,10 @@ import { useMediaQuery } from "@/lib/use-media";
 import type { PlaceSummary } from "@/lib/types";
 import { CardSkeleton, MapPick, PlaceCard, RESULT_LIST } from "@/components/place-ui";
 import { PlaceMap } from "@/components/place-map";
-import { Icon } from "@/components/icons";
+import { Icon, BrandMark } from "@/components/icons";
 import { Chip } from "@/components/chip";
 import { DataDate } from "@/components/data-date";
-import { Landscape } from "@/components/landscape";
+import { DestinationSearch } from "@/components/destination-search";
 import { Sign, type SignName } from "@/components/sign";
 
 type Status = "idle" | "locating" | "denied" | "unavailable" | "ready";
@@ -146,10 +149,9 @@ export function NearbyApp() {
   if (status !== "ready" || !pos) {
     return (
       <div className="mx-auto max-w-xl px-4 pt-8 text-center sm:pt-14">
-        <div className="animate-rise relative mx-auto h-36 overflow-hidden rounded-2xl shadow-lift">
-          <Landscape seed="dichtbij" variant={0} van wide className="absolute inset-0 h-full w-full" />
-        </div>
-        <h1 className="mt-6 font-display text-h1 font-semibold">Waar kun je vannacht staan?</h1>
+        {/* Beeldmerk in plaats van de grote landschapstekening: kleiner en van ons eigen logo (Patrick, 27 november 2026) */}
+        <BrandMark width={128} className="animate-rise mx-auto" />
+        <h1 className="mt-4 font-display text-h1 font-semibold">Waar kun je vannacht staan?</h1>
         <p className="mt-2 text-ink-2 sm:text-lg">
           Deel je locatie en we zetten de plekken om je heen op een rij, gesorteerd op echte rijtijd.
         </p>
@@ -163,15 +165,20 @@ export function NearbyApp() {
           {status === "locating" ? "Locatie bepalen…" : "Gebruik mijn locatie"}
         </button>
         {(status === "denied" || status === "unavailable") && (
-          <div role="alert" className="mt-5 rounded-lg border border-alert/40 bg-alert-tint p-4 text-alert">
-            <p>
-              {status === "denied"
-                ? "Je hebt geen toegang tot je locatie gegeven. Sta het toe in de instellingen van je browser, of zoek op plaatsnaam."
-                : "Je locatie kon niet worden bepaald. Probeer het opnieuw of zoek op plaatsnaam."}
+          <div role="status" className="mt-6 text-left" data-testid="nearby-no-location">
+            <p className="text-center text-ink-2">
+              {status === "denied" ? "Je locatie is niet toegestaan, dus we kunnen geen plekken dichtbij tonen." : "We kunnen je locatie nu niet bepalen."}
             </p>
-            <Link href="/zoeken" className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-md border border-line bg-surface px-4 font-semibold text-ink hover:border-forest">
-              <Icon name="search" size={18} /> Zoek op plaats
-            </Link>
+            <div className="mt-4">
+              <p className="mb-2 font-display text-h3 font-semibold">Zoek op een plaats of streek</p>
+              <DestinationSearch variant="bar" base={DEFAULT_FILTERS} />
+            </div>
+            {status === "denied" && (
+              <details className="mt-4 text-sm text-ink-2">
+                <summary className="min-h-11 cursor-pointer py-2.5 font-semibold text-forest">Hoe zet ik locatie aan?</summary>
+                <p className="pb-2">Sta locatie toe voor deze site in de instellingen van je browser en tik daarna op Gebruik mijn locatie.</p>
+              </details>
+            )}
           </div>
         )}
         <p className="mt-6 text-sm text-muted">Je locatie wordt alleen gebruikt om afstanden te berekenen en niet opgeslagen.</p>
@@ -183,6 +190,7 @@ export function NearbyApp() {
   const list = withinDrive(all, drives, within30);
   const active = activeFilterLabels(choices, vehicle);
   const suggestions = places && list.length === 0 ? nearbySuggestions(places, pos, choices, vehicle, { farther: all.length }) : [];
+  const arrivalCause = !!places && list.length === 0 && all.length === 0 && arrivalIsCause(places, pos, choices, vehicle);
   // Wel plekken, maar de dichtste is ver weg: welke ene aanpassing geeft een plek dichterbij? Pas als de rijtijden er
   // zijn (of zeker niet komen), anders springt het voorstel weg zodra ze binnenkomen.
   const far = places && (drives || driveError) ? nearestIsFar(list, drives) : false;
@@ -200,27 +208,27 @@ export function NearbyApp() {
         </div>
         <ul className="no-scrollbar -mx-3 mt-1 flex gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:mt-3 sm:flex-wrap sm:px-0">
           <li className="shrink-0">
-            <Chip pressed={openNow} onClick={() => set({ openNow: !openNow })} className="pl-1.5">
-              <Sign name="calendar" size={24} state={openNow ? "on" : "unknown"} />
+            <Chip pressed={openNow} onClick={() => set({ openNow: !openNow })} >
+              <Sign name="calendar" size={22} bare />
               Nu open
             </Chip>
           </li>
           <li className="shrink-0">
-            <Chip pressed={arriveNow} onClick={() => set({ arriveNow: !arriveNow })} className="pl-1.5">
-              <Sign name="clock" size={24} state={arriveNow ? "on" : "unknown"} />
+            <Chip pressed={arriveNow} onClick={() => set({ arriveNow: !arriveNow })} >
+              <Sign name="clock" size={22} bare />
               Nu nog aankomen
             </Chip>
           </li>
           <li className="shrink-0">
-            <Chip pressed={within30} onClick={() => set({ within30: !within30 })} className="pl-1.5">
-              <Sign name="camper" size={24} state={within30 ? "on" : "unknown"} />
+            <Chip pressed={within30} onClick={() => set({ within30: !within30 })} >
+              <Sign name="camper" size={22} bare />
               Binnen 30 min
             </Chip>
           </li>
           {vehicle.lengthM && (
             <li className="shrink-0">
-              <Chip pressed={!lengthOff} onClick={() => set({ lengthOff: !lengthOff })} className="pl-1.5">
-                <Sign name="length" size={24} state={lengthOff ? "unknown" : "on"} />
+              <Chip pressed={!lengthOff} onClick={() => set({ lengthOff: !lengthOff })} >
+                <Sign name="length" size={22} bare />
                 Mijn camper ({String(vehicle.lengthM).replace(".", ",")} m)
               </Chip>
             </li>
@@ -232,8 +240,8 @@ export function NearbyApp() {
             ] as const
           ).map(([g, label]) => (
             <li key={g} className="shrink-0">
-              <Chip pressed={departure === g} onClick={() => set({ departure: departure === g ? undefined : g })} className="pl-1.5">
-                <Sign name="clock" size={24} state={departure === g ? "on" : "unknown"} />
+              <Chip pressed={departure === g} onClick={() => set({ departure: departure === g ? undefined : g })}>
+                <Sign name="clock" size={22} bare />
                 {label}
               </Chip>
             </li>
@@ -242,8 +250,8 @@ export function NearbyApp() {
             const on = facilities.includes(f.key);
             return (
               <li key={f.key} className="shrink-0">
-                <Chip pressed={on} onClick={() => set({ facilities: on ? facilities.filter((k) => k !== f.key) : [...facilities, f.key as FacilityKey] })} className="pl-1.5">
-                  <Sign name={f.icon as SignName} size={24} state={on ? "on" : "unknown"} />
+                <Chip pressed={on} onClick={() => set({ facilities: on ? facilities.filter((k) => k !== f.key) : [...facilities, f.key as FacilityKey] })}>
+                  <Sign name={f.icon as SignName} size={22} bare />
                   {f.label}
                 </Chip>
               </li>
@@ -273,6 +281,7 @@ export function NearbyApp() {
                 onPrev={pickedIndex > 0 ? () => setPicked(list[pickedIndex - 1].place.slug) : undefined}
                 onNext={pickedIndex < list.length - 1 ? () => setPicked(list[pickedIndex + 1].place.slug) : undefined}
                 position={`${pickedIndex + 1} van ${list.length}`}
+                drive={<DriveLabel drive={drives?.[pickedPlace.slug]} km={list[pickedIndex]?.km ?? 0} eta />}
               />
             )}
           </div>
@@ -286,14 +295,15 @@ export function NearbyApp() {
             : list.length === 0
               ? within30 && drives && all.length > 0
                 ? "Geen plekken binnen 30 minuten rijden met deze keuzes."
-                : "Geen plekken binnen 80 km met deze keuzes."
+                : arrivalCause
+                  ? "Geen plekken waar je nu nog kunt aankomen."
+                  : "Geen plekken binnen 80 km met deze keuzes."
               : drives
                 ? `${pluralize(list.length, "plek", "plekken")}, dichtstbij eerst (rijtijd).`
                 : driveError
                   ? `${pluralize(list.length, "plek", "plekken")}, dichtstbij eerst. Rijtijden lukken nu niet, je ziet de afstand hemelsbreed.`
                   : `${pluralize(list.length, "plek", "plekken")} gevonden. Rijtijden berekenen…`}
-          {openNow && list.length > 0 && " Wat nu dicht is, staat er niet bij."}
-          {arriveNow && list.length > 0 && " Ook niet waar je vandaag niet meer kunt aankomen."}
+          {/* Wat Nu open en Nu nog aankomen weglaten, staat in de regel "Filters: …" eronder (kaartronde 26 november) */}
           {within30 && driveError && list.length > 0 && " Binnen 30 min werkt pas als de rijtijden er zijn."}
         </p>
         <DataDate cachedAt={cachedAt} />
@@ -341,9 +351,10 @@ export function NearbyApp() {
                   {o.count !== undefined && <span className="font-normal text-muted"> ({o.count})</span>}
                 </button>
               ))}
-              {!suggestions.length && (
+              {/* Hoogstens twee uitwegen: een tweede uitweg is verder zoeken op een plaats */}
+              {suggestions.length < NEARBY_WAYS_OUT && (
                 <Link href="/zoeken" className="flex min-h-11 items-center gap-2 rounded-lg border border-line px-4 font-semibold hover:border-forest hover:text-forest">
-                  <Icon name="search" size={18} /> Zoek op plaats
+                  <Icon name="search" size={18} /> Zoek op een plaats
                 </Link>
               )}
             </div>
@@ -353,7 +364,7 @@ export function NearbyApp() {
         <ul className={`mt-2 sm:mt-3 ${RESULT_LIST}`}>
           {list.map(({ place, km }) => (
             <li key={place.id}>
-              <PlaceCard place={place as PlaceSummary} distanceLabel={<DriveLabel drive={drives?.[place.slug]} km={km} />} />
+              <PlaceCard place={place as PlaceSummary} leadDistance distanceLabel={<DriveLabel drive={drives?.[place.slug]} km={km} />} />
             </li>
           ))}
         </ul>
@@ -368,12 +379,38 @@ export function NearbyApp() {
   );
 }
 
-/** Echte rijtijd met het route-icoon; zolang die er niet is de hemelsbrede afstand met een kompaspictogram */
-function DriveLabel({ drive, km }: { drive?: Drive; km: number }) {
+/**
+ * Rijtijd als hoofdgegeven (Dichtbij, 26 november 2026): "12 min rijden" vet, daarachter klein de afstand en in het
+ * kaartpaneel wanneer je er ongeveer bent. Zolang de rijtijd er niet is de hemelsbrede afstand, zonder schatting.
+ */
+function DriveLabel({ drive, km, eta: showEta = false }: { drive?: Drive; km: number; eta?: boolean }) {
+  const sum = driveSummary(drive, km);
+  if (sum.kind === "hemelsbreed")
+    return (
+      <span className="inline-flex items-center gap-1.5 text-sm text-ink-2">
+        <Icon name="locate" size={15} className="shrink-0" />
+        {sum.distance} hemelsbreed
+      </span>
+    );
+  // Wanneer je er bent alleen in het kaartpaneel; in de lijst staat de prijs ernaast en is daar geen ruimte voor
+  const eta = showEta && drive ? arrivalAround(drive.seconds) : undefined;
   return (
-    <span className="inline-flex items-center gap-1.5">
-      <Icon name={drive ? "route" : "locate"} size={15} className="shrink-0" />
-      {drive ? `${formatDuration(drive.seconds)} rijden, ${formatKm(drive.km)}` : `${formatKm(km)} hemelsbreed`}
+    <span className={`inline-flex min-w-0 items-baseline gap-x-1.5 ${showEta ? "flex-wrap" : ""}`}>
+      <Icon name="route" size={16} className="shrink-0 self-center text-forest" />
+      <span className="font-semibold whitespace-nowrap">{sum.time} rijden</span>
+      <span className={`text-sm text-ink-2 ${showEta ? "" : "truncate"}`}>
+        {sum.distance}
+        {eta ? `, er rond ${eta}` : ""}
+      </span>
     </span>
   );
+}
+
+/** "18:40": nu plus de rijtijd, afgerond op 5 minuten; alleen in de browser (de klok van de bezoeker) */
+function arrivalAround(seconds: number): string | undefined {
+  if (typeof window === "undefined") return undefined;
+  const t = new Date(Date.now() + seconds * 1000);
+  const m = Math.round(t.getMinutes() / 5) * 5;
+  t.setMinutes(m, 0, 0);
+  return `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
 }

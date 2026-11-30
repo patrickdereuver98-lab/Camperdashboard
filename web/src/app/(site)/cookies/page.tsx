@@ -11,7 +11,7 @@ const ROWS = [
   ["vrijstaan:reis-plekken", "Noodzakelijk", "Een kopie van de gegevens van je bewaarde plekken, zodat Mijn reis ook zonder bereik werkt", "Tot je je reis wist"],
   ["vrijstaan:reisinstellingen", "Noodzakelijk", "Verbruik, brandstofprijs, personen en toeristenbelasting voor de kostenberekening", "Tot je hem wist"],
   ["vrijstaan:welkom", "Noodzakelijk", "Dat je de korte uitleg op de startpagina hebt gezien, zodat hij niet terugkomt", "Tot je je browsergegevens wist"],
-  ["vrijstaan:thema", "Noodzakelijk", "Licht of donker, alleen als je met de zon/maan-knop iets anders koos dan je toestel", "Tot je weer het thema van je toestel kiest of je browsergegevens wist"],
+  ["vrijstaan:thema", "Noodzakelijk", "Licht of donker, alleen als je met Donkere modus (in het menu Meer of de zon/maan-knop) iets anders koos dan je toestel", "Tot je weer het thema van je toestel kiest of je browsergegevens wist"],
   ["vrijstaan-auth", "Noodzakelijk, alleen beheerders", "Inlogsessie van Supabase voor de beheeromgeving. Komt er alleen als een beheerder inlogt", "Tot uitloggen"],
   ["vrijstaan:sessie", "Statistiek, alleen met toestemming", "Willekeurig nummer om paginaweergaven binnen één bezoek te tellen (sessieopslag)", "Tot je het tabblad sluit"],
 ];
@@ -94,7 +94,7 @@ export default function CookiePage() {
         <p>
           De kaart laadt tegels van OpenFreeMap. Foto&apos;s komen van Wikimedia Commons, uit onze eigen opslag of van de
           website van de plek, meestal verkleind via de beelddienst wsrv.nl. Die servers zien je IP-adres, omdat je browser daar iets ophaalt. Voor zover wij weten plaatsen
-          ze geen cookies. De lettertypes staan op onze eigen server. De knop &quot;Open in navigatie&quot; opent Google Maps.
+          ze geen cookies. De lettertypes staan op onze eigen server. De knop &quot;Route openen&quot; opent de navigatie-app die je kiest, bijvoorbeeld Google Maps.
           Daar gelden de regels van Google.
         </p>
       </Section>

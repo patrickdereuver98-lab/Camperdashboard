@@ -18,27 +18,14 @@ export const NL_BOUNDS: [[number, number], [number, number]] = [
   [3.3, 50.75],
   [7.25, 53.55],
 ];
-export const STYLE_LIGHT = "https://tiles.openfreemap.org/styles/positron";
-export const STYLE_DARK = "https://tiles.openfreemap.org/styles/dark";
+/**
+ * Eigen kaartstijl ("natuur & vrijheid"), gemaakt door scripts/kaartstijl.mjs op de tegels van OpenFreeMap: eigen tint
+ * voor bos, heide, zand, gras en water, warme wegen, namen in het Nederlands. Verhoog `v` als de stijl verandert.
+ */
+export const STYLE_LIGHT = "/kaart/licht.json?v=3";
+export const STYLE_DARK = "/kaart/donker.json?v=3";
 /** Straal van het onzichtbare tikvlak rond een punt: 22 px = een tikdoel van 44 × 44 px */
 const HIT_RADIUS = 22;
-
-/** Basiskaart in de tinten van de site: koel wit, zacht groen, meerblauw */
-export function tint(map: MlMap, dark: boolean) {
-  const colors = dark
-    ? { bg: "#141b16", water: "#17303a", green: "#1a2a20" }
-    : { bg: "#f1ebdf", water: "#cfe3e4", green: "#dde7d6" };
-  for (const layer of map.getStyle().layers ?? []) {
-    try {
-      if (layer.type === "background") map.setPaintProperty(layer.id, "background-color", colors.bg);
-      else if (layer.type === "fill" && /water/.test(layer.id)) map.setPaintProperty(layer.id, "fill-color", colors.water);
-      else if (layer.type === "fill" && /wood|forest|park|grass|landcover/.test(layer.id))
-        map.setPaintProperty(layer.id, "fill-color", colors.green);
-    } catch {
-      /* niet elke laag ondersteunt deze eigenschap */
-    }
-  }
-}
 
 /**
  * Popup van een plek, als React-inhoud in het DOM-vak van MapLibre (portal). Zo werkt het hartje (SaveButton) zoals
@@ -199,9 +186,10 @@ export function PlaceMap({
       });
 
       map.on("load", () => {
+        // Bronvermelding dicht bij het openen (een tik op (i) klapt hem open): open schoof hij op de telefoon over de kaart
+        el.current?.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
         if (!map) return;
         loaded = true;
-        tint(map, dark);
         map.addSource("places", {
           type: "geojson",
           data: toGeoJSON(latest.current.places, latest.current.departures),
@@ -308,6 +296,10 @@ export function PlaceMap({
           filter: ["!", ["has", "point_count"]],
           paint: { ...hit, "circle-radius": HIT_RADIUS },
         });
+        // Steden en dorpen boven de groepen (kaartronde 26 november): anders dekten de donkere cirkels Amsterdam en
+        // Rotterdam af. Onder de getallen in de groep, zodat die bij een botsing voorgaan.
+        for (const id of ["label_town", "label_city", "label_city_capital", "place_town", "place_city", "place_city_large"])
+          if (map.getLayer(id) && map.getLayer("cluster-count")) map.moveLayer(id, "cluster-count");
         map.on("click", "clusters-hit", async (e) => {
           const f = e.features?.[0];
           if (!f || !map) return;
@@ -413,26 +405,30 @@ export function PlaceMap({
     map.setFilter("points-active", ["==", ["get", "slug"], highlight ?? ""]);
   }, [highlight, ready]);
 
+  // Jouw locatie als laag ín de kaart, onder de groepen en stippen (kaartronde 30 november 2026): als losse marker lag
+  // hij boven alles en maakte hij het getal van een groep onleesbaar. Wit midden, meerblauwe rand, lichte ring.
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map) return;
     userMarker.current?.remove();
     userMarker.current = null;
     const pos = shownUser;
-    if (!pos) return;
-    let alive = true;
-    import("maplibre-gl").then((maplibregl) => {
-      if (!alive || !mapRef.current) return;
-      const dot = document.createElement("div");
-      dot.style.cssText =
-        "width:20px;height:20px;border-radius:50%;background:#2f6f7e;border:3px solid #fff;box-shadow:0 0 0 8px rgb(47 111 126 / .25)";
-      dot.setAttribute("role", "img");
-      dot.setAttribute("aria-label", "Jouw locatie");
-      userMarker.current = new maplibregl.Marker({ element: dot }).setLngLat([pos.lng, pos.lat]).addTo(mapRef.current);
-    });
-    return () => {
-      alive = false;
+    const data = {
+      type: "FeatureCollection" as const,
+      features: pos ? [{ type: "Feature" as const, properties: {}, geometry: { type: "Point" as const, coordinates: [pos.lng, pos.lat] } }] : [],
     };
+    const src = map.getSource("me") as { setData(d: typeof data): void } | undefined;
+    if (src) src.setData(data);
+    else {
+      map.addSource("me", { type: "geojson", data });
+      const below = map.getLayer("clusters") ? "clusters" : undefined;
+      // Wit midden met een dikke rand: anders van vorm dan een gevulde stip voor uitslapers in dezelfde kleur
+      map.addLayer({ id: "me-halo", type: "circle", source: "me", paint: { "circle-radius": 20, "circle-color": "#2f6f7e", "circle-opacity": 0.2 } }, below);
+      map.addLayer(
+        { id: "me-dot", type: "circle", source: "me", paint: { "circle-radius": 7, "circle-color": "#ffffff", "circle-stroke-width": 4, "circle-stroke-color": "#2f6f7e" } },
+        below,
+      );
+    }
   }, [shownUser, ready]);
 
   // Eigen punten als losse markers: anders dan de stippen van plekken, zonder popup
@@ -527,7 +523,7 @@ export function PlaceMap({
           disabled={locating === "busy"}
           aria-label={locating === "denied" ? "Locatie staat uit in je browser" : "Naar mijn locatie"}
           title={locating === "denied" ? "Locatie staat uit in je browser" : "Naar mijn locatie"}
-          className="absolute top-[76px] right-2.5 z-10 grid h-11 w-11 place-items-center rounded-lg border border-line bg-surface text-forest shadow-float disabled:opacity-60"
+          className="absolute top-[112px] right-2.5 z-10 grid h-11 w-11 place-items-center rounded-lg border border-line bg-surface text-forest shadow-float disabled:opacity-60"
         >
           <Icon name="locate" size={20} className={locating === "busy" ? "animate-pulse" : undefined} />
         </button>

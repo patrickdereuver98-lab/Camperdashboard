@@ -6,7 +6,6 @@ import { startTransition, useDeferredValue, useEffect, useMemo, useOptimistic, u
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import {
   applyFilters,
-  DEPARTURE_PAGES,
   filtersToQuery,
   parseFilters,
   refinementCount,
@@ -47,24 +46,24 @@ const SORTS: { key: SortKey; label: string; needsCenter?: boolean }[] = [
 /** Verwijderbare chips voor elke actieve verfijning (Baymard: gekozen filters zichtbaar houden) */
 function activeChips(f: Filters & { lengthFromVehicle?: boolean }): { label: string; without: Filters }[] {
   const chips: { label: string; without: Filters }[] = [];
-  // Stroom, lozen, gratis en 8+ staan al als snelle chip aan; hier alleen wat in de filtersheet is gekozen
+  // Vertrekgroep en Nu open staan als snelle chip aan (UI/UX-plan T13); al het andere uit de filtersheet staat hier
   for (const fac of FACILITIES)
-    if (f.facilities.includes(fac.key) && fac.key !== "power" && fac.key !== "dumpStation") chips.push({ label: fac.label, without: { ...f, facilities: f.facilities.filter((x) => x !== fac.key) } });
+    if (f.facilities.includes(fac.key)) chips.push({ label: fac.label, without: { ...f, facilities: f.facilities.filter((x) => x !== fac.key) } });
+  if (f.free) chips.push({ label: "Gratis", without: { ...f, free: false } });
   for (const k of f.kinds) chips.push({ label: KIND_LABEL[k], without: { ...f, kinds: f.kinds.filter((x) => x !== k) } });
   if (f.maxPrice) chips.push({ label: `Tot € ${f.maxPrice}`, without: { ...f, maxPrice: undefined } });
   // Uitzetten blijft uit, ook als het camperprofiel een lengte heeft (lengte=0 in het adres)
   const len = String(f.minLength).replace(".", ",");
   if (f.minLength) chips.push({ label: f.lengthFromVehicle ? `Mijn camper (${len} m)` : `Camper ${len} m`, without: { ...f, minLength: undefined, lengthOff: true } });
-  if (f.openNow) chips.push({ label: "Zonder gesloten plekken", without: { ...f, openNow: false } });
   if (f.priceUnknown && (f.free || f.maxPrice)) chips.push({ label: "Ook onbekende prijs", without: { ...f, priceUnknown: false } });
-  if (f.minScore && f.minScore !== 8) chips.push({ label: `Score ${f.minScore}+`, without: { ...f, minScore: undefined } });
+  if (f.minScore) chips.push({ label: `Score ${f.minScore}+`, without: { ...f, minScore: undefined } });
   return chips;
 }
 
 /** De eerste plekken van deze zoekopdracht, op de server berekend (zie search.tsx) */
 export type InitialResults = { key: string; results: Result[]; total: number };
 
-export function SearchApp({ page, updated, initial }: { page?: DeparturePage; updated?: string; initial?: InitialResults }) {
+export function SearchApp({ page, updated, initial, intro }: { page?: DeparturePage; updated?: string; initial?: InitialResults; intro?: React.ReactNode }) {
   const router = useRouter();
   const params = useSearchParams();
   const [vehicle] = useVehicle();
@@ -76,6 +75,7 @@ export function SearchApp({ page, updated, initial }: { page?: DeparturePage; up
   // Filteren over ±2.000 plekken kost op een trage telefoon een paar honderd ms: de chips reageren meteen, de lijst
   // en de kaart volgen met de uitgestelde filters (R36)
   const deferredFilters = useDeferredValue(filters);
+  const CountHeading = page ? "h2" : "h1";
   const results = useMemo(() => (places ? applyFilters(places, deferredFilters) : (early?.results ?? null)), [places, deferredFilters, early]);
   const resultsKey = filtersToQuery(deferredFilters);
   const total = early ? early.total : results?.length;
@@ -185,7 +185,7 @@ export function SearchApp({ page, updated, initial }: { page?: DeparturePage; up
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)]">
       <div className="min-w-0">
         {/* Zoekbalk en filters, plakt op mobiel onder de header */}
-        <DepartureIntro page={page} filters={filters} />
+        <DepartureIntro page={page} filters={filters} intro={intro} />
         <div
           className="sticky top-14 z-30 border-b border-line bg-surface px-3 pt-2 pb-1 transition-transform duration-200 motion-reduce:transition-none sm:top-16 sm:px-6 sm:pt-3 sm:pb-3 lg:static lg:border-0 lg:bg-transparent lg:pt-4"
           style={hideTop ? { transform: `translateY(-${topHeight}px)` } : undefined}
@@ -194,7 +194,7 @@ export function SearchApp({ page, updated, initial }: { page?: DeparturePage; up
           <div ref={topPart} className={hideTop ? "invisible" : undefined}>
           <DestinationSearch key={filters.where ?? ""} variant="bar" base={filters} initial={filters.where ?? filters.province ?? ""} onPick={update} places={places} />
           <div className="mt-2 sm:mt-3">
-            <QuickChips filters={shown} onChange={update} />
+            <QuickChips filters={shown} onChange={update} onFilters={() => setFiltersOpen(true)} />
           </div>
           </div>
           {/* Mobiel: één rustige rij zoals bij Booking (filters, sorteren, kaart); groter scherm: knoppen met rand */}
@@ -219,7 +219,7 @@ export function SearchApp({ page, updated, initial }: { page?: DeparturePage; up
                 aria-label="Sorteren"
                 value={shown.sort}
                 onChange={(e) => update({ ...filters, sort: e.target.value as SortKey })}
-                className="absolute inset-0 min-w-0 appearance-none truncate bg-transparent opacity-0 focus:outline-none sm:static sm:h-full sm:w-full sm:opacity-100"
+                className="absolute inset-0 min-w-0 appearance-none truncate bg-transparent opacity-0 focus:outline-none sm:static sm:-my-px sm:h-11 sm:w-full sm:opacity-100"
               >
                 {SORTS.filter((s) => (!s.needsCenter || filters.center) && (s.key !== "score" || hasReviews)).map((s) => (
                   <option key={s.key} value={s.key}>
@@ -276,9 +276,11 @@ export function SearchApp({ page, updated, initial }: { page?: DeparturePage; up
           )}
         </div>
 
-        {/* Mobiele kaart */}
+        {/* Mobiele kaart. Precies tot boven de tabbalk: kop, zoekveld, chips en filterregel zijn samen ±14 rem, de tabbalk
+            ±4 rem. Was 15 rem, waardoor de onderkant van de kaart en het paneel 47 px onder de tabbalk viel (kaartronde
+            30 november 2026) */}
         {!wide && mapOpen && (
-          <div className="animate-fade-in relative h-[calc(100dvh-15rem-env(safe-area-inset-bottom))] min-h-80">
+          <div className="animate-fade-in relative h-[calc(100dvh-18rem-env(safe-area-inset-bottom))] min-h-64">
             {map}
             {pickedPlace && (
               <MapPick
@@ -298,12 +300,13 @@ export function SearchApp({ page, updated, initial }: { page?: DeparturePage; up
 
         <section className={`px-3 pt-3 pb-24 sm:px-6 sm:pt-4 lg:pb-8 ${!wide && mapOpen ? "hidden" : "animate-fade-in"}`}>
           {/* Alleen de teller is live: een schermlezer hoort "12 plekken in Gelderland", niet de hele lijst (R30) */}
-          <h1 className="font-display text-h1 font-semibold" aria-live="polite" aria-atomic="true">
+          {/* Op een vertrekpagina is de paginatitel de h1 (DepartureIntro) en de teller een h2 (design-audit 26 november) */}
+          <CountHeading className={`font-display font-semibold ${page ? "text-h2" : "text-h1"}`} aria-live="polite" aria-atomic="true">
             <span key={total} className="animate-fade-in inline-block">
               {total !== undefined ? pluralize(total, "plek", "plekken") : "Plekken laden"}
             </span>{" "}
             <span>{filters.center ? `binnen ${filters.radiusKm} km van ${heading}` : `in ${heading}`}</span>
-          </h1>
+          </CountHeading>
           {unknownPlace && (
             <p role="status" className="mt-2 rounded-lg bg-sunken px-4 py-3 text-ink-2">
               We kennen geen plaats die &ldquo;{unknownPlace}&rdquo; heet. Daarom zie je alle plekken. Typ een plaats of
@@ -334,7 +337,7 @@ export function SearchApp({ page, updated, initial }: { page?: DeparturePage; up
             </div>
           )}
           {results && places && results.length === 0 && <Empty filters={filters} places={places} onChange={update} />}
-          {results && results.length > 0 && <Results key={resultsKey} queryKey={resultsKey} results={results} total={total ?? results.length} fromServer={!!early} hovered={hovered} onHover={setHovered} />}
+          {results && results.length > 0 && <Results key={resultsKey} queryKey={resultsKey} results={results} total={total ?? results.length} fromServer={!!early} hovered={hovered} onHover={setHovered} scoped={!!(filters.where || filters.province || filters.center || page)} />}
         </section>
       </div>
 
@@ -363,7 +366,8 @@ function DistanceToggle() {
 }
 
 const INTRO: Record<DeparturePage, string> = {
-  vrij: "Hier is geen vaste vertrektijd. Je vertrekt wanneer je wilt, of je betaalt per 24 uur vanaf je aankomst.",
+  // UI/UX-plan T19: één uitlegregel. Niet "zonder opgegeven vaste vertrektijd": dat zou betekenen dat de tijd onbekend is
+  vrij: "Hier staan plekken zonder vaste vertrektijd. Je vertrekt wanneer je wilt, of je betaalt per 24 uur.",
   uitslapers: "Je hoeft pas om 12:00 of later weg. Genoeg tijd voor een rustig ontbijt.",
   overig: "Plekken waar je vóór 12:00 weg moet, en plekken waarvan we de vertrektijd nog niet zeker weten.",
 };
@@ -372,13 +376,21 @@ const INTRO: Record<DeparturePage, string> = {
  * Kop en uitleg van de vertrekpagina's (Zonder vertrektijd, Uitslapers, Overige). De tabbladen zijn vervangen door de
  * snelle chip "Zonder vertrektijd" (redesign 30 oktober 2026); de pagina's zelf blijven, met hun eigen kop.
  */
-function DepartureIntro({ page, filters }: { page?: DeparturePage; filters: Filters }) {
+/** Paginatitel (h1) per vertrekpagina; de teller eronder is een h2 */
+const PAGE_H1: Record<DeparturePage, string> = {
+  vrij: "Camperplaatsen zonder vertrektijd",
+  uitslapers: "Camperplaatsen voor uitslapers",
+  overig: "Overige camperplaatsen",
+};
+
+function DepartureIntro({ page, filters, intro }: { page?: DeparturePage; filters: Filters; intro?: React.ReactNode }) {
   if (!page) return null;
   return (
     <div className="border-b border-line bg-surface px-3 sm:px-6 lg:border-0 lg:bg-transparent lg:pt-6">
         <div className="pt-3 pb-1">
-          <h2 className="font-display text-h2 font-semibold">{DEPARTURE_PAGES[page].title}</h2>
-          <p className="mt-0.5 text-ink-2">{INTRO[page]}</p>
+          <h1 className="font-display text-h1 font-semibold">{PAGE_H1[page]}</h1>
+          <p className="mt-1 max-w-prose text-ink-2">{INTRO[page]}</p>
+          {intro}
           {page === "overig" && (
             <div className="no-scrollbar -mx-3 mt-1 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:px-0" role="group" aria-label="Soort vertrektijd">
               {(
@@ -429,8 +441,11 @@ function Results({
   fromServer,
   hovered,
   onHover,
+  scoped,
 }: {
   queryKey: string;
+  /** Lijst voor een plaats, provincie of vertrekpagina; zonder bestemming zoekt de balk bovenaan al op naam */
+  scoped: boolean;
   results: Result[];
   /** Kan groter zijn dan results, zolang alleen de eerste plekken van de server er zijn */
   total: number;
@@ -483,7 +498,8 @@ function Results({
 
   return (
     <>
-      {total > 40 && (
+      {/* Alleen in een afgebakende lijst: zonder bestemming stonden er twee zoekvelden onder elkaar (design-audit 26 november) */}
+      {scoped && total > 40 && (
         <label className="mt-3 flex h-11 items-center gap-2 rounded-lg bg-sunken px-3 text-ink-2 focus-within:ring-2 focus-within:ring-forest">
           <Icon name="search" size={17} className="shrink-0 text-muted" />
           <span className="sr-only">Zoek in deze plekken</span>

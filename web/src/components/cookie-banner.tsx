@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useHydrated } from "@/lib/use-media";
 import { CONSENT_VERSION, readConsent, useConsent, useWelcomeSeen, writeConsent } from "@/lib/store";
 import { supabase } from "@/lib/supabase-browser";
@@ -48,7 +48,31 @@ export function CookieBanner() {
   // (zie components/onboarding.tsx; dezelfde voorwaarde: geen eerdere cookiekeuze en uitleg nog niet gezien).
   // window pas na hydratatie (mounted); usePathname zou de prerender blokkeren
   const waitForWelcome = mounted && window.location.pathname === "/" && !consent && !welcomeSeen;
-  if (!mounted || waitForWelcome || (!needed && !forced)) return null;
+  // Beheer telt geen bezoek en heeft geen cookievraag nodig (beheerdashboard, 26 november 2026)
+  const inAdmin = mounted && window.location.pathname.startsWith("/admin");
+  const visible = !(!mounted || waitForWelcome || (inAdmin && !forced) || (!needed && !forced));
+
+  // Hoogte van de balk als CSS-variabele (--cookie-banner-h), zodat zwevende panelen (het kaartpaneel) erboven blijven
+  // in plaats van eronder te verdwijnen (kaartronde 30 november 2026)
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = document.documentElement;
+    const el = box.current;
+    if (!visible || !el) {
+      root.style.removeProperty("--cookie-banner-h");
+      return;
+    }
+    const set = () => root.style.setProperty("--cookie-banner-h", `${Math.round(el.getBoundingClientRect().height)}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty("--cookie-banner-h");
+    };
+  }, [visible]);
+
+  if (!visible) return null;
 
   const close = (a: boolean) => {
     save(a);
@@ -60,6 +84,7 @@ export function CookieBanner() {
   // klapt de uitleg open.
   return (
     <div
+      ref={box}
       role="dialog"
       aria-modal="false"
       aria-labelledby="cookie-titel"
@@ -107,12 +132,17 @@ export function CookieBanner() {
           </>
         ) : (
           <>
-            {/* Vraag links, twee even zware knoppen rechts (richtlijn Autoriteit Persoonsgegevens). Op een smal scherm
-                staan de knoppen onder de vraag, even breed, zodat "Nee" nooit wegvalt (review november, R27). */}
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-              <p id="cookie-titel" className="min-w-0 basis-full text-sm leading-snug text-ink-2 min-[480px]:basis-0 min-[480px]:flex-1">
+            {/* Vraag links, twee even zware knoppen rechts (richtlijn Autoriteit Persoonsgegevens), ook op de telefoon op
+                één rij: de balk is zo ongeveer 70 px hoog in plaats van 120 (design-audit 26 november 2026). "Nee" valt
+                nooit weg: de knoppen krimpen niet (review november, R27). */}
+            <div className="flex items-center gap-2">
+              <p id="cookie-titel" className="min-w-0 flex-1 text-sm leading-snug text-ink-2">
                 Mogen we bezoek tellen, zonder cookies van derden?{" "}
-                <button type="button" onClick={() => setDetails(true)} className="-my-3 inline-block py-3 font-semibold text-forest underline">
+                <button
+                  type="button"
+                  onClick={() => setDetails(true)}
+                  className="relative font-semibold text-forest underline after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']"
+                >
                   Zelf instellen
                 </button>
               </p>
@@ -120,7 +150,7 @@ export function CookieBanner() {
                 type="button"
                 onClick={() => close(true)}
                 aria-label="Ja, tel mijn bezoek"
-                className="min-h-11 flex-1 rounded-md border border-forest bg-surface px-4 font-semibold text-forest hover:bg-forest-tint min-[480px]:flex-none"
+                className="min-h-11 w-16 shrink-0 rounded-md border border-forest bg-surface font-semibold text-forest hover:bg-forest-tint"
               >
                 Ja
               </button>
@@ -128,7 +158,7 @@ export function CookieBanner() {
                 type="button"
                 onClick={() => close(false)}
                 aria-label="Nee, alleen wat nodig is"
-                className="min-h-11 flex-1 rounded-md border border-forest bg-surface px-4 font-semibold text-forest hover:bg-forest-tint min-[480px]:flex-none"
+                className="min-h-11 w-16 shrink-0 rounded-md border border-forest bg-surface font-semibold text-forest hover:bg-forest-tint"
               >
                 Nee
               </button>

@@ -305,7 +305,7 @@ contentdashboard voor de app: plan en stand in [`docs/marketing/plan.md`](../mar
 
 ## Beveiliging (audit 1 november 2026) 🟡
 
-Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA in de app: eerst niet bouwen (besluit eigenaar); op 24 november 2026 herzien: TOTP verplicht voor beheer (audit H2, README 142).
+Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA in de app: eerst niet bouwen (besluit eigenaar); op 24 november 2026 herzien: TOTP verplicht voor beheer (audit H2, README 146).
 
 | Taak | Eigenaar | Input | Output | Klaar als | Afhankelijk van |
 |---|---|---|---|---|---|
@@ -317,6 +317,80 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
 | ✅ Audit 24 november 2026, H1: wildcard `camperdashboard-*-vrijstaan.vercel.app` uit de redirect-allowlist van Supabase Auth (accountovername via een eigen Vercel-project). Live gezet via de Management API: alleen exacte adressen (`camperdashboard-vrijstaan.vercel.app`, `vrijstaan.nl`, `www.vrijstaan.nl`). Inloggen op Vercel-previews werkt niet meer | Agent | Audit | Instellingen | Allowlist zonder `*` in de host | — |
 | 🔄 Audit 24 november 2026, H2: beheer alleen met tweestapsverificatie. Live: minimale wachtwoordlengte 12 (B4 afgerond). Code: TOTP-stap in `app/admin/shell.tsx` (`lib/admin-mfa.ts`, test). Migratie `20261124100000_beheer_alleen_met_tweestap` (aal2 in `is_admin` en `has_admin_role`) pas toepassen als de code live is **en** elke beheerder een app heeft gekoppeld; de migratie breekt zelf af zolang dat niet zo is. Open: lekcontrole (HIBP) vraagt het Pro-abonnement; captcha vraagt een Turnstile- of hCaptcha-sleutel | Agent + Patrick | Audit | Code, migratie, instellingen | `is_admin()` geeft false bij een aal1-sessie | Patrick koppelt app op `/admin` |
 | ✅ Audit 24 november 2026, M1: open redirect in `safeNext` via tab of regeleinde (`/%09/evil.nl`) dicht; de URL-parser beslist nu. Tests in `tests/auth.test.ts` | Agent | Audit | Code, test | Geen extern adres na het inloggen | — |
+
+## Vertrekregels naar 90% (spoor B, 26 november 2026) 🔄
+
+- Nulmeting 26 november: 2.373 gepubliceerd, 689 zonder vertrekregel (71% bekend), 683 daarvan met website; alle 651
+  opgeslagen teksten al door de AI-lezer gelezen; 3.052 Google-reviews, 343 geanalyseerd (cron `review-lezer` staat uit
+  sinds 22 november); scraper gepauzeerd door `herlees-rem` sinds 20 november (parser 47).
+- ✅ Controle van de AI-lezer ruimer waar hij ten onrechte afwees (`pipeline/ai.ts`, `quote.ts`, 4 nieuwe tests);
+  herbeoordeling met `scripts/ai-recheck.ts`: 13 plekken (9 zonder vertrektijd, 4 vaste tijd), 15 voorstellen in de
+  Triage Inbox. Pipeline **versie 80** uitgerold op 26 november 2026 (main 86c176e, #196); controle `promote` geeft 200.
+- ✅ Triage Inbox leeg (26 november 2026, besluiten door Claude op verzoek van Patrick, via `admin_apply_update` en
+  `admin_reject_update` met zijn beheeraccount; elke afwijzing heeft een notitie met de reden). 1.541 voorstellen:
+  852 geaccepteerd, 689 afgewezen. Regels: Google vult alleen onbekende honden, toilet en telefoon aan (honden "ja"
+  tegen onze "nee" alleen als de eigen site dat ook zegt: 3 van 210); 49 voorstellen van de pipeline die een vaste
+  vertrekregel wilden wissen afgewezen; vertrekregels, aankomsttijden, lengte en verblijf met letterlijk citaat
+  geaccepteerd; 15 websitecorrecties uit de audit van 21 november geaccepteerd; prijzen alleen bij een citaat over een
+  camperplek per nacht (of all-in, incl. 2 personen) zonder per persoon, 1 persoon, leden/SVR, vanaf, tent/caravan,
+  fietser of evenement, en hoogstens 40% afwijking van een bestaande prijs (138 van 541 + 8 van 9 van de pipeline).
+  Heiderust: site noemt zowel vrij als "tot max. 12.00 uur", vertrekregel teruggezet op vast. Analyse:
+  `scripts/triage-analyse.ts`. Effect gepubliceerd: 2.384 plekken, vertrekregel 1.699 (71,3%), zonder vertrektijd
+  34 → 45, prijs 1.385, honden bekend 2.078.
+- Besluit Patrick (26 november 2026): review-lezer blijft uit. De 90%-eis (LANCERING besluit 4) beslist hij later, na
+  de voorstellen en het domein.
+
+## Beheerdashboard (opdracht Patrick, 26 november 2026) ✅
+
+- Nieuw Overzicht in beheer met werkvoorraad, binnenkomend, diensten en API's, geplande taken, fouten, updates en
+  besluiten; menu in groepen met aantallen; oud overzicht naar `/admin/datakwaliteit`. Eén RPC `admin_dashboard()`
+  (migratie `20261126100000_admin_dashboard.sql`, droog getest op live, toepassen na samenvoegen).
+- Gevonden en hersteld: de prijscontrole in Plekken ververste de site-cache via `/api/revalidate`, die niet bestaat
+  (nu `/api/admin/revalidate`); de cookiebalk verscheen in beheer.
+
+## UI/UX-plan (26 november 2026) 🟡
+
+Plan van ChatGPT, triage in `docs/review/ux-plan-chatgpt-2026-11-triage.md`, besluit README 142.
+
+- ✅ Start (ondertitel, vinkjes, ruimte), snelle chips (vier), plekrij (foto 84 × 63, één prijsregel), plekpagina
+  (Vertrekken groter, hulp in de cel, kortere oproep, verouderd in `alert`, fotobron onder de foto), kop met menu Meer,
+  korte footer op taakpagina's, Doe mee, 404, opruimronde hoeken/schaduw/kopmaten, design-QA in stijlgids §12.
+- ✅ Nieuwe logo- en faviconset (README 143): iconen, favicon, `Logo`, `og.png`, bronnen in `public/merk/`.
+- ✅ Eigen kaartstijl (26 november 2026, besluit Patrick): `web/scripts/kaartstijl.mjs` schrijft
+  `public/kaart/licht.json` en `donker.json` (eigen tint voor bos, heide, zand, gras, akker, wetland; warme wegen;
+  Nederlandse namen; zelfde tegels van OpenFreeMap, geen nieuwe dienst). Donker: bijna neutraal land, verschil alleen
+  in lichtheid, zodat groen voor de stippen blijft. Vervangt Positron + `tint()` in `place-map.tsx` en `add-point.tsx`.
+- ✅ Design-audit (26 november 2026, alle pagina's op telefoon en desktop, licht en donker): plekpagina toont de
+  vertrektijd weer bij openen (actierij onder het beslisblok); cookiebalk op één rij (±70 px); start zonder gevulde
+  icoonblokjes; vertrekpagina's met de paginatitel als h1 en de uitleg eronder; tweede zoekveld alleen in een
+  afgebakende lijst; bestemmingstegels met reservefoto, rustige fotobron en geen
+  dubbele foto; oude hoeken, randen van 2 px en knoppen van 48–56 px weg (inloggen, account, mijn camper, formulieren,
+  foutpagina, FAQ); tikvlakken ≥ 44 px (cookiebalk, sorteren, logo, Doe mee); sheets openen zonder focusring op
+  Sluiten; lege staten in dezelfde groene tekening.
+- ⬜ T49 visuele snapshots in CI; groep D (Dichtbij rijtijd eerst, Mijn reis "volgende stop eerst") na een eigen
+  ontwerpronde met screenshots.
+
+## UX-audit "volwassen maken" (27 november 2026) ✅
+
+Plan in `plan.md` (twee plannen samengevoegd), besluiten V1–V6 en K1–K10 in README 145. Geen migraties of edge
+functions: alleen presentatie.
+
+- ✅ Fase D, plekpagina: beslisblok (`DecisionSummary`), geen actierij of springlinks, vaste balk met Route openen en
+  prijs pas na scrollen, kop met naam en Bewaren (`components/place-header.tsx`), desktopfoto 320 px en Route openen
+  bovenaan de zijkolom, Goed om te weten met reserveren vóór de link, Past je camper?, één correctieknop met eerst
+  "Wat wil je aanpassen?", blok Eigenaar van deze plek?, mogelijk verouderd in `ink-2`. e2e `place-decision.spec.ts`.
+- ✅ Fase E en F: Dichtbij hoogstens twee uitwegen en locatie geweigerd met zoekveld, kaartpaneel met Route openen en
+  hartje, rijtijd nooit bij hemelsbreed (`driveSummary`), Mijn reis Route openen en uitleg bij onbekende vertrektijd.
+  e2e `map-and-trip-flow.spec.ts`.
+- ✅ Woordenboek, statustaal en informatiedichtheid in de stijlgids (§11a).
+- ✅ Fase G: Doe mee met één primaire actie, Plek aanmelden in vier stappen (e2e `plek-aanmelden.spec.ts`),
+  woordenboek doorgevoerd, laadscherm plekpagina in de nieuwe maten.
+- ✅ Fase H en I: volledige e2e groen, screenshots 320 tot 1440 px licht en donker, rapporten in `docs/review/`
+  (`UX-AUDIT-REPORT.md`, `DESIGN-DECISIONS.md`, `SCREENSHOT-QA.md`).
+- ✅ Migratie `20261127100000_faq_nieuwe_knoppen.sql` live gezet op 27 november 2026, na de merge van PR #202
+  (FAQ: 0 verwijzingen naar "Klopt er iets niet?", 3 naar de nieuwe knoppen).
+- ✅ Tekstcheck over de hele site (27 november 2026, opdracht Patrick): geen los woord op de laatste regel, namen
+  niet meer afgekapt, getal en eenheid bij elkaar, start zonder vertrouwenspunten en met kleinere blokken.
 
 ## Mijlpaal 7: VrijStaan 2.0 (na de livegang) ⬜
 
