@@ -276,9 +276,11 @@ export function SearchApp({ page, updated, initial, intro }: { page?: DepartureP
           )}
         </div>
 
-        {/* Mobiele kaart */}
+        {/* Mobiele kaart. Precies tot boven de tabbalk: kop, zoekveld, chips en filterregel zijn samen ±14 rem, de tabbalk
+            ±4 rem. Was 15 rem, waardoor de onderkant van de kaart en het paneel 47 px onder de tabbalk viel (kaartronde
+            30 november 2026) */}
         {!wide && mapOpen && (
-          <div className="animate-fade-in relative h-[calc(100dvh-15rem-env(safe-area-inset-bottom))] min-h-80">
+          <div className="animate-fade-in relative h-[calc(100dvh-18rem-env(safe-area-inset-bottom))] min-h-64">
             {map}
             {pickedPlace && (
               <MapPick

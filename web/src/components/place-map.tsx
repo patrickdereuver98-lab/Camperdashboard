@@ -405,26 +405,30 @@ export function PlaceMap({
     map.setFilter("points-active", ["==", ["get", "slug"], highlight ?? ""]);
   }, [highlight, ready]);
 
+  // Jouw locatie als laag ín de kaart, onder de groepen en stippen (kaartronde 30 november 2026): als losse marker lag
+  // hij boven alles en maakte hij het getal van een groep onleesbaar. Wit midden, meerblauwe rand, lichte ring.
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map) return;
     userMarker.current?.remove();
     userMarker.current = null;
     const pos = shownUser;
-    if (!pos) return;
-    let alive = true;
-    import("maplibre-gl").then((maplibregl) => {
-      if (!alive || !mapRef.current) return;
-      const dot = document.createElement("div");
-      dot.style.cssText =
-        "width:20px;height:20px;border-radius:50%;background:#2f6f7e;border:3px solid #fff;box-shadow:0 0 0 8px rgb(47 111 126 / .25)";
-      dot.setAttribute("role", "img");
-      dot.setAttribute("aria-label", "Jouw locatie");
-      userMarker.current = new maplibregl.Marker({ element: dot }).setLngLat([pos.lng, pos.lat]).addTo(mapRef.current);
-    });
-    return () => {
-      alive = false;
+    const data = {
+      type: "FeatureCollection" as const,
+      features: pos ? [{ type: "Feature" as const, properties: {}, geometry: { type: "Point" as const, coordinates: [pos.lng, pos.lat] } }] : [],
     };
+    const src = map.getSource("me") as { setData(d: typeof data): void } | undefined;
+    if (src) src.setData(data);
+    else {
+      map.addSource("me", { type: "geojson", data });
+      const below = map.getLayer("clusters") ? "clusters" : undefined;
+      // Wit midden met een dikke rand: anders van vorm dan een gevulde stip voor uitslapers in dezelfde kleur
+      map.addLayer({ id: "me-halo", type: "circle", source: "me", paint: { "circle-radius": 20, "circle-color": "#2f6f7e", "circle-opacity": 0.2 } }, below);
+      map.addLayer(
+        { id: "me-dot", type: "circle", source: "me", paint: { "circle-radius": 7, "circle-color": "#ffffff", "circle-stroke-width": 4, "circle-stroke-color": "#2f6f7e" } },
+        below,
+      );
+    }
   }, [shownUser, ready]);
 
   // Eigen punten als losse markers: anders dan de stippen van plekken, zonder popup
