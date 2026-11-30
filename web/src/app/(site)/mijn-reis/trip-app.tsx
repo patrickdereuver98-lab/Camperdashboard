@@ -390,7 +390,6 @@ export function TripApp() {
         )}
         </div>
         {addingPoint && <AddPoint near={start ?? undefined} onAdd={addPoint} onClose={() => setAddingPoint(false)} />}
-        {trips.list.length === 1 && trips.active.name === "Mijn reis" && <div className="mt-8">{header(false)}</div>}
       </div>
     );
   }

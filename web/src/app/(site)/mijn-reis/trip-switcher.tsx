@@ -83,8 +83,11 @@ export function TripSwitcher({
   return (
     <div data-testid="trip-switcher">
       {trips.list.length > 1 && (
-        <nav aria-label="Je reizen" className="mb-2" data-testid="trip-list">
-          <ul className="flex flex-wrap gap-2">
+        <nav aria-labelledby="je-reizen" className="mb-4" data-testid="trip-list">
+          <h2 id="je-reizen" className="text-sm font-semibold text-muted">
+            Je reizen
+          </h2>
+          <ul className="mt-1.5 flex flex-wrap gap-2">
             {trips.list.map((t) => {
               const current = t.id === active.id;
               return (
