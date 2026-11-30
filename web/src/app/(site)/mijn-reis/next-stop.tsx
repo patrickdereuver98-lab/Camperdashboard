@@ -50,7 +50,7 @@ export function NextStop({
               <Icon name="pin" size={24} />
             </div>
           ) : (
-            <PlacePhoto src={s.place.imageUrl} alt="" kind={s.place.kind} className="h-full w-full" />
+            <PlacePhoto src={s.place.imageUrl} alt="" kind={s.place.kind} sizes="thumb" className="h-full w-full" />
           )}
         </div>
         <div className="min-w-0 flex-1">
