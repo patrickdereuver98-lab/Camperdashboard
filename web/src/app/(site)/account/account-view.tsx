@@ -20,7 +20,13 @@ export function AccountView() {
   const [deleting, setDeleting] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  if (loading) return <p role="status" className="text-muted">Laden…</p>;
+  if (loading)
+    return (
+      <>
+        <h1 className="font-display text-h1 font-semibold">Mijn account</h1>
+        <p role="status" className="mt-3 text-muted">Laden…</p>
+      </>
+    );
   if (!session)
     return (
       <>
@@ -45,10 +51,15 @@ export function AccountView() {
     setErr(null);
     setDeleting(true);
     const sb = await supabase();
-    // Eerst je papieren uit de privé-map: die verdwijnen niet vanzelf met het account
-    const { data: docs } = await sb.storage.from("vehicle-docs").list(user.id);
-    const files = (docs ?? []).filter((d) => d.id).map((d) => `${user.id}/${d.name}`);
-    if (files.length) await sb.storage.from("vehicle-docs").remove(files);
+    // Eerst je papieren uit de privé-map: die verdwijnen niet vanzelf met het account. In porties tot de map leeg is;
+    // lukt dat niet, dan stopt de functie in de database ook (migratie 20261201100300), zodat er niets achterblijft.
+    for (let round = 0; round < 20; round++) {
+      const { data: docs, error: listError } = await sb.storage.from("vehicle-docs").list(user.id, { limit: 100 });
+      const files = (docs ?? []).filter((d) => d.id).map((d) => `${user.id}/${d.name}`);
+      if (listError || !files.length) break;
+      const { error: removeError } = await sb.storage.from("vehicle-docs").remove(files);
+      if (removeError) break;
+    }
     const { error } = await sb.rpc("delete_my_account", { p_confirm: typed });
     setDeleting(false);
     if (error) {

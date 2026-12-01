@@ -5,7 +5,6 @@ import { reviewStats } from "../src/lib/google-quality.ts";
 
 const UUID = /^[0-9a-f-]{36}$/;
 const STATUSES = ["OPERATIONAL", "CLOSED_TEMPORARILY", "CLOSED_PERMANENTLY"];
-const num = (n) => (Number.isFinite(n) ? n : "null");
 const b64 = (t) => `convert_from(decode('${Buffer.from(String(t ?? ""), "utf8").toString("base64")}', 'base64'), 'UTF8')`;
 
 /** result: { google_place_id, rating, rating_count, business_status, reviews: [{ name, rating, text, language, publishTime }] } of null bij geen match */

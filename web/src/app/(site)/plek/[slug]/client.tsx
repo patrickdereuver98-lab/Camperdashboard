@@ -791,7 +791,8 @@ export function WriteReview({ placeId, placeName, slug }: { placeId: string; pla
                   <FieldError error={err} form={R} field="email" />
                 </div>
                 <p className="mt-2 text-sm text-ink-2">
-                  We mailen je een code. Daarmee bevestig je je e-mailadres en ben je ook ingelogd. Je adres is nooit zichtbaar.
+                  We mailen je een code. Daarmee bevestig je je e-mailadres en maak je een account (vanaf 16 jaar). Je adres is
+                  nooit zichtbaar.
                 </p>
                 <p className="mt-2 text-sm">
                   <Link href={`/inloggen?next=${encodeURIComponent(back)}`} onClick={persist} className="font-semibold text-forest underline">

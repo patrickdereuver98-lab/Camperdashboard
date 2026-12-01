@@ -100,7 +100,8 @@ for (const p of rows) {
       }
     }
     streak = 0;
-    result ? found++ : none++;
+    if (result) found++;
+    else none++;
     if (dry) continue;
     const at = new Date().toISOString();
     results.push({ place_id: p.id, name: p.name, checked_at: at, result });

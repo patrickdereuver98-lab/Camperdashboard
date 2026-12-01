@@ -15,7 +15,7 @@ export default function ReviewsRankingPage() {
     <ProsePage
       title="Reviews en ranking"
       intro="Hoe reviews op VrijStaan komen, wat we wel en niet controleren, en waarom de ene plek boven de andere staat."
-      updated="21 november 2026"
+      updated="1 december 2026"
     >
       <Section title="Wie een review kan schrijven">
         <p>
@@ -118,6 +118,11 @@ export default function ReviewsRankingPage() {
           <strong>Aanbevolen</strong> is de standaard. Elke plek krijgt punten:
         </p>
         <ul>
+          <li>
+            <strong>Bevestigd zonder vertrektijd, 10 punten.</strong> Als iemand van ons op de eigen website van de plek heeft
+            nagelezen dat je vertrekt wanneer je wilt. Zulke plekken staan daardoor bovenaan. Ook bij sorteren op afstand of
+            prijs gaan ze voor bij een gelijke stand.
+          </li>
           <li>
             <strong>Volledigheid, tot 2 punten.</strong> Hoeveel we weten van 15 belangrijke gegevens: een echte naam, soort
             plek, woonplaats, prijs, stroom, water, lozen, toilet, douche, honden, aantal plekken, seizoen, website of telefoon,

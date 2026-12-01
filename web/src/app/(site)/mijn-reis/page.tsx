@@ -10,7 +10,15 @@ export const metadata: Metadata = {
 
 export default function TripPage() {
   return (
-    <Suspense fallback={<p className="px-6 pt-12 text-center text-muted">Je reis laden…</p>}>
+    <Suspense
+      fallback={
+        <>
+          {/* Kop voor schermlezers en zoekmachines tot de reis uit je browser is geladen */}
+          <h1 className="sr-only">Mijn reis</h1>
+          <p className="px-6 pt-12 text-center text-muted">Je reis laden…</p>
+        </>
+      }
+    >
       <TripApp />
     </Suspense>
   );

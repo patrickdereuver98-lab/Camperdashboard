@@ -10,7 +10,9 @@ Stap voor stap: de site lokaal draaien, online zetten, beheren en de data bijhou
 |---|---|---|
 | Website + app | `web/` (Next.js) | Klaar. Draait lokaal en bouwt foutloos |
 | Database | Supabase-project `qkrmthrhwmmmwswmfgwc` | Live, gevuld en wordt automatisch bijgewerkt |
-| Data-pipeline | Supabase edge function `pipeline` + `pg_cron` | Draait automatisch, 24/7 |
+| Data-pipeline | Supabase edge functions `pipeline` (scraper, AI-lezer, review-lezer) en `discover` (websites zoeken) + `pg_cron` | Draait automatisch, 24/7 |
+| Pushmeldingen | Edge function `push` ("meld als het rustig wordt") | Live |
+| Bronnen voor agents | Edge function `bronnen-mcp` (alleen lezen, voor Claude Code) | Live |
 | Beheer | `https://<jouw-domein>/admin` | Klaar. Jij maakt je account zelf aan (stap 4) |
 
 De site praat rechtstreeks met de live database. Er hoeft lokaal niets ingesteld te worden: de
@@ -34,6 +36,23 @@ Supabase-URL en de publieke sleutel staan als standaardwaarde in `web/src/lib/en
 3. Open <http://localhost:3000>. Op je telefoon (zelfde wifi): `http://<ip-van-je-computer>:3000`.
 
 Productieversie lokaal testen: `npm run build` en daarna `npm start`.
+
+### Testen
+
+| Wat | Commando (in `web/`) |
+|---|---|
+| Lint en types | `npm run check` |
+| Unit-tests (±720, geen netwerk) | `npm test` |
+| Productiebuild zonder netwerk (snapshot) | `VRIJSTAAN_OFFLINE=1 npm run build` |
+| End-to-end (Playwright, telefoon en computer) | eerst de offline build, dan `npx playwright test` |
+| Alleen de volledige sweep over de site | `npx playwright test e2e/site-sweep.spec.ts` |
+
+De sweep (`e2e/site-sweep.spec.ts`, 1 december 2026) haalt elke pagina uit de sitemap op en controleert status, titel,
+beschrijving, één h1, canonical en elke interne link; daarnaast in de browser per soort pagina consolefouten, zijwaarts
+schuiven, alt-teksten, huisstijl, cookiekeuze vóór meting, de leeftijdsgrens en axe in licht en donker. In een
+cloudsessie waar Playwright zijn eigen browser niet vindt: `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npx playwright test`.
+In CI draait de sweep (tag `@sweep`) in een eigen job `sweep` naast `web`, zodat de gewone e2e-job binnen 20 minuten blijft:
+lokaal alleen de sweep is `npx playwright test --grep @sweep`, alles behalve de sweep `--grep-invert @sweep`.
 
 ---
 
@@ -116,7 +135,7 @@ zien in `/admin` alleen "Geen beheertoegang".
 
 ### Je beheeraccount aanmaken
 
-1. Ga naar `/admin` en kies **Nog geen account? Aanmaken**.
+1. Ga naar `/admin` en kies **Nog geen account? Aanmaken met je uitgenodigde e-mailadres**.
 2. Gebruik **patrickdereuver98@gmail.com** (dit adres is vooraf uitgenodigd) en kies een wachtwoord van minstens 10 tekens.
 3. Klik op de bevestigingslink in je mail en log in. Je bent automatisch beheerder.
 
@@ -145,7 +164,11 @@ Daarna maakt die persoon zelf een account aan op `/admin`.
 | **FAQ** | Vragen toevoegen, bewerken, verbergen en ordenen. Verschijnt op `/veelgestelde-vragen` |
 | **Logs** | Systeemfouten, alle wijzigingen door beheerders (auditlog), data-imports en cookietoestemmingen |
 | **Statistieken** | Bezoeken per dag, populaire pagina's, zoekopdrachten en plekken (alleen bezoekers die toestemming gaven) |
-| **Instellingen** | Contactadres, mededeling bovenaan de site, publicatiedrempel, websitefoto's aan/uit en knoppen voor de pipeline |
+| **Voorstellen** (Mission Control) | Triage Inbox: voorstellen van de scraper, AI-lezer, review-lezer en bezoekers, met citaat en bron; Kandidaten: nieuwe plekken |
+| **Vertrektijden** | Vertrekregels per plek nalopen en bevestigen; bevestigd zet de plek op slot voor de scraper |
+| **Datakwaliteit** | Waar gegevens ontbreken of verdacht zijn, per veld en per provincie |
+| **Marketing** | Campagnes, content, kalender, studio en vindbaarheid (Search Console). Alleen beheer ziet dit |
+| **Instellingen** | Contactadres, mededeling bovenaan de site, websitefoto's aan/uit en knoppen voor de pipeline. De publicatiedrempel staat er nog, maar telt niet meer mee (zie §6, punt 6) |
 
 ---
 
@@ -165,7 +188,9 @@ Daarna maakt die persoon zelf een account aan op `/admin`.
    genoemde feiten: prijs per nacht, voorzieningen, aantal plekken, maximale lengte, seizoen, honden, reserveren, foto's.
    Ontkenningen ("geen honden") gaan altijd voor. Deze scraper volgt `robots.txt`; de stealth-lezer (workflow
    `stealth-lezer.yml`) doet dat niet en leest ook sites die automatische bezoekers weren (besluit 62, README 108).
-   Er is geen AI-lezer meer (geschrapt, besluit eigenaar 19 oktober 2026): alleen de vaste regels lezen de pagina's.
+   Daarnaast leest de **AI-lezer** (Gemini, besluit 20 november 2026, README 140) de tekst van websites en de
+   **review-lezer** openbare Google-reviews (README 141). Beide maken alleen voorstellen met een letterlijk citaat; een
+   mens beslist in Mission Control → Triage Inbox. Het ritme staat onder "Scraper uitrollen".
    **Diagnose:** `select private.call_pipeline('{"action":"inspect","url":"https://…"}')` en daarna het antwoord in
    `net._http_response`: gekozen pagina's, PDF's en de zinnen over vertrekken. Schrijft niets.
    **Zoekagenten** (handmatige ronde, bijvoorbeeld vanuit Claude Code): agents zoeken per plek op het web (eigen site,
@@ -184,13 +209,12 @@ Daarna maakt die persoon zelf een account aan op `/admin`.
    onbekend). De zin van de website zie je in **Beheer → Plekken**; op de site staat alleen de datum van de laatste update.
 5. **Prijzen**: de laagste nachtprijs voor een kampeerplek ("vanaf"), de hoogste genoemde prijs, en losse toeslagen
    (toeristenbelasting, stroom, per persoon, kind, hond, douche, water, lozen, extra auto) precies zoals de website ze noemt.
-6. **Publiceren**: een plek gaat automatisch online als:
-   - er een website of telefoonnummer is, én
-   - minstens twee van de vier beslisfeiten bekend zijn: vertrekregel, openingsperiode, stroom en prijs, én
-   - de gewogen score de drempel haalt (nu 45%). Gewichten (20 punten): vertrekregel 4, openingsperiode 3, prijs 2,
-     stroom 2, contact 2, foto 1,5, water 1, lozen 1, toilet 1, honden 1, beschrijving 0,5, echte naam 0,5,
-     douche 0,25, aantal plekken 0,25.
-   Drempel aanpassen kan in **Instellingen**.
+6. **Publiceren** (besluit 20 november 2026, migratie `20261120200000_publicatie_op_regels`): een plek gaat
+   automatisch online als:
+   - er een manier is om contact op te nemen: website, telefoon, e-mail of beheerder uit OSM, én
+   - minstens 2 punten uit de beslisfeiten: vertrekregel (telt 2), openingsperiode, stroom en prijs (elk 1).
+   Zonder vertrekregel staat de plek grijs online, op `noindex` en buiten de sitemap. De gewogen score bepaalt alleen
+   nog de volgorde ("Aanbevolen"), niet of een plek online komt.
 7. **Foto's**: foto's van de websites van plekken worden getoond, altijd met de bron ("website domein.nl"). Vraagt een
    rechthebbende via **Meld inhoud** om verwijdering, haal de foto dan weg bij de plek (Beheer → Plekken). Alles uitzetten
    kan in **Instellingen**; dan blijven alleen Wikimedia Commons, eigen uploads en foto's met toestemming over.
@@ -200,7 +224,7 @@ Automatische taken (pg_cron in Supabase):
 | Taak | Wanneer |
 |---|---|
 | `osm-regions` / `osm-collect` / `osm-staging` | Elke paar minuten; elke provincie wordt eens per 7 dagen ververst |
-| `scrape`, `scrape-2` … `scrape-10` | Tien workers, elk elke 15 seconden een batch van 8 websites op de achtergrond (`"background": true`: de functie antwoordt meteen, zodat pg_net niet op trage sites wacht; gemeten ±340 per minuut, een volledige run duurt ±10 minuten), zolang er werk in de wachtrij staat (`skip locked`: nooit twee keer dezelfde plek) |
+| `scrape` | Eén taak die elke 15 seconden tien workers start, elk een batch van 8 websites op de achtergrond (`"background": true`: de functie antwoordt meteen, zodat pg_net niet op trage sites wacht; gemeten ±340 per minuut, een volledige run duurt ±10 minuten), zolang er werk in de wachtrij staat (`skip locked`: nooit twee keer dezelfde plek) |
 | `scrape-enqueue` | Elk half uur: nieuwe plekken met een website worden ingepland |
 | `scrape-refresh` | Elk half uur de 10 plekken die het langst (minstens 30 dagen) niet gelezen zijn; zo is elke website eens per maand opnieuw aan de beurt |
 
@@ -274,13 +298,16 @@ je Gmail.
    `OUTREACH_CRON_KEY`. Bewaar ze in je wachtwoordmanager; plak ze nergens openbaar (de repository is openbaar).
 4. **Supabase → SQL Editor:** `insert into internal_secrets (name, value) values ('outreach_key', '<OUTREACH_KEY>') on
    conflict (name) do update set value = excluded.value;`. Dit werkt pas nadat de migratie is toegepast (stap 7).
-5. **Vercel → project → Settings → Environment Variables** (Production), alle vier:
+5. **Vercel → project → Settings → Environment Variables** (Production):
    - `OUTREACH_KEY` (stap 3)
    - `OUTREACH_CRON_KEY` (stap 3)
    - `OUTREACH_FROM`, bijvoorbeeld `VrijStaan <plek@mail.jouwdomein.nl>`
    - `OUTREACH_REPLY_TO`, het inbound-adres uit Resend (Emails → Receiving), waar antwoorden binnenkomen
    - `OUTREACH_BASE_URL`: `https://camperdashboard-vrijstaan.vercel.app` (de afmeld- en privacylink in de mail; werkt ook als
      de site niet is aangekondigd; `vrijstaan.nl` stuurt met een 301 door en een één-klik-afmelding overleeft dat niet)
+   - `RESEND_API_KEY`: de API-sleutel uit Resend (versturen en de inhoud van binnenkomende mail ophalen)
+   - `RESEND_WEBHOOK_SECRET`: het geheim van de webhook voor binnenkomende mail (Resend → Webhooks)
+   - `OWNER_INBOX_KEY`: sleutel waarmee de webhook antwoorden van eigenaren in de database zet
    Daarna **Redeploy**.
 6. **GitHub → Settings → Secrets and variables → Actions → New repository secret:** `OUTREACH_CRON_KEY` (zelfde waarde) en
    `OUTREACH_PROEF_ADRES` (je eigen adres voor de proefmail; een geheim, want de repository is openbaar).
@@ -326,7 +353,7 @@ Geheimen: de functie gebruikt `SUPABASE_URL` en `SUPABASE_SERVICE_ROLE_KEY` (gee
 1. Kopieer `GEMINI_API_KEY` uit Vercel (Settings → Environment Variables), of maak een sleutel in Google AI Studio.
 2. Supabase → project vrijstaan → Edge Functions → Secrets → Add new secret: naam `GEMINI_API_KEY`, de sleutel als
    waarde. Optioneel `GEMINI_MODEL` (standaard `gemini-2.5-flash`; aanpassen als Google dat model uitfaseert).
-3. Klaar: cron `ai-lezer` leest elke 10 minuten 2 plekken. Voorstellen staan in Mission Control → Triage Inbox met
+3. Klaar: cron `ai-lezer` draait (ritme hieronder). Voorstellen staan in Mission Control → Triage Inbox met
    bron "ai-lezer", citaat en bronlink. Zonder sleutel doet de cron niets.
 
 Snelheid: cron `ai-lezer` leest elke minuut 20 plekken, 5 tegelijk (±1.200 per uur); cron `ai-tekst` haalt elke minuut voor 10 plekken zonder
