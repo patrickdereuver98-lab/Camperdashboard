@@ -114,11 +114,12 @@ const data: PlaceSummary[] = [
 ];
 
 test("provinceLinks: altijd twaalf provincies met het aantal uit de hub", () => {
-  const vrij = provinceLinks(data, "vrij");
-  assert.equal(vrij.length, PROVINCES.length);
-  assert.deepEqual(vrij.find((l) => l.province === "Zeeland"), { province: "Zeeland", href: "/zonder-vertrektijd/zeeland", count: 2 });
-  assert.equal(vrij.find((l) => l.province === "Utrecht")?.count, 0);
-  assert.equal(provinceLinks(data, "uitslapers").find((l) => l.province === "Utrecht")?.href, "/uitslapers/utrecht");
+  // Zonder vertrektijd is opgegaan in Uitslapers (README 149): ook een oude "vrij"-pagina linkt naar /uitslapers
+  const late = provinceLinks(data, "uitslapers");
+  assert.equal(late.length, PROVINCES.length);
+  assert.deepEqual(late.find((l) => l.province === "Zeeland"), { province: "Zeeland", href: "/uitslapers/zeeland", count: 2 });
+  assert.equal(late.find((l) => l.province === "Utrecht")?.href, "/uitslapers/utrecht");
+  assert.deepEqual(provinceLinks(data, "vrij"), late);
   const overig = provinceLinks(data, "overig").find((l) => l.province === "Utrecht");
   assert.deepEqual(overig, { province: "Utrecht", href: "/camperplaatsen/utrecht", count: 2 });
   // De afgewezen regel telt als onbekend, dus bij Overige
@@ -126,26 +127,23 @@ test("provinceLinks: altijd twaalf provincies met het aantal uit de hub", () => 
 });
 
 test("hubIntro: alleen echte cijfers, 100 tot 150 woorden, zonder verboden stijl", () => {
-  const vrij = hubIntro("vrij", data);
-  assert.match(vrij.lead, /3 camperplaatsen zonder vaste vertrektijd, verspreid over 2 provincies/);
-  assert.match(vrij.lead, /De meeste liggen in Zeeland \(2\)/);
-  assert.ok(vrij.more.some((l) => l.includes("Bij 1 plek betaal je per 24 uur, bij de andere 2 plekken")));
-  assert.ok(vrij.more.some((l) => l.includes("1 plek daarvan is gratis")));
-
+  // Eén groep (README 149): geen vaste vertrektijd (3) en vertrek om 12:00 of later (2)
   const late = hubIntro("uitslapers", data);
-  assert.match(late.lead, /2 camperplaatsen waar je pas om 12:00 of later weg hoeft/);
-  assert.ok(late.more[0].includes("van 4 camperplaatsen"), late.more[0]);
+  assert.match(late.lead, /5 camperplaatsen waar je uit kunt slapen, verspreid over 3 provincies/);
+  assert.ok(late.more[0].includes("Bij 3 plekken is er geen vaste vertrektijd") && late.more[0].includes("Bij 2 plekken hoef je pas om 12:00 of later weg"), late.more[0]);
+  assert.ok(late.more.some((l) => l.includes("1 plek daarvan is gratis")));
+  assert.deepEqual(hubIntro("vrij", data), late);
 
   const other = hubIntro("overig", data);
   assert.match(other.lead, /3 camperplaatsen: 1 waar je tussen 11:00 en 12:00 weg moet, 1 met een vertrektijd vóór 11:00 en 1 waarvan/);
 
-  for (const h of [vrij, late, other]) {
+  for (const h of [late, other]) {
     const all = [h.lead, ...h.more].join(" ");
     const w = words(all);
     assert.ok(w >= 100 && w <= 150, `${w} woorden: ${all}`);
     assert.doesNotMatch(all, /[—–]|·|→|!|ontdek|ervaar|uniek|perfect/i);
   }
 
-  assert.match(hubIntro("vrij", []).lead, /nog geen/);
+  assert.match(hubIntro("uitslapers", []).lead, /nog geen/);
   assert.match(hubIntro("overig", []).lead, /nog geen/);
 });

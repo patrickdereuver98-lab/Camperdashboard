@@ -366,7 +366,7 @@ function DistanceToggle() {
 const INTRO: Record<DeparturePage, string> = {
   // UI/UX-plan T19: één uitlegregel. Niet "zonder opgegeven vaste vertrektijd": dat zou betekenen dat de tijd onbekend is
   vrij: "Hier staan plekken zonder vaste vertrektijd. Je vertrekt wanneer je wilt, of je betaalt per 24 uur.",
-  uitslapers: "Je hoeft pas om 12:00 of later weg. Genoeg tijd voor een rustig ontbijt.",
+  uitslapers: "Geen vaste vertrektijd, of pas om 12:00 of later weg. Genoeg tijd voor een rustig ontbijt.",
   overig: "Plekken waar je vóór 12:00 weg moet, en plekken waarvan we de vertrektijd nog niet zeker weten.",
 };
 

@@ -104,11 +104,14 @@ export function Gallery({ slug, name, photos, kind, town }: { slug: string; name
               ) : (
                 photo
               )}
+              {/* Met een muis: klik op de foto om te vergroten. Op een aanraakscherm niet: een veeg opende dan steeds de
+                  grote weergave (Patrick, 1 december 2026); daar is de knop Vergroten rechtsboven */}
               <button
                 type="button"
                 onClick={() => setFull(i)}
                 aria-label={`Foto ${i + 1} van ${visible.length} groot bekijken`}
-                className="absolute inset-0 cursor-zoom-in"
+                tabIndex={-1}
+                className="absolute inset-0 cursor-zoom-in pointer-coarse:hidden"
               />
               {/* Bron onder de foto, niet erop (UI/UX-plan T29); hier alleen voor schermlezers bij deze foto */}
               {p.credit && <figcaption className="sr-only">Foto: {p.credit}</figcaption>}
@@ -116,10 +119,23 @@ export function Gallery({ slug, name, photos, kind, town }: { slug: string; name
           );
         })}
       </div>
+      {visible.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setFull(Math.min(index, visible.length - 1))}
+          className="absolute top-1 right-1 z-10 grid h-11 w-11 place-items-center"
+          aria-label="Foto vergroten"
+          data-testid="photo-expand"
+        >
+          <span className="grid h-9 w-9 place-items-center rounded-md bg-black/60 text-white">
+            <Icon name="expand" size={18} />
+          </span>
+        </button>
+      )}
       {visible.length > 1 && (
         <>
-          {/* Rechtsboven in de foto: onderaan viel hij half over de rand, tegen de fotobron aan (ontwerpaudit) */}
-          <span className="animate-fade-in-late absolute top-2 right-2 rounded-sm bg-black/60 px-2.5 py-0.5 text-sm font-semibold text-white tabular-nums">
+          {/* Linksboven in de foto (rechtsboven staat Vergroten); onderaan viel hij half over de rand (ontwerpaudit) */}
+          <span className="animate-fade-in-late absolute top-2 left-2 rounded-sm bg-black/60 px-2.5 py-0.5 text-sm font-semibold text-white tabular-nums">
             {Math.min(index, visible.length - 1) + 1} / {visible.length}
           </span>
           <div className="absolute inset-y-0 left-2 hidden items-center sm:flex">

@@ -11,7 +11,7 @@ const PLACE = `/plek/${PRERENDERED[0].slug}`;
 const PAGES = [
   "/",
   "/zoeken",
-  "/zonder-vertrektijd",
+  "/uitslapers",
   "/dichtbij",
   "/mijn-reis",
   PLACE,

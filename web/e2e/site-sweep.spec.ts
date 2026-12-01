@@ -47,13 +47,11 @@ const incomplete = PLACES.find((p) => isIncomplete(p as unknown as DepartureFact
 const DATA_PAGES = [
   "/zoeken",
   "/zoeken?gratis=1",
-  "/zonder-vertrektijd",
   "/uitslapers",
   "/overige-plekken",
   "/veelgestelde-vragen",
   `/camperplaatsen/${PROVINCE}`,
   `/uitslapers/${PROVINCE}`,
-  `/zonder-vertrektijd/${PROVINCE}`,
   `/plek/${PRERENDERED[0].slug}`,
   `/plek/${ON_DEMAND[0].slug}`,
   `/plek/${incomplete.slug}`,
@@ -143,7 +141,15 @@ test.describe("site-sweep", { tag: "@sweep" }, () => {
       expect(problems).toEqual([]);
     });
 
-    test("onbekende pagina geeft 404 met een uitweg", async ({ request }) => {
+    test("oude adressen van Zonder vertrektijd sturen door naar Uitslapers (README 149)", async ({ request }) => {
+    for (const [from, to] of [["/zonder-vertrektijd", "/uitslapers"], [`/zonder-vertrektijd/${PROVINCE}?gratis=1`, `/uitslapers/${PROVINCE}?gratis=1`]]) {
+      const res = await request.get(from, { maxRedirects: 0 });
+      expect(res.status(), from).toBe(308);
+      expect(new URL(res.headers()["location"], "http://x").pathname + new URL(res.headers()["location"], "http://x").search).toBe(to);
+    }
+  });
+
+  test("onbekende pagina geeft 404 met een uitweg", async ({ request }) => {
       const res = await request.get("/deze-pagina-bestaat-niet");
       expect(res.status()).toBe(404);
       expect(await res.text()).toContain('href="/"');

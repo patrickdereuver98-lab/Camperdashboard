@@ -49,6 +49,7 @@ import { RoutePrefsPanel, vehicleText } from "./route-prefs-panel";
 import { SharedCard } from "./shared-card";
 import { LegRow, OvernightList, Reorder, StopItem } from "./stop-list";
 import { NextStop } from "./next-stop";
+import { TripSkeleton } from "@/components/place-ui";
 import { TripSwitcher } from "./trip-switcher";
 import { SavedRouteSwitch } from "@/components/saved-route-switch";
 import { assumedText, dataDateText, fromPriceNote, surchargeNote } from "./trip-notes";
@@ -407,7 +408,7 @@ export function TripApp() {
   }
 
 
-  if (!stops) return <p className="px-6 pt-12 text-center text-muted">Je reis laden…</p>;
+  if (!stops) return <TripSkeleton />;
 
   const routeLegs = route?.legs ?? [];
   // Etappe naar stop i; zonder beginpunt heeft de eerste stop geen etappe

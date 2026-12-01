@@ -15,7 +15,7 @@ gegevens. Bij elke keuze in bouwen of data gaat de vertrektijd voor.
 
 | Wat | VrijStaan | Campercontact, park4night, ACSI |
 |---|---|---|
-| Vertrektijd | Eigen veld en filter, drie vertrekpagina's | Alleen in vrije tekst of reviews |
+| Vertrektijd | Eigen veld en filter, vertrekpagina's (Uitslapers, Overige) | Alleen in vrije tekst of reviews |
 | Prijs | Nachtprijs plus alle losse toeslagen | Vaak alleen de basisprijs |
 | Kosten voor de camperaar | Gratis, alle filters | Deels betaald |
 | Advertenties en tracking | Geen | Wel |
@@ -105,7 +105,7 @@ Besluit 18 oktober 2026: alle bruikbare informatie wordt gebruikt, ook reviews e
 | Functie | Voordeel voor de gebruiker | Prioriteit |
 |---|---|---|
 | Vertrekregel per plek (vrij / per 24 uur / vast met tijd / onbekend); de letterlijke bronzin staat alleen in beheer (besluit eigenaar 23 oktober 2026, terug van 19 oktober); verder per pagina "Laatste update: datum" | Zekerheid of je kunt vertrekken wanneer je wilt | Must |
-| Drie vertrekpagina's: `/zonder-vertrektijd` (vrij of per 24 uur), `/uitslapers` (vertrek 12:00 of later), `/overige-plekken` (11:00 tot 12:00 "ruim", vóór 11:00 "vroeg", of onbekend, met keuze daartussen). Op Zoeken brengt de chip **Zonder vertrektijd** je met dezelfde zoekopdracht naar die pagina en weer terug (redesign 30 oktober 2026, vervangt de tabbladen; README 109); Uitslapers en Overige via de filtersheet en de footer; chips in Dichtbij | Direct de plekken die bij de belofte passen, zonder plekken te verbergen | Must |
+| Twee vertrekpagina's (besluit Patrick, 1 december 2026, README 149; was drie): `/uitslapers` (geen vaste vertrektijd, per 24 uur of vertrek 12:00 of later) en `/overige-plekken` (11:00 tot 12:00 "ruim", vóór 11:00 "vroeg", of onbekend). `/zonder-vertrektijd` stuurt door naar `/uitslapers`. Op Zoeken de chip **Uitslapen**; per plek blijft het label "Geen vaste vertrektijd" zichtbaar | Direct de plekken die bij de belofte passen, zonder plekken te verbergen | Must |
 | Groene vertrekregel uit een bron (website, zoekagent met letterlijk citaat, OpenStreetMap); beheer kan afwijzen of een voorwaarde markeren | Zekerheid op de belangrijkste pagina | Must |
 | Prijs met "vanaf", hoogste tarief en losse toeslagen. "Inclusief toeslagen" of "alles inbegrepen" alleen als elke bekende toeslag meetelt en stroom bekend is of er niet is; anders "incl. toeristenbelasting" of "+ toeslagen" (review R22, besloten 8 november 2026, README 105) | Geen verrassingen bij aankomst, en geen belofte die we niet waarmaken | Must |
 | Zoeken op plaats, streek of eiland, vergeeft typfouten | Snel vinden | Must |

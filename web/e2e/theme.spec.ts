@@ -5,12 +5,9 @@ import { expect, test } from "./fixtures";
 
 const theme = (page: Page) => page.locator("html").getAttribute("data-theme");
 const stored = (page: Page) => page.evaluate(() => localStorage.getItem("vrijstaan:thema"));
-// Op de telefoon zit de knop in het menu Meer (UI/UX-plan T39), op een groot scherm in de kop
-const themeButton = async (page: Page, isMobile: boolean) => {
-  if (!isMobile) return page.getByTestId("theme-button");
-  if ((await page.getByTestId("menu-button").getAttribute("aria-expanded")) !== "true") await page.getByTestId("menu-button").click();
-  return page.getByTestId("theme-menu-item");
-};
+// Zon/maan staat los in de kop, op de telefoon en op een groot scherm (1 december 2026: het menu Meer is weg buiten de
+// plekpagina); er staan twee knoppen in de HTML, één per schermbreedte
+const themeButton = async (page: Page, isMobile: boolean) => page.getByTestId("theme-button").locator("visible=true").describe(isMobile ? "zon/maan in de telefoonkop" : "zon/maan in de kop");
 
 test("volgt het systeem, ook als dat wisselt zonder herladen", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
@@ -63,8 +60,16 @@ test("de kaart wisselt mee zonder herladen", async ({ page, isMobile }) => {
   await expect(page.locator(".maplibregl-canvas")).toBeVisible();
   await expect.poll(() => styles).toEqual(["licht.json"]);
 
-  await page.getByTestId("theme-button").click();
+  await page.getByTestId("theme-button").locator("visible=true").click();
   await expect.poll(() => styles).toEqual(["licht.json", "donker.json"]);
   await expect(page.locator(".maplibregl-canvas")).toHaveCount(1);
   await expect(page.getByText("De kaart kon niet worden geladen")).toHaveCount(0);
+});
+
+test("de knop zegt waar je naartoe gaat: Donkere modus in licht, Lichte modus in donker", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/over-ons");
+  await expect(page.getByTestId("theme-button").locator("visible=true")).toHaveAccessibleName("Donkere modus");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.getByTestId("theme-button").locator("visible=true")).toHaveAccessibleName("Lichte modus");
 });

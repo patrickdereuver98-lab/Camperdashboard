@@ -571,6 +571,36 @@ function RowPrice({ place }: { place: PlaceSummary }) {
   );
 }
 
+/**
+ * Laadstaat van een lijst met plekken: rijen in de vorm van de echte lijst, zodat er niets verspringt als de plekken
+ * binnenkomen (Patrick, 1 december 2026: "ik mis een goede skeleton"). Voor schermlezers één korte melding.
+ */
+export function ListSkeleton({ rows = 4, label = "Plekken laden…" }: { rows?: number; label?: string }) {
+  return (
+    <div role="status" aria-label={label} className="border-t border-line">
+      <span className="sr-only">{label}</span>
+      {Array.from({ length: rows }, (_, i) => (
+        <CardSkeleton key={i} />
+      ))}
+    </div>
+  );
+}
+
+/** Laadstaat van de route (Mijn reis): kop, samenvatting, tabs en stops in de echte vorm */
+export function TripSkeleton() {
+  return (
+    <div className="mx-auto max-w-6xl px-3 pt-3 min-[360px]:px-4 sm:px-6 sm:pt-5">
+      <div className="h-12 max-w-md animate-pulse rounded-lg bg-sunken" />
+      <div className="mt-6 h-8 w-40 animate-pulse rounded bg-sunken" />
+      <div className="mt-3 h-4 w-56 animate-pulse rounded bg-sunken" />
+      <div className="mt-6 h-12 animate-pulse border-b border-line" />
+      <div className="mt-4 max-w-3xl">
+        <ListSkeleton rows={3} label="Je route laden…" />
+      </div>
+    </div>
+  );
+}
+
 export function CardSkeleton() {
   return (
     <div className="flex min-h-24 gap-3 border-b border-line py-3">

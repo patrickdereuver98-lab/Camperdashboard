@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { TripApp } from "./trip-app";
+import { TripSkeleton } from "@/components/place-ui";
 
 export const metadata: Metadata = {
   title: "Route",
@@ -15,7 +16,7 @@ export default function TripPage() {
         <>
           {/* Kop voor schermlezers en zoekmachines tot de reis uit je browser is geladen */}
           <h1 className="sr-only">Route</h1>
-          <p className="px-6 pt-12 text-center text-muted">Je reis laden…</p>
+          <TripSkeleton />
         </>
       }
     >

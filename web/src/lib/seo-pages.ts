@@ -95,19 +95,14 @@ function commonest(names: string[]): string {
 
 // ── Provincie per vertrekgroep ──────────────────────────────────────────────
 
+// Eén vertrekgroep met eigen provinciepagina's (README 149): Uitslapers, inclusief geen vaste vertrektijd
 export const DEPARTURE_SEO = {
-  vrij: {
-    base: "/zonder-vertrektijd",
-    title: (prov: string) => `Camperplaatsen zonder vertrektijd in ${prov}`,
-    short: "Zonder vertrektijd",
-    /** Bijzin na "waar" */
-    rule: "je vertrekt wanneer je wilt of per 24 uur betaalt vanaf aankomst",
-  },
   uitslapers: {
     base: "/uitslapers",
     title: (prov: string) => `Camperplaatsen voor uitslapers in ${prov}`,
     short: "Voor uitslapers",
-    rule: "je pas om 12:00 of later weg hoeft",
+    /** Bijzin na "waar" */
+    rule: "je geen vaste vertrektijd hebt of pas om 12:00 of later weg hoeft",
   },
 } as const satisfies Partial<Record<DepartureGroup, unknown>>;
 
@@ -115,7 +110,7 @@ export type SeoDeparture = keyof typeof DEPARTURE_SEO;
 
 export const departurePath = (g: SeoDeparture, province: string) => `${DEPARTURE_SEO[g].base}/${provinceSlug(province)}`;
 
-export const inGroup = (places: PlaceSummary[], g: SeoDeparture) => places.filter((p) => departureKind(p) === g);
+export const inGroup = (places: PlaceSummary[], g: SeoDeparture) => places.filter((p) => inDepartureGroup(p, g));
 
 /**
  * Volgorde op de landingspagina's: zonder tijd of locatie, zodat de pagina vast te prerenderen is. Meest complete
@@ -327,7 +322,8 @@ export function provinceLinks(places: PlaceSummary[], page: DeparturePage): Prov
   return PROVINCES.map((province) => {
     const inProv = places.filter((p) => p.province === province);
     if (page === "overig") return { province, href: `/camperplaatsen/${provinceSlug(province)}`, count: inProv.filter((p) => inDepartureGroup(p, "overig")).length };
-    return { province, href: departurePath(page, province), count: inGroup(inProv, page).length };
+    const g = page === "vrij" ? "uitslapers" : page;
+    return { province, href: departurePath(g, province), count: inGroup(inProv, g).length };
   });
 }
 
@@ -347,32 +343,23 @@ export function hubIntro(page: DeparturePage, places: PlaceSummary[]): { lead: s
   const pick = "Kies hieronder een provincie voor een lijst met prijs en vertrektijd per plek, of zoek op een plaats.";
 
   if (page === "vrij" || page === "uitslapers") {
-    const list = places.filter((p) => departureKind(p) === page);
+    // Eén groep sinds 1 december 2026 (README 149): geen vaste vertrektijd of pas om 12:00 of later weg
+    const list = places.filter((p) => inDepartureGroup(p, "uitslapers"));
     const free = list.filter((p) => p.priceEur === 0).length;
     const freeLine = free ? `${cap(plekken(free))} daarvan ${isAre(free)} gratis.` : "";
-    if (page === "vrij") {
-      if (!list.length) return { lead: "We kennen nog geen camperplaatsen zonder vaste vertrektijd.", more: [pick] };
-      const per24 = list.filter((p) => p.departure === "per24").length;
-      return {
-        lead: `In de gids staan ${plaatsen(list.length)} zonder vaste vertrektijd${spread}.`,
-        more: [
-          "Zonder vertrektijd betekent: je vertrekt wanneer je wilt, of je betaalt per 24 uur vanaf je aankomst. Bij betalen per 24 uur kom je bijvoorbeeld om 15:00 aan en sta je tot de volgende dag 15:00. Je hoeft 's ochtends dus niet op de klok te letten.",
-          per24 && per24 < list.length ? `Bij ${plekken(per24)} betaal je per 24 uur, bij de andere ${plekken(list.length - per24)} is er helemaal geen vaste tijd.` : "",
-          freeLine,
-          "Soms geldt er toch een vertrektijd, bijvoorbeeld als het druk is. Twijfel je, vraag het dan even na.",
-          pick,
-        ].filter(Boolean),
-      };
-    }
-    if (!list.length) return { lead: "We kennen nog geen camperplaatsen waar je pas om 12:00 of later weg hoeft.", more: [pick] };
-    const fixed = list.length + count("ruim") + count("vroeg");
+    if (!list.length) return { lead: "We kennen nog geen camperplaatsen waar je uit kunt slapen.", more: [pick] };
+    const vrij = count("vrij");
+    const late = count("uitslapers");
     return {
-      lead: `In de gids staan ${plaatsen(list.length)} waar je pas om 12:00 of later weg hoeft${spread}.`,
+      lead: `In de gids staan ${plaatsen(list.length)} waar je uit kunt slapen${spread}.`,
       more: [
-        `We kennen de vaste vertrektijd van ${plaatsen(fixed)}. Bij ${nl(list.length)} daarvan hoef je pas om 12:00 of later weg, bij de andere ${nl(fixed - list.length)} moet je eerder vertrekken.`,
-        "Je ontbijt dus rustig en ruimt in je eigen tempo op. Na een lange rit of een late aankomst is dat prettig. De precieze tijd staat bij elke plek.",
+        [
+          vrij ? `Bij ${plekken(vrij)} is er geen vaste vertrektijd: je vertrekt wanneer je wilt, of je betaalt per 24 uur vanaf je aankomst.` : "",
+          late ? `Bij ${plekken(late)} hoef je pas om 12:00 of later weg.` : "",
+        ].filter(Boolean).join(" "),
+        "Je ontbijt dus rustig en ruimt in je eigen tempo op. Na een lange rit of een late aankomst is dat prettig. De precieze regel staat bij elke plek.",
         freeLine,
-        "Liever helemaal geen vaste tijd: kijk dan bij Zonder vertrektijd.",
+        "Soms geldt er toch een vertrektijd, bijvoorbeeld als het druk is. Twijfel je, vraag het dan even na.",
         pick,
       ].filter(Boolean),
     };

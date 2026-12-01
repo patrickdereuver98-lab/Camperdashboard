@@ -79,12 +79,16 @@ const OTHER: DepartureKind[] = ["ruim", "vroeg", "onbekend"];
 
 export function inDepartureGroup(p: DepartureFacts, g: DepartureGroup): boolean {
   const k = departureKind(p);
+  // Uitslapers omvat ook "geen vaste vertrektijd" (besluit Patrick, 1 december 2026, README 149: ±40 plekken was te
+  // weinig voor een eigen groep). De groep "vrij" bestaat nog als filter voor oude links en de filtersheet.
+  if (g === "uitslapers") return k === "uitslapers" || k === "vrij";
   return g === "overig" ? OTHER.includes(k) : k === g;
 }
 
 /** De drie pagina's: elke vertrekgroep heeft een eigen adres */
 export const DEPARTURE_PAGES = {
-  vrij: { path: "/zonder-vertrektijd", title: "Zonder vertrektijd", tab: "Zonder vertrektijd" },
+  // Geen eigen pagina meer (README 149): /zonder-vertrektijd stuurt door naar /uitslapers (next.config.ts)
+  vrij: { path: "/uitslapers", title: "Zonder vertrektijd", tab: "Zonder vertrektijd" },
   uitslapers: { path: "/uitslapers", title: "Voor uitslapers", tab: "Uitslapers" },
   overig: { path: "/overige-plekken", title: "Overige plekken", tab: "Overige" },
 } as const;
