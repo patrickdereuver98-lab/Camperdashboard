@@ -163,7 +163,7 @@ Status per werkstroom: A ✅, B ✅ (behalve 👤 B7), C ✅, D ✅.
 | 12 | Mijn reis, statistieken en Mijn account stuurden in de server-HTML geen kop mee (laadstaat zonder h1) | Laag | Kop in de laadstaat (bij Mijn reis en statistieken alleen voor schermlezers) |
 
 **Tests**
-- `npm run check` en `npm test` (717) schoon; offline build schoon.
+- `npm run check` en `npm test` (715, inclusief de nieuwe cookietest) schoon; offline build schoon.
 - `e2e/site-sweep.spec.ts`: alle pagina's uit de sitemap plus de routes daarbuiten over HTTP (status, h1, titel,
   beschrijving, lang, lege waarden), elke interne link, en per soort pagina in de browser op telefoon en computer.
 - Volledige suite (482 tests, telefoon en computer): eerste run 444 groen, 12 rood, allemaal op de computer en aan
@@ -175,3 +175,31 @@ Status per werkstroom: A ✅, B ✅ (behalve 👤 B7), C ✅, D ✅.
 Google (gratis Gemini-laag), voorwaarden Google Maps Platform voor het bewaren van reviews, art. 30-register.
 Bestanden van foto's die bij het verwijderen nog wachtten, haalt beheer weg (gebruikers mogen in `place-photos` niets
 verwijderen). Deze teksten zijn zorgvuldig naast de wet en de code gelegd, maar niet door een jurist gelezen.
+
+## 10. Vervolg: ontwerpaudit, Bewaard en snel zoeken (1 december 2026, middag)
+
+Opdracht Patrick: volledige design/UI/UX-audit ("alles perfect uitgelijnd, geen glitches, geen halve teksten, niet te
+veel ruis"), plus drie punten tussendoor: de lege Mijn reis met het menu Reizen los onderaan, "Mijn reis" en "bewaren"
+moeten twee dingen zijn, en zoeken is traag ("herlaadt alles").
+
+**Aanpak.** Geautomatiseerde meting over 40 pagina's op 320, 390, 390 donker, 820 en 1440 px (afgekapte tekst, overlap,
+buiten beeld, kapotte afbeeldingen, tekst < 14 px, CLS, h1), daarna 200 screenshots beoordeeld door twee agents
+(telefoon; tablet en computer) tegen de stijlgids. Zoeken gemeten met een 4G-profiel en een verzoekenlog.
+
+| # | Bevinding | Oplossing |
+|---|---|---|
+| 1 | Zoeken: elke filterklik deed een serververzoek (`/zoeken?…&_rsc`) waarin de server de hele pagina opnieuw filterde | `history.replaceState` (Next 16 werkt `useSearchParams` bij); de browser filtert zelf. Plek openen 0,97 → 0,68 s |
+| 2 | Bewaren en route waren één ding | README 147: tab **Bewaard** met schakelaar **Bewaard \| Route**, hartje = bewaren, **Aan route toevoegen** apart; bestaande reizen ook in Bewaard |
+| 3 | Lege route: naam en Reizen los onder de lege staat | Bovenaan, zoals bij een gevulde route |
+| 4 | 320 px: "Kaa / rt (218 / 6)", "Filter / s", badges afgekapt, namen midden in een woord gebroken | `whitespace-nowrap`, icoon en aantal weg onder 360 px, badges lopen door, `hyphens-auto` |
+| 5 | Verspringen tijdens laden (CLS 0,2–0,37 op lijstpagina's, 0,12 op Doe mee) | Laadstaat houdt ruimte vast |
+| 6 | Linkerrand verschilt per pagina (desktop x = 168 tot 520) | Elke pagina op de kolom van de kop, leesbreedte binnenin |
+| 7 | Tabellen in cookies en privacy: "Noodzakelij / k" | Woordafbreking, sleutels alleen na `:` |
+| 8 | Plekpagina: soorticoon los op een regel; op tablet naam geperst naast drie knoppen | Icoon naast de eerste regel; knoppen onder de naam tot `lg` |
+| 9 | Twee gevulde knoppen tegelijk (schakelaar + Route openen, Mijn camper) | Schakelaar getint, inlogknop secundair |
+| 10 | Doe mee: line-clamp knipte het vergrote tikvlak weg | Afkapping op de tekst, tikvlak op de link |
+
+**Bewust niet gedaan** (staat er al zo door eerdere besluiten, of is een eigen ronde): het blok Volgende stop boven de
+stops (ontwerpronde 2), het tweede zoekveld op de vertrekpagina's, de lege ruimte op korte pagina's als Mijn account,
+de vervaagde zijkanten bij staande foto's, `select`-pijlen van het systeem. Bewaard gaat nog niet mee naar je account.
+
