@@ -609,7 +609,9 @@ export function DepartureChip({ place, compact = false }: { place: DepartureFact
     <span className={`inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-sm leading-tight font-semibold ${style} ${compact ? "max-w-full self-start" : ""}`}>
       <Sign name="clock" size={16} state={kind === "vrij" || kind === "uitslapers" ? "on" : "unknown"} tone={kind === "uitslapers" ? "lake" : "forest"} />
       {/* Nooit afkappen: liever een tweede regel dan "Geen vaste vertr…" (stijlgids §11a) */}
-      {compact ? <span className="min-w-0">{label}</span> : label}
+      {/* In een lijst kort: de groene badge zegt al dat er geen vaste tijd is; zo past hij op één regel en blijven rijen
+          even hoog (R55). De plekpagina toont de hele zin. */}
+      {compact ? <span className="min-w-0">{label === "Per 24 uur, geen vaste tijd" ? "Per 24 uur" : label}</span> : label}
     </span>
   );
 }
