@@ -15,13 +15,13 @@ test("resultaten: hartje noemt de plek en rijen zijn even hoog (R55)", async ({ 
   await expect(first).toBeVisible();
   const name = (await first.locator("h3").innerText()).trim();
   await expect(first.getByRole("button", { name: `${name} bewaren` })).toHaveAttribute("aria-pressed", "false");
-  // Een lange naam loopt door naar een tweede regel in plaats van af te kappen (tekstcheck 27 november 2026); rijen met
-  // evenveel regels in de naam zijn even hoog
+  // Een lange naam of plaats loopt door naar een tweede regel in plaats van af te kappen (tekstcheck 27 november 2026,
+  // ontwerpaudit 1 december 2026); rijen met evenveel regels in naam en plaats zijn even hoog
   const rows = await page.locator("article[data-slug]").evaluateAll((els) =>
     els.slice(0, 10).map((e) => {
-      const h3 = e.querySelector("h3")!;
-      const lines = Math.round(h3.getBoundingClientRect().height / parseFloat(getComputedStyle(h3).lineHeight));
-      return { lines, h: Math.round(e.getBoundingClientRect().height) };
+      const count = (el: Element) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
+      const sub = e.querySelector("h3 ~ p:not([data-testid])");
+      return { lines: `${count(e.querySelector("h3")!)}+${sub ? count(sub) : 0}`, h: Math.round(e.getBoundingClientRect().height) };
     }),
   );
   for (const n of new Set(rows.map((r) => r.lines))) {
