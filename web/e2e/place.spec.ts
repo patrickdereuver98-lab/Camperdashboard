@@ -17,7 +17,7 @@ test.describe("detailpagina", () => {
     const place = PRERENDERED[0];
     await page.goto(`/plek/${place.slug}`);
     // Kop (V3): terug, Bewaren en ⋯; Plek aanmelden en Inloggen staan in het menu, met Delen
-    await expect(page.getByRole("button", { name: `${place.name} bewaren in Mijn reis` })).toBeVisible();
+    await expect(page.getByRole("button", { name: `${place.name} bewaren` })).toBeVisible();
     await expect(page.locator("header").first().getByRole("link", { name: "Plek aanmelden", exact: true })).toBeHidden();
     await page.getByTestId("menu-button").click();
     await expect(page.getByTestId("menu-share")).toBeVisible();

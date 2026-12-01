@@ -455,7 +455,7 @@ export function DestinationSearch({
               autoComplete="off"
               enterKeyHint="search"
               value={text}
-              placeholder={hero ? "Plaats, adres of postcode" : "Plaats, adres of naam"}
+              placeholder={hero ? "Plaats, adres of postcode" : "Plaats of naam"}
               onChange={(e) => {
                 setNotFound(null);
                 setText(e.target.value);

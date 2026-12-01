@@ -7,8 +7,9 @@ export const metadata: Metadata = { title: "Cookiebeleid", description: "Welke l
 
 const ROWS = [
   ["vrijstaan:toestemming", "Noodzakelijk", "Je keuze over statistieken, met een willekeurig id, de versie van de melding en het tijdstip", "Tot je hem wijzigt of je browsergegevens wist"],
-  ["vrijstaan:reis", "Noodzakelijk", "Je reizen in Mijn reis: de plekken die je bewaart, eigen punten, nachten en notities", "Tot je hem wist"],
-  ["vrijstaan:reis-plekken", "Noodzakelijk", "Een kopie van de gegevens van je bewaarde plekken, zodat Mijn reis ook zonder bereik werkt", "Tot je je reis wist"],
+  ["vrijstaan:bewaarde-plekken", "Noodzakelijk", "De plekken waar je een hartje bij zette. Blijft op je toestel", "Tot je ze weghaalt of je browsergegevens wist"],
+  ["vrijstaan:reis", "Noodzakelijk", "Je routes: de plekken op volgorde, eigen punten, nachten en notities", "Tot je hem wist"],
+  ["vrijstaan:reis-plekken", "Noodzakelijk", "Een kopie van de gegevens van de plekken in je route, zodat je route ook zonder bereik werkt", "Tot je je reis wist"],
   ["vrijstaan:reisinstellingen", "Noodzakelijk", "Verbruik, brandstofprijs, personen en toeristenbelasting voor de kostenberekening", "Tot je hem wist"],
   ["vrijstaan:reisdatum", "Noodzakelijk", "De vertrekdatum van je reis, als je die invult", "Tot je hem wist"],
   ["vrijstaan:routevoorkeuren", "Noodzakelijk", "Hoe je wilt rijden: vertrektijd, rijtijd per dag, pauzes en wegen die je wilt mijden", "Tot je hem wist"],

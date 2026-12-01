@@ -30,6 +30,7 @@ const OWN_TEXT = [
   "/plek-aanmelden?soort=eigenaar",
   "/doe-mee",
   "/dichtbij",
+  "/bewaard",
   "/mijn-reis",
   "/mijn-reis/statistieken",
   "/mijn-camper",

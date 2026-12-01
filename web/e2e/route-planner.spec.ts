@@ -221,7 +221,7 @@ test("meerdere reizen en een eigen punt: aanmaken, punt toevoegen, hernoemen, wi
   await page.getByLabel("Naam van de nieuwe reis").fill("Ardennen");
   await page.getByRole("button", { name: "Reis maken" }).click();
   await expect(page.getByTestId("trip-name")).toHaveText("Ardennen");
-  await expect(page.getByRole("heading", { name: "Je reis is nog leeg" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Je route is nog leeg" })).toBeVisible();
 
   // Eigen punt via een adres, met eigen naam
   await page.getByRole("button", { name: "Eigen punt toevoegen" }).click();

@@ -101,10 +101,10 @@ export function AccountView() {
 
       <Link href="/mijn-reis" className="mt-6 flex items-center justify-between rounded-lg border border-line bg-surface p-4">
         <span className="flex items-center gap-3 font-semibold">
-          <Icon name="heart" size={22} /> Mijn reis
+          <Icon name="route" size={22} /> Je route
         </span>
         <span className="text-ink-2">
-          {stops.length} {stops.length === 1 ? "plek" : "plekken"}, bewaard in je account
+          {stops.length} {stops.length === 1 ? "plek" : "plekken"}, in je account
         </span>
       </Link>
 

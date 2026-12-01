@@ -4,6 +4,17 @@ Elke versie is een stand van `main` met een tag (bijvoorbeeld `v0.9.1`). Wat liv
 
 ## Volgende versie (in de maak)
 
+**Ontwerpaudit, Bewaard en snel zoeken** (1 december 2026, README 147)
+- Bewaren en de route zijn twee dingen: het hartje bewaart ("vind ik leuk"), **Aan route toevoegen** zet een plek in de
+  route. Eén tab **Bewaard** met een schakelaar **Bewaard | Route**; nieuwe pagina `/bewaard`. Wat al in een reis
+  stond, staat ook in Bewaard.
+- Zoeken: een filter aan- of uitzetten gaat niet meer langs de server (alleen het adres verandert, de browser filtert
+  zelf). Eerst rekende de server bij elke klik de hele pagina opnieuw uit.
+- Lege route: de naam met het menu Reizen staat bovenaan in plaats van los onder de lege staat.
+- 320 px: "Kaart (2186)" breekt niet meer op in stukjes, vertrekbadges worden niet meer afgekapt, kortere tekst in het
+  zoekvak.
+- Zonder vertrektijd, Uitslapers en Overige: niets verspringt meer tijdens het laden (CLS was 0,2 tot 0,37 op tablet).
+
 **Poetsronde vóór de livegang** ([plan](plan.md), 1 december 2026, README 146)
 - Account verwijderen werkt weer: de functie `delete_my_account` stond niet live (migratie
   `20261201100000_account_verwijderen`, live toegepast). Je e-mailadres bij reviews en inzendingen gaat nu ook weg.

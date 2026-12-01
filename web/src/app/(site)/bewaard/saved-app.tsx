@@ -1,0 +1,69 @@
+"use client";
+
+import Link from "next/link";
+import { BrandMark, Icon } from "@/components/icons";
+import { PlaceCard, RESULT_LIST, RouteButton } from "@/components/place-ui";
+import { SavedRouteSwitch } from "@/components/saved-route-switch";
+import { usePlaces, useSaved } from "@/lib/store";
+import { useHydrated } from "@/lib/use-media";
+
+/**
+ * Bewaard: de plekken waar je een hartje bij zette ("vind ik leuk"), nieuwste eerst. Per plek kun je hem in je route
+ * zetten. Los van de route (Mijn reis): besluit Patrick, 1 december 2026.
+ */
+export function SavedApp() {
+  const hydrated = useHydrated();
+  const { slugs } = useSaved();
+  const { data: places, error } = usePlaces(hydrated && slugs.length > 0);
+  const bySlug = new Map((places ?? []).map((p) => [p.slug, p]));
+  const shown = slugs.map((s) => bySlug.get(s)).filter((p) => p !== undefined);
+  const gone = places ? slugs.length - shown.length : 0;
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 pt-6 pb-16 sm:px-6 sm:pt-10">
+      <SavedRouteSwitch current="bewaard" />
+      <h1 className="mt-6 font-display text-h1 font-semibold">Bewaard</h1>
+
+      {!hydrated ? (
+        <p role="status" className="mt-3 text-muted">Laden…</p>
+      ) : slugs.length === 0 ? (
+        <div className="mt-6 text-center">
+          <BrandMark width={128} className="animate-rise mx-auto" />
+          <p className="mt-4 font-display text-h2 font-semibold">Nog niets bewaard</p>
+          <p className="mx-auto mt-2 max-w-prose text-ink-2">
+            Zie je een plek die je leuk vindt, tik dan op het hartje. Hier vind je hem terug. Ga je rijden, zet hem dan in je
+            route.
+          </p>
+          <Link href="/zoeken" className="mt-8 inline-flex h-12 items-center gap-2 rounded-lg bg-forest px-6 font-semibold text-on-forest hover:bg-forest-deep">
+            <Icon name="search" size={20} /> Plekken zoeken
+          </Link>
+        </div>
+      ) : (
+        <>
+          <p className="mt-2 text-ink-2">
+            {slugs.length === 1 ? "1 plek" : `${slugs.length} plekken`}. Tik op het hartje om een plek weg te halen.
+          </p>
+          {error && !places && <p className="mt-4 text-alert">De plekken konden niet worden geladen. Controleer je verbinding en probeer het opnieuw.</p>}
+          {!places && !error && <p role="status" className="mt-4 text-muted">Plekken laden…</p>}
+          {places && (
+            <ul className={`mt-4 ${RESULT_LIST}`}>
+              {shown.map((p, i) => (
+                <li key={p.slug} className="pb-3">
+                  <PlaceCard place={p} eager={i < 2} />
+                  <div className="flex justify-end">
+                    <RouteButton slug={p.slug} name={p.name} compact />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {gone > 0 && (
+            <p className="mt-4 text-sm text-muted">
+              {gone === 1 ? "1 bewaarde plek staat" : `${gone} bewaarde plekken staan`} niet meer in de gids.
+            </p>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

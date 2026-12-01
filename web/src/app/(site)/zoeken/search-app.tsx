@@ -100,10 +100,15 @@ export function SearchApp({ page, updated, initial, intro }: { page?: DepartureP
   // Elke vertrekgroep heeft een eigen pagina; een andere groep kiezen gaat naar die pagina
   // De gekozen filters staan meteen op de knoppen (optimistisch); lijst en kaart volgen zodra het adres is bijgewerkt (R36)
   const [shown, setShown] = useOptimistic(filters);
+  // Zelfde pagina: alleen het adres bijwerken (native history, Next.js werkt useSearchParams bij). De browser heeft alle
+  // plekken al en filtert zelf; router.replace liet de server bij elke klik de hele pagina opnieuw uitrekenen
+  // (ontwerpaudit 1 december 2026: "zoeken herlaadt alles"). Een ander pad blijft een echte navigatie.
   const update = (f: Filters) =>
     startTransition(() => {
       setShown(f);
-      router.replace(searchHref(f), { scroll: false });
+      const href = searchHref(f);
+      if (new URL(href, window.location.origin).pathname === window.location.pathname) window.history.replaceState(null, "", href);
+      else router.replace(href, { scroll: false });
     });
 
   // Het tabblad Zoeken brengt je hier terug, met dezelfde filters (deze sessie)
@@ -238,11 +243,12 @@ export function SearchApp({ page, updated, initial, intro }: { page?: DepartureP
                   window.scrollTo({ top: 0 });
                 }}
                 aria-pressed={mapOpen}
-                className="flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 font-semibold aria-pressed:text-forest sm:flex-none sm:rounded-lg sm:border sm:border-line sm:bg-surface sm:px-4 sm:text-base"
+                className="flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 font-semibold whitespace-nowrap aria-pressed:text-forest sm:flex-none sm:rounded-lg sm:border sm:border-line sm:bg-surface sm:px-4 sm:text-base"
               >
                 <Icon name={mapOpen ? "list" : "map"} size={18} />
                 {mapOpen ? "Lijst" : "Kaart"}
-                {!mapOpen && total !== undefined && <span className="font-normal text-muted tabular-nums">({total})</span>}
+                {/* Onder 360 px zonder aantal: anders breekt "Kaart (2186)" op in stukjes (ontwerpaudit 1 december 2026) */}
+                {!mapOpen && total !== undefined && <span className="hidden font-normal text-muted tabular-nums min-[360px]:inline">({total})</span>}
               </button>
             )}
           </div>

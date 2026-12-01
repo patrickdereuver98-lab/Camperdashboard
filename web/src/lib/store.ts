@@ -147,6 +147,39 @@ export function useTrip() {
   };
 }
 
+// ── Bewaard ─────────────────────────────────────────────────────────────────
+// Bewaren ("vind ik leuk") staat los van de route (Mijn reis): besluit Patrick, 1 december 2026. Het hartje bewaart,
+// "Aan route toevoegen" zet een plek in de route. Alleen op dit toestel. Nieuwste eerst.
+// null = nog nooit geschreven: dan zijn de plekken uit je reizen je bewaarde plekken (wie vóór de splitsing iets met het
+// hartje bewaarde, raakt niets kwijt). De eerste wijziging schrijft de lijst vast.
+
+const savedStore = createStore<string[] | null>("vrijstaan:bewaarde-plekken", null, (v): v is string[] | null =>
+  v === null || (Array.isArray(v) && v.every((s) => typeof s === "string" && s.length <= 120)),
+);
+
+/** Plekken uit alle reizen op dit toestel, zonder eigen punten en zonder dubbelen */
+export function savedFromTrips(list: TripList): string[] {
+  const out: string[] = [];
+  for (const t of list.trips) for (const s of t.stops) if (!s.point && !out.includes(s.slug)) out.push(s.slug);
+  return out;
+}
+
+export function useSaved() {
+  const stored = savedStore.use();
+  const trips = tripsStore.use();
+  const slugs = stored ?? savedFromTrips(trips);
+  const current = () => savedStore.read() ?? savedFromTrips(tripsStore.read());
+  return {
+    slugs,
+    has: (slug: string) => slugs.includes(slug),
+    toggle: (slug: string) => {
+      const now = current();
+      savedStore.write(now.includes(slug) ? now.filter((s) => s !== slug) : [slug, ...now].slice(0, 500));
+    },
+    remove: (slug: string) => savedStore.write(current().filter((s) => s !== slug)),
+  };
+}
+
 // ── Mijn camper (voertuigkluis) ───────────────────────────────────────────
 
 const EMPTY_VEHICLE: Vehicle = {};

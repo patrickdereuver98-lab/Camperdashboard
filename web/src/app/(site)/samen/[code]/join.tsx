@@ -40,7 +40,7 @@ export function JoinTrip({ params }: { params: Promise<{ code: string }> }) {
     const d = data as { id: string; name: string; stops: unknown };
     // De gedeelde reis komt als nieuwe reis in je lijst; je eigen reizen blijven staan
     const localId = trips.create(d.name, mergeTrips([], d.stops, { legacyShared: true }));
-    if (!localId) return setErr(`Je hebt al ${MAX_TRIPS} reizen op dit toestel. Verwijder er eerst een in Mijn reis.`);
+    if (!localId) return setErr(`Je hebt al ${MAX_TRIPS} reizen op dit toestel. Verwijder er eerst een bij Route.`);
     setLink({ id: d.id, name: d.name, code, trip: localId });
     router.replace("/mijn-reis");
   }
@@ -49,7 +49,7 @@ export function JoinTrip({ params }: { params: Promise<{ code: string }> }) {
     <>
       <p className="mt-3 text-lg text-ink-2">Je bent uitgenodigd om samen een camperreis te plannen. Wijzigingen zien jullie allebei meteen.</p>
       <p className="mt-3 rounded-lg bg-sunken px-4 py-3 text-ink-2">
-        De gedeelde reis komt als nieuwe reis in Mijn reis. Je eigen reizen blijven staan. Eigen punten in de reis (met hun ligging) zien alle reisgenoten.
+        De gedeelde reis komt als nieuwe route bij Route. Je eigen reizen blijven staan. Eigen punten in de reis (met hun ligging) zien alle reisgenoten.
       </p>
       <button type="button" onClick={join} disabled={busy} className="mt-6 h-14 w-full rounded-md bg-forest font-display text-lg font-semibold text-on-forest disabled:opacity-60">
         {busy ? "Even geduld…" : "Meedoen"}

@@ -87,7 +87,7 @@ test.describe("Zoeken: lijst, kaart en terug", () => {
     await expect(panel.getByRole("button", { name: "Route openen", exact: true })).toBeVisible();
     await expect(panel.getByRole("button", { name: "Route", exact: true })).toHaveCount(0);
     await expect(panel.getByRole("link", { name: "Bekijk plek" })).toBeVisible();
-    await expect(panel.getByRole("button", { name: /bewaren in Mijn reis/ })).toBeVisible();
+    await expect(panel.getByRole("button", { name: / bewaren$/ })).toBeVisible();
     // Kaartronde 30 november 2026: de knoppen liggen echt bovenop, niet onder de tabbalk of de cookiebalk
     await expectOnTop(panel.getByRole("button", { name: "Route openen", exact: true }));
     await expectOnTop(panel.getByRole("link", { name: "Bekijk plek" }));

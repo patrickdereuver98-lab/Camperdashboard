@@ -13,6 +13,7 @@ import {
   usePlaces,
   useRouteEnds,
   useRoutePrefs,
+  useSaved,
   useSharedLink,
   useTrip,
   useTripDate,
@@ -49,6 +50,7 @@ import { SharedCard } from "./shared-card";
 import { LegRow, OvernightList, Reorder, StopItem } from "./stop-list";
 import { NextStop, TripMoreMenu } from "./next-stop";
 import { TripSwitcher } from "./trip-switcher";
+import { SavedRouteSwitch } from "@/components/saved-route-switch";
 import { assumedText, dataDateText, fromPriceNote, surchargeNote } from "./trip-notes";
 
 type RouteData = {
@@ -79,6 +81,7 @@ const exact = (p: LatLng) => `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`;
 export function TripApp() {
   const trip = useTrip();
   const trips = useTrips();
+  const savedCount = useSaved().slugs.length;
   const [sharedLink] = useSharedLink();
   const linkedId = linkedTripId(sharedLink);
   const { session } = useSession();
@@ -282,7 +285,7 @@ export function TripApp() {
                 Toevoegen aan mijn reis
               </button>
               <button type="button" onClick={() => take(incomingStops, false)} className="h-12 rounded-lg border border-line px-6 font-semibold">
-                Mijn reis vervangen ({pluralize(trip.stops.length, "stop", "stops")} gaan weg)
+                Je route vervangen ({pluralize(trip.stops.length, "stop", "stops")} gaan weg)
               </button>
             </>
           ) : (
@@ -349,7 +352,7 @@ export function TripApp() {
     setUndo({ text: `${p.name} is toegevoegd als stop ${before.length + 1}.`, revert: () => writeTripStops(id, before), trip: id });
   };
   const lastPoint = stops && stops.length ? stops[stops.length - 1].place : (start ?? undefined);
-  // Naam van de reis met de lijst met reizen; in de lege toestand is "Je reis is nog leeg" de kop
+  // Naam van de reis met de lijst met reizen; in de lege toestand is "Je reis is nog leeg" de kop en de naam een gewone regel
   const header = (asHeading: boolean) => (
     <div className="text-left">
       {asHeading ? (
@@ -369,16 +372,28 @@ export function TripApp() {
     return (
       <div className="mx-auto max-w-xl px-4 pt-6 sm:pt-10">
         {undoToast}
-        {(trips.list.length > 1 || trips.active.name !== "Mijn reis") && <div className="mb-6">{header(false)}</div>}
+        <div className="mb-6">
+          <SavedRouteSwitch current="route" />
+        </div>
+        {/* Reisnaam en het menu Reizen altijd bovenaan, net als bij een gevulde reis (onderaan stond het los en links
+            onder een gecentreerd blok; ontwerpaudit 1 december 2026) */}
+        <div className="mb-6">{header(false)}</div>
         <div className="text-center">
         <BrandMark width={128} className="animate-rise mx-auto" />
-        <h1 className="mt-4 font-display text-h1 font-semibold">Je reis is nog leeg</h1>
+        <h1 className="mt-4 font-display text-h1 font-semibold">Je route is nog leeg</h1>
         <p className="mt-2 text-ink-2 sm:text-lg">
-          Tik op het hartje bij een plek om hem te bewaren. Hier zet je ze op volgorde en zie je de echte rijtijd en wat de reis ongeveer kost.
+          Tik bij een plek op &quot;Aan route toevoegen&quot;. Hier zet je de plekken op volgorde en zie je de echte rijtijd en
+          wat de reis ongeveer kost.
         </p>
-        <Link href="/zoeken" className="mt-8 inline-flex h-14 items-center gap-2 rounded-lg bg-forest px-7 font-display text-lg font-semibold text-on-forest hover:bg-forest-deep">
-          <Icon name="search" size={21} /> Plekken zoeken
-        </Link>
+        {savedCount > 0 ? (
+          <Link href="/bewaard" className="mt-8 inline-flex h-14 items-center gap-2 rounded-lg bg-forest px-7 font-display text-lg font-semibold text-on-forest hover:bg-forest-deep">
+            <Icon name="heart" size={21} /> Kies uit je bewaarde plekken
+          </Link>
+        ) : (
+          <Link href="/zoeken" className="mt-8 inline-flex h-14 items-center gap-2 rounded-lg bg-forest px-7 font-display text-lg font-semibold text-on-forest hover:bg-forest-deep">
+            <Icon name="search" size={21} /> Plekken zoeken
+          </Link>
+        )}
         {!addingPoint && (
           <button type="button" onClick={() => setAddingPoint(true)} className="mx-auto mt-3 flex h-11 items-center gap-1.5 font-semibold text-forest underline">
             <Icon name="pin" size={18} /> Eigen punt toevoegen
@@ -386,7 +401,6 @@ export function TripApp() {
         )}
         </div>
         {addingPoint && <AddPoint near={start ?? undefined} onAdd={addPoint} onClose={() => setAddingPoint(false)} />}
-        {trips.list.length === 1 && trips.active.name === "Mijn reis" && <div className="mt-8">{header(false)}</div>}
       </div>
     );
   }
@@ -565,6 +579,9 @@ export function TripApp() {
 
   return (
     <div className="mx-auto max-w-6xl px-3 pt-3 pb-10 sm:px-6 sm:pt-5">
+      <div className="mb-4 max-w-md">
+        <SavedRouteSwitch current="route" />
+      </div>
       <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
         <div>
           {header(true)}

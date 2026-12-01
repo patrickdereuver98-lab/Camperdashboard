@@ -14,7 +14,7 @@ test("resultaten: hartje noemt de plek en rijen zijn even hoog (R55)", async ({ 
   const first = page.locator("article[data-slug]").first();
   await expect(first).toBeVisible();
   const name = (await first.locator("h3").innerText()).trim();
-  await expect(first.getByRole("button", { name: `${name} bewaren in Mijn reis` })).toHaveAttribute("aria-pressed", "false");
+  await expect(first.getByRole("button", { name: `${name} bewaren` })).toHaveAttribute("aria-pressed", "false");
   // Een lange naam loopt door naar een tweede regel in plaats van af te kappen (tekstcheck 27 november 2026); rijen met
   // evenveel regels in de naam zijn even hoog
   const rows = await page.locator("article[data-slug]").evaluateAll((els) =>

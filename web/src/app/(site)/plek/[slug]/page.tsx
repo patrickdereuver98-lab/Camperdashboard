@@ -17,7 +17,7 @@ import { areaPath, breadcrumbLd, ISLANDS, ldImages, ldJson, placeTitle, province
 import { KIND_LABEL, type Place } from "@/lib/types";
 import { Icon } from "@/components/icons";
 import { KIND_SIGN, Sign, type SignName } from "@/components/sign";
-import { PlaceCard, SaveButton, ScoreBadge } from "@/components/place-ui";
+import { PlaceCard, RouteButton, SaveButton, ScoreBadge } from "@/components/place-ui";
 import { CARD_CELL, CARD_GRID } from "@/lib/card-grid";
 import { PlaceMap } from "@/components/place-map";
 import { pickFacilities } from "@/lib/facility-update";
@@ -202,6 +202,7 @@ export default async function PlacePage({ params }: PageProps<"/plek/[slug]">) {
           </div>
           <div className="hidden shrink-0 gap-2 md:flex">
             <SaveButton slug={place.slug} name={place.name} variant="full" />
+            <RouteButton slug={place.slug} name={place.name} />
             <ShareButton title={place.name} text={shareText} />
           </div>
         </header>
@@ -213,6 +214,10 @@ export default async function PlacePage({ params }: PageProps<"/plek/[slug]">) {
             <div className="space-y-3">
               <DecisionSummary place={place} visitors={visitors} />
               <ArrivalTodayNote place={place} />
+              {/* Telefoon: bewaren zit in de kop (hartje), de route hier; vanaf md staan beide naast de naam */}
+              <div className="grid md:hidden">
+                <RouteButton slug={place.slug} name={place.name} />
+              </div>
             </div>
             {/* Tablet: geen vaste balk en nog geen zijkolom, dus Route openen en contact hier */}
             <PlaceActions place={place} tel={tel} className="hidden md:grid lg:hidden" />
