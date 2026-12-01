@@ -47,11 +47,7 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
 ];
 
 /** Taakpagina's: daar sluit de footer de taak af en is hij geen tweede sitemap (UI/UX-plan T40, 26 november 2026) */
-<<<<<<< HEAD
 const TASK_PATHS = ["/plek/", "/zoeken", "/uitslapers", "/overige-plekken", "/dichtbij", "/mijn-reis", "/bewaard"];
-=======
-const TASK_PATHS = ["/plek/", "/zoeken", "/zonder-vertrektijd", "/uitslapers", "/overige-plekken", "/dichtbij", "/mijn-reis", "/bewaard"];
->>>>>>> origin/main
 
 const ATTRIBUTION = (
   <p className="text-sm text-muted">

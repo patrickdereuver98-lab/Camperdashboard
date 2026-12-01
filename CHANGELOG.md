@@ -4,7 +4,6 @@ Elke versie is een stand van `main` met een tag (bijvoorbeeld `v0.9.1`). Wat liv
 
 ## Volgende versie (in de maak)
 
-<<<<<<< HEAD
 **Feedback mobiel** (1 december 2026, README 149 en 150)
 - Zonder vertrektijd is opgegaan in Uitslapers: één groep, één chip **Uitslapen**; oude adressen sturen door.
 - Kop op de telefoon: geen menu ⋯ meer buiten de plekpagina, maar losse knoppen voor Hulp, licht/donker, Bewaard en
@@ -14,8 +13,6 @@ Elke versie is een stand van `main` met een tag (bijvoorbeeld `v0.9.1`). Wat liv
   op Bewaard, Route en Doe mee.
 - Inlogmail: eigen Nederlands sjabloon met de code; wacht op Resend als mailserver in Supabase.
 
-=======
->>>>>>> origin/main
 **Ontwerpaudit, Bewaard en snel zoeken** (1 december 2026, README 147)
 - Bewaren en de route zijn twee dingen: het hartje bewaart ("vind ik leuk"), **Aan route toevoegen** zet een plek in de
   route. Eén tab **Bewaard** met een schakelaar **Bewaard | Route**; nieuwe pagina `/bewaard`. Wat al in een reis

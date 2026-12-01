@@ -51,13 +51,9 @@ export function HelpList() {
 
       {!places ? (
         // Ruimte voor de lijst houden, zodat het blok eronder niet wegschuift als de plekken binnenkomen (CLS)
-<<<<<<< HEAD
         <div className="mt-4 min-h-[36rem]">
           <ListSkeleton rows={6} />
         </div>
-=======
-        <p role="status" className="mt-4 min-h-[36rem] text-muted">Plekken laden…</p>
->>>>>>> origin/main
       ) : (
         <>
           <p className="mt-3 text-sm text-muted">{list.length.toLocaleString("nl-NL")} plekken</p>

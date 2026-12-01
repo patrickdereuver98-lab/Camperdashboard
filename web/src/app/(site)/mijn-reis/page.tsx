@@ -16,11 +16,7 @@ export default function TripPage() {
         <>
           {/* Kop voor schermlezers en zoekmachines tot de reis uit je browser is geladen */}
           <h1 className="sr-only">Route</h1>
-<<<<<<< HEAD
           <TripSkeleton />
-=======
-          <p className="px-6 pt-12 text-center text-muted">Je reis laden…</p>
->>>>>>> origin/main
         </>
       }
     >

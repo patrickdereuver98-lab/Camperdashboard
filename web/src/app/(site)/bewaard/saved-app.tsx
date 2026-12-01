@@ -2,17 +2,11 @@
 
 import Link from "next/link";
 import { BrandMark, Icon } from "@/components/icons";
-<<<<<<< HEAD
 import { ListSkeleton, PlaceCard, RESULT_LIST, RouteButton } from "@/components/place-ui";
 import { SavedRouteSwitch } from "@/components/saved-route-switch";
 import { useEffect, useState } from "react";
 import { useSaved } from "@/lib/store";
 import type { PlaceSummary } from "@/lib/types";
-=======
-import { PlaceCard, RESULT_LIST, RouteButton } from "@/components/place-ui";
-import { SavedRouteSwitch } from "@/components/saved-route-switch";
-import { usePlaces, useSaved } from "@/lib/store";
->>>>>>> origin/main
 import { useHydrated } from "@/lib/use-media";
 
 /**
@@ -22,11 +16,7 @@ import { useHydrated } from "@/lib/use-media";
 export function SavedApp() {
   const hydrated = useHydrated();
   const { slugs } = useSaved();
-<<<<<<< HEAD
   const { places, error } = useSavedPlaces(hydrated ? slugs : []);
-=======
-  const { data: places, error } = usePlaces(hydrated && slugs.length > 0);
->>>>>>> origin/main
   const bySlug = new Map((places ?? []).map((p) => [p.slug, p]));
   const shown = slugs.map((s) => bySlug.get(s)).filter((p) => p !== undefined);
   const gone = places ? slugs.length - shown.length : 0;
@@ -38,13 +28,9 @@ export function SavedApp() {
       <h1 className="sr-only">Bewaard</h1>
 
       {!hydrated ? (
-<<<<<<< HEAD
         <div className="mt-4">
           <ListSkeleton rows={3} />
         </div>
-=======
-        <p role="status" className="mt-3 text-muted">Laden…</p>
->>>>>>> origin/main
       ) : slugs.length === 0 ? (
         <div className="mt-8 text-center">
           <BrandMark width={128} className="animate-rise mx-auto" />
@@ -63,15 +49,11 @@ export function SavedApp() {
             {slugs.length === 1 ? "1 plek" : `${slugs.length} plekken`}. Tik op het hartje om een plek weg te halen.
           </p>
           {error && !places && <p className="mt-4 text-alert">De plekken konden niet worden geladen. Controleer je verbinding en probeer het opnieuw.</p>}
-<<<<<<< HEAD
           {!places && !error && (
             <div className="mt-4">
               <ListSkeleton rows={Math.min(Math.max(slugs.length, 2), 6)} />
             </div>
           )}
-=======
-          {!places && !error && <p role="status" className="mt-4 text-muted">Plekken laden…</p>}
->>>>>>> origin/main
           {places && (
             <ul className={`mt-4 ${RESULT_LIST}`}>
               {shown.map((p, i) => (
@@ -94,7 +76,6 @@ export function SavedApp() {
     </div>
   );
 }
-<<<<<<< HEAD
 
 /**
  * Alleen de bewaarde plekken ophalen (`/api/places?slugs=`), niet de hele lijst: op een telefoon met 4G scheelde dat
@@ -121,5 +102,3 @@ function useSavedPlaces(slugs: string[]): { places: PlaceSummary[] | null; error
   return state;
 }
 
-=======
->>>>>>> origin/main
