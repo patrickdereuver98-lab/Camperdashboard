@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function VehiclePage() {
   return (
-    <div className="mx-auto max-w-md px-4 pt-8 pb-16 sm:px-6">
+    <div className="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:px-6 *:max-w-md">
       <h1 className="font-display text-h1 font-semibold">Mijn camper</h1>
       <p className="mt-3 text-lg text-ink-2">Vul de maten van je camper in. Bij het zoeken laten we dan plekken weg waar hij niet past.</p>
       <VehicleApp />

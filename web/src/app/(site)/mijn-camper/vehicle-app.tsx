@@ -170,7 +170,7 @@ function Documents() {
         Bewaar hier bijvoorbeeld je kentekenbewijs, verzekering of ANWB-pas als PDF of foto. Alleen jij kunt ze zien.
       </p>
       {loading ? null : !session ? (
-        <Link href="/inloggen?next=/mijn-camper" className="mt-4 inline-flex h-11 items-center rounded-lg bg-forest px-5 font-semibold text-on-forest">
+        <Link href="/inloggen?next=/mijn-camper" className="mt-4 inline-flex h-11 items-center rounded-lg border border-line bg-surface px-5 font-semibold text-ink hover:border-forest">
           Log in om papieren te bewaren
         </Link>
       ) : (

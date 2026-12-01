@@ -123,7 +123,7 @@ test.describe("ingelogd", () => {
       return r.fulfill({ status: 201, json: [] });
     });
     await page.goto("/account");
-    await expect(page.getByText("2 plekken, bewaard in je account")).toBeVisible();
+    await expect(page.getByText("2 plekken, in je account")).toBeVisible();
     const trip = await page.evaluate(() => JSON.parse(localStorage.getItem("vrijstaan:reis") ?? "{}").trips[0].stops);
     expect(trip).toEqual([{ slug: local, nights: 2 }, { slug: remote, nights: 3 }]);
     await expect.poll(() => pushed.length).toBeGreaterThan(0);

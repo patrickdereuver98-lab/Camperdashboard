@@ -152,7 +152,7 @@ function Table({ head, rows }: { head: string[]; rows: string[][] }) {
         ))}
       </ul>
       <div className="hidden overflow-hidden rounded-lg outline-1 outline-line outline sm:block">
-        <table className="w-full text-left text-sm">
+        <table className="w-full text-left text-sm hyphens-auto">
           <thead className="bg-sunken">
             <tr>
               {head.map((h) => (

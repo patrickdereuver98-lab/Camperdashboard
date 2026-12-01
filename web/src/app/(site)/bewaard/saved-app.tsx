@@ -20,14 +20,15 @@ export function SavedApp() {
   const gone = places ? slugs.length - shown.length : 0;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pt-6 pb-16 sm:px-6 sm:pt-10">
+    <div className="mx-auto max-w-6xl px-3 pt-3 pb-16 sm:px-6 sm:pt-5 *:max-w-3xl">
       <SavedRouteSwitch current="bewaard" />
-      <h1 className="mt-6 font-display text-h1 font-semibold">Bewaard</h1>
+      {/* De schakelaar zegt al "Bewaard"; de kop is er voor schermlezers en de paginastructuur */}
+      <h1 className="sr-only">Bewaard</h1>
 
       {!hydrated ? (
         <p role="status" className="mt-3 text-muted">Laden…</p>
       ) : slugs.length === 0 ? (
-        <div className="mt-6 text-center">
+        <div className="mt-8 text-center">
           <BrandMark width={128} className="animate-rise mx-auto" />
           <p className="mt-4 font-display text-h2 font-semibold">Nog niets bewaard</p>
           <p className="mx-auto mt-2 max-w-prose text-ink-2">
@@ -40,7 +41,7 @@ export function SavedApp() {
         </div>
       ) : (
         <>
-          <p className="mt-2 text-ink-2">
+          <p className="mt-4 text-ink-2">
             {slugs.length === 1 ? "1 plek" : `${slugs.length} plekken`}. Tik op het hartje om een plek weg te halen.
           </p>
           {error && !places && <p className="mt-4 text-alert">De plekken konden niet worden geladen. Controleer je verbinding en probeer het opnieuw.</p>}
@@ -48,7 +49,7 @@ export function SavedApp() {
           {places && (
             <ul className={`mt-4 ${RESULT_LIST}`}>
               {shown.map((p, i) => (
-                <li key={p.slug} className="pb-3">
+                <li key={p.slug} className="pb-1">
                   <PlaceCard place={p} eager={i < 2} />
                   <div className="flex justify-end">
                     <RouteButton slug={p.slug} name={p.name} compact />

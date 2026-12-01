@@ -46,19 +46,25 @@ export default function CookiePage() {
           {ROWS.map((r) => (
             <li key={r[0]} className="!ml-0 !list-none rounded-lg bg-surface p-3 outline-1 outline-line outline">
               <p className="font-mono text-sm break-all text-ink">{r[0]}</p>
-              <dl className="mt-1 grid grid-cols-[7rem_1fr] gap-x-2 gap-y-0.5 text-sm">
-                <dt className="text-muted">Soort</dt>
-                <dd>{r[1]}</dd>
-                <dt className="text-muted">Doel</dt>
-                <dd>{r[2]}</dd>
-                <dt className="text-muted">Bewaartermijn</dt>
-                <dd>{r[3]}</dd>
+              <dl className="mt-1 space-y-1 text-sm hyphens-auto">
+                <div>
+                  <dt className="text-muted">Soort</dt>
+                  <dd>{r[1]}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted">Doel</dt>
+                  <dd>{r[2]}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted">Bewaartermijn</dt>
+                  <dd>{r[3]}</dd>
+                </div>
               </dl>
             </li>
           ))}
         </ul>
         <div className="hidden overflow-hidden rounded-lg outline-1 outline-line outline sm:block">
-          <table className="w-full text-left text-sm">
+          <table className="w-full text-left text-sm hyphens-auto">
             <thead className="bg-sunken">
               <tr>
                 {["Naam", "Soort", "Doel", "Bewaartermijn"].map((h) => (
@@ -72,7 +78,7 @@ export default function CookiePage() {
                   {r.map((c, i) =>
                     i === 0 ? (
                       // Alleen na de dubbele punt of een streepje afbreken, nooit midden in een woord
-                      <td key={i} className="px-3 py-2 align-top font-mono text-sm [overflow-wrap:normal] [word-break:keep-all]">
+                      <td key={i} className="px-3 py-2 align-top font-mono text-sm hyphens-none [overflow-wrap:normal] [word-break:keep-all]">
                         {c.split(":").map((part, j) => (
                           <span key={j}>
                             {j > 0 && ":"}

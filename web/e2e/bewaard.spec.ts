@@ -13,7 +13,11 @@ test("het hartje bewaart, maar zet niets in de route", async ({ page }) => {
     await heart.click();
     await expect(heart).toHaveAttribute("aria-pressed", "true", { timeout: 1000 });
   }).toPass();
-  await expect(page.getByRole("status").filter({ hasText: "Bewaard" })).toBeVisible();
+  // Bewaard op het toestel, en de route is niet aangeraakt
+  const slug = await row.getAttribute("data-slug");
+  const state = await page.evaluate(() => ({ saved: localStorage.getItem("vrijstaan:bewaarde-plekken"), trip: localStorage.getItem("vrijstaan:reis") }));
+  expect(state.saved).toContain(slug);
+  expect(state.trip ?? "").not.toContain(slug);
 
   await page.goto("/bewaard");
   await expect(page.getByRole("heading", { level: 1, name: "Bewaard" })).toBeVisible();

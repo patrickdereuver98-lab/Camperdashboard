@@ -18,7 +18,7 @@ export function SavedRouteSwitch({ current }: { current: "bewaard" | "route" }) 
     { key: "route", href: "/mijn-reis", label: "Route", count: stops },
   ] as const;
   return (
-    <nav aria-label="Bewaard of route" className="grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface p-1">
+    <nav aria-label="Bewaard of route" className="grid max-w-md grid-cols-2 gap-1 rounded-lg border border-line bg-surface p-1">
       {items.map((it) => {
         const active = it.key === current;
         return (
@@ -27,7 +27,8 @@ export function SavedRouteSwitch({ current }: { current: "bewaard" | "route" }) 
             href={it.href}
             aria-current={active ? "page" : undefined}
             className={`flex h-11 items-center justify-center gap-2 rounded-md font-semibold transition-colors ${
-              active ? "bg-forest text-on-forest" : "text-ink-2 hover:bg-sunken hover:text-ink"
+              // Rustig actief (getint): de gevulde bosgroene knop is voor de hoofdactie op het scherm, zoals Route openen
+              active ? "bg-forest-tint text-forest" : "text-ink-2 hover:bg-sunken hover:text-ink"
             }`}
           >
             {it.label}

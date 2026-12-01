@@ -21,7 +21,7 @@ const nf = new Intl.NumberFormat("nl-NL");
 export default async function HelpPage() {
   const stats = await getStats();
   return (
-    <div className="mx-auto max-w-3xl px-4 pt-6 pb-16 sm:px-6 sm:pt-10">
+    <div className="mx-auto max-w-6xl px-4 pt-6 pb-16 sm:px-6 sm:pt-10 *:max-w-3xl">
       <h1 className="font-display text-h1 font-semibold">Ken je een plek of weet je iets dat niet klopt?</h1>
       <p className="mt-2 max-w-prose text-ink-2">
         Dan help je andere camperaars. We kijken alles na voordat het online komt. Ken je alleen een plek, dan zijn je naam en e-mail niet nodig.

@@ -208,16 +208,17 @@ export function SearchApp({ page, updated, initial, intro }: { page?: DepartureP
             <button
               type="button"
               onClick={() => setFiltersOpen(true)}
-              className="flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 font-semibold sm:flex-none sm:rounded-lg sm:border sm:border-line sm:bg-surface sm:px-4 sm:text-base sm:hover:border-forest"
+              className="flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 font-semibold whitespace-nowrap sm:flex-none sm:rounded-lg sm:border sm:border-line sm:bg-surface sm:px-4 sm:text-base sm:hover:border-forest"
             >
-              <Icon name="sliders" size={18} />
+              {/* Onder 360 px zonder icoon: met het aantal erbij brak "Filters" anders op in "Filter / s" */}
+              <Icon name="sliders" size={18} className="hidden shrink-0 min-[360px]:block" />
               Filters
               {count > 0 && (
                 <span className="grid h-6 min-w-6 place-items-center rounded-full bg-forest px-1.5 text-sm text-on-forest">{count}</span>
               )}
             </button>
             <label className="relative flex h-11 min-w-0 flex-1 items-center justify-center font-semibold has-[select:focus-visible]:rounded-lg has-[select:focus-visible]:outline-[3px] has-[select:focus-visible]:outline-forest sm:flex-none sm:rounded-lg sm:border sm:border-line sm:bg-surface sm:pr-9 sm:pl-3 sm:text-base sm:hover:border-forest">
-              <Icon name="sort" size={17} className="mr-1.5 shrink-0 text-muted" />
+              <Icon name="sort" size={17} className="mr-1.5 hidden shrink-0 text-muted min-[360px]:block" />
               {/* Mobiel staat er alleen "Sorteren" (de keuze past niet); een stip als het niet de standaard is */}
               <span className="sm:hidden">Sorteren</span>
               {shown.sort !== "aanbevolen" && <span className="ml-1 h-2 w-2 rounded-full bg-forest sm:hidden" aria-hidden="true" />}
@@ -504,7 +505,7 @@ function Results({
             type="search"
             value={within}
             onChange={(e) => setWithin(e.target.value)}
-            placeholder="Zoek in deze plekken op naam of plaats"
+            placeholder="Zoek op naam of plaats"
             enterKeyHint="search"
             autoComplete="off"
             className="h-full min-w-0 flex-1 bg-transparent text-base placeholder:text-muted focus:outline-none"

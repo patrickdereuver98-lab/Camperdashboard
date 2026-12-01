@@ -307,9 +307,12 @@ export function RouteButton({ slug, name, compact = false }: { slug: string; nam
       onClick={toggle}
       aria-pressed={inRoute}
       aria-label={compact ? `${name} ${inRoute ? "staat in je route" : "aan route toevoegen"}` : undefined}
-      className={`flex items-center justify-center gap-2 rounded-lg border border-line bg-surface font-semibold transition-colors hover:border-forest aria-pressed:border-forest aria-pressed:bg-forest-tint aria-pressed:text-forest ${
-        compact ? "h-11 px-3 text-base" : "h-12 px-4"
-      }`}
+      // In een lijst (compact) een rustige tekstknop zonder rand: anders lijkt elke rij een extra hoofdknop te hebben
+      className={
+        compact
+          ? "-mr-2 flex h-11 items-center gap-1.5 rounded-md px-2 font-semibold text-forest hover:bg-sunken aria-pressed:text-ink-2"
+          : "flex h-12 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 font-semibold transition-colors hover:border-forest aria-pressed:border-forest aria-pressed:bg-forest-tint aria-pressed:text-forest"
+      }
     >
       <Icon name={inRoute ? "check" : "route"} size={compact ? 18 : 20} />
       {inRoute ? "In je route" : "Aan route toevoegen"}
@@ -438,7 +441,7 @@ export function PlaceCard({
       </div>
       {/* Waar: naam, soort en plaats, afstand */}
       <div className="min-w-0 px-4 pt-2">
-        <h3 className="line-clamp-2 font-display text-h3 font-semibold text-ink" title={place.name}>
+        <h3 className="line-clamp-2 font-display text-h3 font-semibold text-ink hyphens-auto" title={place.name}>
           <Link href={`/plek/${place.slug}`} className="after:absolute after:inset-0 focus-visible:outline-none" prefetch={false}>
             {place.name}
           </Link>
@@ -522,7 +525,7 @@ function PlaceRow({
         {/* Past de prijs er niet naast (grote tekst), dan gaat hij eronder */}
         <div className="flex min-w-0 flex-1 flex-wrap gap-x-2">
         <div className="flex min-w-0 flex-[1_1_6rem] flex-col gap-0.5">
-          <h3 className="line-clamp-3 font-display text-h3 font-semibold text-ink">
+          <h3 className="line-clamp-3 font-display text-h3 font-semibold text-ink hyphens-auto">
             <Link href={`/plek/${place.slug}`} className="after:absolute after:inset-0 focus-visible:outline-none" prefetch={false}>
               {place.name}
             </Link>

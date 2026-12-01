@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Contact en support", description: "S
 
 export default function ContactPage() {
   return (
-    <div className="mx-auto max-w-2xl px-4 pt-8 sm:px-6">
+    <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 *:max-w-2xl">
       <h1 className="font-display text-h1 font-semibold">Contact en support</h1>
       <p className="mt-3 text-lg text-ink-2">
         We reageren meestal binnen twee werkdagen. Veel antwoorden staan al bij de{" "}

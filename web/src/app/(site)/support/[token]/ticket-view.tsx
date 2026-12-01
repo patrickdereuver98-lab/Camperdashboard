@@ -82,7 +82,7 @@ export function TicketView({ params }: { params: Promise<{ token: string }> }) {
     );
 
   return (
-    <div className="mx-auto max-w-2xl px-4 pt-8 sm:px-6">
+    <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 *:max-w-2xl">
       <p className="text-sm text-muted">Bericht #{ticket.number}</p>
       <h1 className="font-display text-h1 font-semibold">{ticket.subject}</h1>
       <p className="mt-2 inline-flex rounded-full bg-forest-tint px-3 py-1 text-sm font-semibold text-forest">{STATUS[ticket.status] ?? ticket.status}</p>
