@@ -43,7 +43,9 @@ test.describe("kleine schermen", () => {
 
         // Inloggen en de themaknop staan helemaal in beeld; op de plekpagina staat onder md alles in het menu ⋯
         // (UX-audit 27 november, V3; 1 december 2026: buiten de plekpagina geen menu meer, losse knoppen)
-        const ids = path.startsWith("/plek/") && width < 768 ? ["menu-button"] : ["account-button", "theme-button"];
+        // Plekpagina tot lg: menu ⋯ (vanaf md ook Inloggen los); elders: Inloggen en de themaknop
+        const onPlace = path.startsWith("/plek/");
+        const ids = onPlace && width < 768 ? ["menu-button"] : onPlace && width < 1024 ? ["account-button", "menu-button"] : ["account-button", "theme-button"];
         for (const id of ids) {
           const box = await page.getByTestId(id).locator("visible=true").boundingBox();
           expect(box, `${id} op ${path}`).not.toBeNull();

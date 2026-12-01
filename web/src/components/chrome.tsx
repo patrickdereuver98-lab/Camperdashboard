@@ -127,7 +127,8 @@ function HeaderView({ pathname }: { pathname: string }) {
             Plek aanmelden
           </Link>
         </nav>
-        <div className="ml-auto flex items-center lg:hidden">
+        {/* flex-wrap: met tekst op 200% (knoppen in rem) mag de groep naar een tweede regel in plaats van uit beeld te lopen */}
+        <div className="ml-auto flex flex-wrap items-center justify-end lg:hidden">
           <Link
             href="/plek-aanmelden"
             className={`grid h-11 w-11 place-items-center rounded-md text-ink-2 hover:bg-sunken ${onPlace ? "max-md:hidden" : ""}`}
