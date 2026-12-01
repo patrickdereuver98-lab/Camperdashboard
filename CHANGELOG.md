@@ -4,7 +4,7 @@ Elke versie is een stand van `main` met een tag (bijvoorbeeld `v0.9.1`). Wat liv
 
 ## Volgende versie (in de maak)
 
-**Feedback mobiel** (1 december 2026, README 149 en 150)
+**Feedback mobiel** (1 december 2026, README 149 tot en met 151)
 - Zonder vertrektijd is opgegaan in Uitslapers: één groep, één chip **Uitslapen**; oude adressen sturen door.
 - Kop op de telefoon: geen menu ⋯ meer buiten de plekpagina, maar losse knoppen voor Hulp, licht/donker, Bewaard en
   account; op de plekpagina staat Bewaard in het menu. De themaknop zegt "Lichte modus" als het donker is.
@@ -12,6 +12,8 @@ Elke versie is een stand van `main` met een tag (bijvoorbeeld `v0.9.1`). Wat liv
 - Laden: Bewaard haalt alleen de bewaarde plekken op (4,7 → 2,5 s op trage 4G); skeletons in plaats van "Laden…"
   op Bewaard, Route en Doe mee.
 - Inlogmail: eigen Nederlands sjabloon met de code; wacht op Resend als mailserver in Supabase.
+- Logo: kop en voet tonen het liggende logo uit de set (beeldmerk met den en klokzon plus woordmerk) in plaats van
+  het kleine app-icoon (README 151).
 
 **Ontwerpaudit, Bewaard en snel zoeken** (1 december 2026, README 147)
 - Bewaren en de route zijn twee dingen: het hartje bewaart ("vind ik leuk"), **Aan route toevoegen** zet een plek in de

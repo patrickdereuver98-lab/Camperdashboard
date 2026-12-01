@@ -10,7 +10,7 @@ import { useDarkTheme } from "@/lib/use-media";
 import { useSaved, useTrip } from "@/lib/store";
 import { useLastSearch } from "@/lib/last-search";
 import { track } from "@/lib/track";
-import { Icon, Logo, type IconName } from "./icons";
+import { BrandMark, Icon, type IconName } from "./icons";
 import { PlaceHeaderBar } from "./place-header";
 
 const NAV: { href: string; label: string; icon: IconName }[] = [
@@ -90,7 +90,8 @@ function HeaderView({ pathname }: { pathname: string }) {
         {/* Plekpagina op de telefoon: geen logo, maar de naam (bij scrollen) en Bewaren (place-header.tsx, V3) */}
         {onPlace && <PlaceHeaderBar />}
         <Link href="/" className={`flex h-11 min-w-11 items-center justify-center gap-2.5 ${onPlace ? "max-md:hidden" : ""}`} aria-label="VrijStaan, naar de startpagina">
-          <Logo size={30} />
+          {/* Liggend logo uit de set (README 151): beeldmerk met den en klokzon, daarnaast het woordmerk */}
+          <BrandMark width={51} className="shrink-0" />
           {/* Op een heel smal scherm (onder 360 px, of met de terugknop erbij) alleen het logo, zodat Inloggen in beeld blijft;
               de naam staat dan in het aria-label van de link */}
           <span
@@ -105,7 +106,7 @@ function HeaderView({ pathname }: { pathname: string }) {
               key={n.href}
               href={n.href === "/zoeken" ? lastSearch : n.href}
               aria-current={isActive(n.href) ? "page" : undefined}
-              className="flex h-11 items-center gap-2 rounded-lg px-4 font-semibold text-ink-2 transition-colors hover:bg-sunken hover:text-ink aria-[current=page]:bg-forest-tint aria-[current=page]:text-forest"
+              className="flex h-11 items-center gap-2 rounded-lg px-3 font-semibold text-ink-2 transition-colors hover:bg-sunken xl:px-4 hover:text-ink aria-[current=page]:bg-forest-tint aria-[current=page]:text-forest"
             >
               <Icon name={n.icon} size={19} />
               {n.label}
@@ -115,14 +116,14 @@ function HeaderView({ pathname }: { pathname: string }) {
           <Link
             href="/veelgestelde-vragen"
             aria-current={isActive("/veelgestelde-vragen") ? "page" : undefined}
-            className="flex h-11 items-center gap-2 rounded-lg px-4 font-semibold text-ink-2 transition-colors hover:bg-sunken hover:text-ink aria-[current=page]:bg-forest-tint aria-[current=page]:text-forest"
+            className="flex h-11 items-center gap-2 rounded-lg px-3 font-semibold text-ink-2 transition-colors hover:bg-sunken xl:px-4 hover:text-ink aria-[current=page]:bg-forest-tint aria-[current=page]:text-forest"
           >
             <Icon name="help" size={19} />
             Hulp
           </Link>
           <Link
             href="/plek-aanmelden"
-            className="ml-2 flex h-11 items-center rounded-lg border border-line px-4 font-semibold text-ink-2 transition-colors hover:border-forest hover:text-forest"
+            className="ml-2 flex h-11 items-center rounded-lg border border-line px-3 font-semibold xl:px-4 text-ink-2 transition-colors hover:border-forest hover:text-forest"
           >
             Plek aanmelden
           </Link>
