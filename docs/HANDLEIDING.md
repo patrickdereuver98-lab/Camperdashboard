@@ -51,6 +51,8 @@ De sweep (`e2e/site-sweep.spec.ts`, 1 december 2026) haalt elke pagina uit de si
 beschrijving, één h1, canonical en elke interne link; daarnaast in de browser per soort pagina consolefouten, zijwaarts
 schuiven, alt-teksten, huisstijl, cookiekeuze vóór meting, de leeftijdsgrens en axe in licht en donker. In een
 cloudsessie waar Playwright zijn eigen browser niet vindt: `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npx playwright test`.
+In CI draait de sweep (tag `@sweep`) in een eigen job `sweep` naast `web`, zodat de gewone e2e-job binnen 20 minuten blijft:
+lokaal alleen de sweep is `npx playwright test --grep @sweep`, alles behalve de sweep `--grep-invert @sweep`.
 
 ---
 
