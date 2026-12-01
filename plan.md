@@ -142,6 +142,35 @@ Eerste bevinding tijdens het werk: de hele e2e-suite faalde op het starten van d
 nieuwere headless shell). Oplossing: `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium` (de config kende dat al); staat nu in
 de handleiding.
 
-## 9. Uitkomst
+## 9. Uitkomst (1 december 2026)
 
-Wordt ingevuld aan het eind.
+Status per werkstroom: A ✅, B ✅ (behalve 👤 B7), C ✅, D ✅.
+
+**Gevonden en opgelost**
+| # | Wat | Ernst | Oplossing |
+|---|---|---|---|
+| 1 | Account verwijderen werkte niet: `delete_my_account` stond niet live (AVG art. 17) | Hoog | Migraties `20261201100000` en `…100300`, live en getest; onzichtbare reviews en open inzendingen weg, wachtende foto's afgewezen, stopt als er nog papieren staan |
+| 2 | 10.200 Google-reviewteksten zonder bewaartermijn (art. 5) | Hoog | Cron `google-reviews-retention` (24 maanden), live |
+| 3 | Privacyverklaring noemde Google-reviews en de leeftijdsgrens niet; "akkoord met de privacyverklaring" bij inloggen | Midden | Teksten, art. 14 lid 5 sub b |
+| 4 | Cookiebeleid: 8 van 24 opslagsleutels, `vrijstaan-auth` "alleen beheerders" | Midden | Volledige tabel + unit-test op de broncode |
+| 5 | Ranking: zwaarste factor (+10 bevestigd) stond nergens (Omnibus) | Midden | Reviews en ranking + FAQ |
+| 6 | Voorwaarden zonder account, leeftijd en moderatiehulpmiddelen (DSA art. 14) | Midden | Nieuwe sectie 3a, sectie 6 aangevuld |
+| 7 | Disclaimer sprak privacy tegen over routes en camperhoogte | Laag | Tekst |
+| 8 | Over ons en FAQ met de publicatiescore van vóór 20 november; FAQ met "tekening", "Open in navigatie", "Statistieken toestaan" | Laag | Teksten, FAQ live (migratie `…100200`) |
+| 9 | Handleiding: AI-lezer "geschrapt", oude cron, ontbrekende beheerpagina's en Resend-variabelen | Laag | Bijgewerkt, met testhoofdstuk |
+| 10 | Cookietabel brak sleutelnamen midden in een woord | Laag | Afbreken alleen na `:` |
+| 11 | Twee lintwaarschuwingen in `scripts/` | Laag | Opgeruimd |
+
+**Tests**
+- `npm run check` en `npm test` (717) schoon; offline build schoon.
+- `e2e/site-sweep.spec.ts`: alle pagina's uit de sitemap plus de routes daarbuiten over HTTP (status, h1, titel,
+  beschrijving, lang, lege waarden), elke interne link, en per soort pagina in de browser op telefoon en computer.
+- Volledige suite (482 tests, telefoon en computer): eerste run 444 groen, 12 rood, allemaal op de computer en aan
+  het eind van de run. Opnieuw gedraaid: 9 daarvan groen; de laatste 3 waren een fout in mijn eigen test (opgelost) en
+  twee tests die alleen onder volle belasting te traag zijn (3 van 3 groen in isolatie). Oorzaak: de HTTP-sweep liet
+  honderden plekpagina's tegelijk voor het eerst renderen; nu 4 tegelijk. Stand van de laatste volledige run: zie de PR.
+
+**Blijft open (👤 Patrick, README 146)**: bedrijfsgegevens en geografisch adres, verwerkersovereenkomsten Resend en
+Google (gratis Gemini-laag), voorwaarden Google Maps Platform voor het bewaren van reviews, art. 30-register.
+Bestanden van foto's die bij het verwijderen nog wachtten, haalt beheer weg (gebruikers mogen in `place-photos` niets
+verwijderen). Deze teksten zijn zorgvuldig naast de wet en de code gelegd, maar niet door een jurist gelezen.

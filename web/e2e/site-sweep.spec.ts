@@ -270,7 +270,7 @@ test.describe("juridisch", () => {
     await page.goto("/cookies");
     // Eerste kolom van de tabel (computer) of de kop van elk kaartje (telefoon), exact vergeleken
     const listed = new Set((await page.locator("main table tbody tr td:first-child, main ul li > p.font-mono").allInnerTexts()).map((t) => t.trim()));
-    const missing = keys.map((k) => k.replace(/:[a-z0-9-]{20,}$/, ":…")).filter((k) => !listed.has(k));
+    const missing = keys.map((k) => k.replace(/^(vrijstaan-review-concept):.*$/, "$1:…")).filter((k) => !listed.has(k));
     expect(missing).toEqual([]);
   });
 });
