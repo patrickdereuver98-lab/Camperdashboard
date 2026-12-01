@@ -94,16 +94,17 @@ function checkHtml(path: string, html: string): string[] {
 test.describe("sweep over HTTP", () => {
   // Alleen op één project: de server geeft dezelfde HTML aan elke browser
   test.skip(({ isMobile }) => isMobile, "HTML is gelijk op telefoon en computer");
-  test.setTimeout(600_000);
+  // Ruim: honderden plekpagina's worden bij de eerste aanvraag op de server gerenderd
+  test.setTimeout(1_500_000);
 
   test("elke pagina uit de sitemap en daarbuiten laadt en is volledig", async ({ request }) => {
     const paths = [...new Set([...(await sitemapPaths(request)), ...OUTSIDE_SITEMAP])];
     expect(paths.length, "sitemap heeft pagina's").toBeGreaterThan(50);
     const problems: string[] = [];
     const links = new Map<string, string>(); // doel -> eerste pagina waar de link staat
-    // In kleine groepen tegelijk: snel genoeg, zonder de server te overbelasten
+    // Vier tegelijk: snel genoeg, en de andere tests in dezelfde run houden lucht
     const batched = async (list: string[], fn: (item: string) => Promise<unknown>) => {
-      for (let i = 0; i < list.length; i += 8) await Promise.all(list.slice(i, i + 8).map(fn));
+      for (let i = 0; i < list.length; i += 4) await Promise.all(list.slice(i, i + 4).map(fn));
     };
     await batched(paths, async (path) => {
       const res = await request.get(path, { maxRedirects: 0 });
