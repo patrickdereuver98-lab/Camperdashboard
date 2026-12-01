@@ -37,6 +37,24 @@ export function fullPhotoSources(src: string): string[] {
   return [...new Set([...(ownStorage ? [] : [photoProxy(upgraded, 2000).replace("&fit=cover", "&fit=inside")]), upgraded, src])];
 }
 
+/**
+ * Fotomaten (breedte van de verkleinde WebP). Telefoon = smaller dan sm (640 px): daar is het vak kleiner, dus een
+ * kleinere foto via <picture> (meting 30 november 2026, trage 4G: zoekfoto's 69% en de galerijfoto 42% minder bytes).
+ * - thumb: vak van 64 px (Mijn reis, kaartpaneel)
+ * - row: rij in de zoeklijst, 84 × 63 px op de telefoon, 144 px breed vanaf sm
+ * - small: kaart (16:10) over de volle breedte van de telefoon of in een raster
+ * - large: galerij op de plekpagina; op de telefoon 960 (ruim 2× scherp op 412 px), groter 1280
+ */
+const PHOTO_WIDTH = {
+  thumb: { all: 320 },
+  row: { all: 640, phone: 320 },
+  small: { all: 640 },
+  large: { all: 1280, phone: 960 },
+} satisfies Record<string, { all: number; phone?: number }>;
+type PhotoSize = keyof typeof PHOTO_WIDTH;
+const PHONE_MEDIA = "(max-width: 639.98px)";
+const photoWidths = (size: PhotoSize): { all: number; phone?: number } => PHOTO_WIDTH[size];
+
 export function PlacePhoto({
   src,
   alt,
@@ -46,26 +64,34 @@ export function PlacePhoto({
   sizes = "small",
   eager = sizes === "large",
   onFail,
+  onLoad,
 }: {
   src?: string;
   alt: string;
   kind?: string;
   town?: string;
   className?: string;
-  sizes?: "small" | "large";
+  sizes?: PhotoSize;
   /** Bovenaan de pagina: meteen laden (grootste beeld bij openen, LCP) */
   eager?: boolean;
   onFail?: () => void;
+  /** De foto staat (scherp genoeg) in beeld */
+  onLoad?: () => void;
 }) {
   // Volgorde: verkleinde WebP van de grote versie (wsrv.nl), de grote versie zelf, het origineel van de site.
   // wsrv.nl vergroot nooit (&we), dus de echte breedte blijft meetbaar voor de scherptecheck hieronder. Bewust geen
-  // srcset: daarmee rekent de browser naturalWidth om naar schermpixels en lijkt elke foto te klein.
-  const w = sizes === "large" ? 1280 : 640;
+  // srcset met breedtes: daarmee rekent de browser naturalWidth om naar schermpixels en lijkt elke foto te klein. Een
+  // <source> per schermbreedte zonder breedte-aanduiding houdt naturalWidth gelijk aan de echte pixels.
+  const { all: w, phone: phoneW } = photoWidths(sizes);
   const upgraded = src ? upgradePhotoUrl(src) : undefined;
   const ownStorage = !!src?.startsWith(`${SUPABASE_URL}/storage/`);
   const sources = src && upgraded ? [...new Set([...(ownStorage ? [] : [photoProxy(upgraded, w)]), upgraded, src])] : [];
+  // Kleinere WebP voor de telefoon; alleen bij de eerste bron (mislukt die, dan valt ook deze af)
+  const phoneSrc = !ownStorage && upgraded && phoneW ? photoProxy(upgraded, phoneW) : undefined;
   const [stage, setStage] = useState(0);
   const [failed, setFailed] = useState(false);
+  // Welke bron de browser koos (telefoon of groter), voor de vervaagde rand bij een passend getoonde foto
+  const [shown, setShown] = useState<string>();
   // Logo, tekening of een foto met een heel andere verhouding: passend tonen in plaats van half bijsnijden
   const [fit, setFit] = useState<"cover" | "photo" | "graphic">(src && looksLikeGraphic(src) ? "graphic" : "cover");
   const ref = useRef<HTMLImageElement>(null);
@@ -86,6 +112,7 @@ export function PlacePhoto({
       onFail?.();
       return;
     }
+    setShown(img.currentSrc || undefined);
     const ratio = img.naturalWidth / img.naturalHeight;
     const box = img.parentElement ? img.parentElement.clientWidth / Math.max(1, img.parentElement.clientHeight) : 1.6;
     // Een PNG die groot is en een fotoverhouding heeft, is een foto (luchtfoto, sfeerbeeld), geen logo
@@ -93,9 +120,10 @@ export function PlacePhoto({
       setFit("cover");
       return;
     }
+    onLoad?.();
     // Alleen in de grote galerij; een smalle kaartfoto mag gewoon bijgesneden worden
     if (sizes === "large" && fit === "cover" && (ratio / box > 1.8 || box / ratio > 1.45)) setFit("photo");
-  }, [sizes, onFail, fit, src]);
+  }, [sizes, onFail, onLoad, fit, src]);
   // Een foto die al vóór de hydratatie laadde of faalde, mist het load- of error-event
   useEffect(() => {
     const img = ref.current;
@@ -121,12 +149,13 @@ export function PlacePhoto({
       {/* Bij een passend getoonde foto vult een vervaagde kopie de randen, zodat er geen lege balken staan */}
       {fit === "photo" && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={current} alt="" aria-hidden="true" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-xl" />
+        <img src={shown ?? current} alt="" aria-hidden="true" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-xl" />
       )}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {/* contents: de picture telt niet mee in de opmaak, de foto vult het vak zoals voorheen */}
+      <picture key={current} className="contents">
+      {stage === 0 && phoneSrc && <source media={PHONE_MEDIA} srcSet={phoneSrc} />}
       <img
         ref={ref}
-        key={current}
         src={current}
         alt={alt}
         loading={eager ? "eager" : "lazy"}
@@ -137,6 +166,7 @@ export function PlacePhoto({
         onLoad={loaded}
         className={`relative h-full w-full ${fit === "cover" ? "object-cover" : fit === "graphic" ? "object-contain p-[8%]" : "object-contain"}`}
       />
+      </picture>
     </div>
   );
 }
@@ -153,19 +183,22 @@ export function CreditedPhoto({
   title,
   subtitle,
   className = "",
+  eager = false,
 }: {
   photos: { src: string; credit?: string }[];
   alt: string;
   title: string;
   subtitle: string;
   className?: string;
+  /** Bovenin beeld: meteen en met voorrang laden */
+  eager?: boolean;
 }) {
   const [index, setIndex] = useState(0);
   const onFail = useCallback(() => setIndex((i) => i + 1), []);
   const photo = photos[index];
   return (
     <>
-      <PlacePhoto key={photo?.src ?? "leeg"} src={photo?.src} alt={alt} className={className} onFail={onFail} />
+      <PlacePhoto key={photo?.src ?? "leeg"} src={photo?.src} alt={alt} className={className} eager={eager} onFail={onFail} />
       <div className="absolute inset-0 bg-gradient-to-t from-[#14281d]/80 via-[#14281d]/20 to-transparent" />
       <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4">
         <h3 className="font-display text-h3 font-semibold text-[#fffcf6]">{title}</h3>
@@ -442,7 +475,7 @@ function PlaceRow({
       <div className="relative h-[3.9375rem] w-[min(5.25rem,30%)] shrink-0 self-start overflow-hidden rounded-md sm:h-auto sm:w-36 sm:self-stretch">
         <ViewTransition name={`foto-${place.slug}`} share="photo-morph" default="none">
           {/* Absoluut: de foto bepaalt de hoogte van de rij niet, dus elke rij is even hoog (R55) */}
-          <PlacePhoto src={place.imageUrl} alt={`Foto van ${place.name}`} kind={place.kind} town={place.town} eager={eager} className="absolute inset-0 h-full w-full" />
+          <PlacePhoto src={place.imageUrl} alt={`Foto van ${place.name}`} kind={place.kind} town={place.town} sizes="row" eager={eager} className="absolute inset-0 h-full w-full" />
         </ViewTransition>
       </div>
       {/* Vertrektijd is het kernfeit: de regel krijgt de hele breedte naast de foto, alleen het hartje staat ernaast.
@@ -711,7 +744,7 @@ export function MapPick({
       {/* Zelfde volgorde als de plekpagina: wat en waar, vertrek, prijs, aankomst */}
       <div className="flex gap-3">
         <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-sunken">
-          <PlacePhoto src={place.imageUrl} alt={`Foto van ${place.name}`} kind={place.kind} town={place.town} className="h-full w-full" />
+          <PlacePhoto src={place.imageUrl} alt={`Foto van ${place.name}`} kind={place.kind} town={place.town} sizes="thumb" className="h-full w-full" />
         </div>
         <div className="min-w-0 flex-1 space-y-1">
           <h2 className="line-clamp-2 font-display text-h3 font-semibold">{place.name}</h2>

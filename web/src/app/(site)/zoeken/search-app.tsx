@@ -3,7 +3,6 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { startTransition, useDeferredValue, useEffect, useMemo, useOptimistic, useRef, useState } from "react";
-import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import {
   applyFilters,
   filtersToQuery,
@@ -159,6 +158,8 @@ export function SearchApp({ page, updated, initial, intro }: { page?: DepartureP
 
   const count = refinementCount(filters);
   const chips = activeChips(filters);
+  // Chips die er bij het openen al staan, komen niet binnenvliegen; alleen een filter dat je net koos
+  const [firstChips] = useState(() => new Set(chips.map((c) => c.label)));
   // Een plaatsnaam in de link zonder coördinaten of provincie kennen we niet: zeg dat eerlijk in plaats van "in xyz"
   const unknownPlace = filters.where && !filters.center && !filters.province ? filters.where : undefined;
   const heading = unknownPlace ? "Nederland" : (filters.where ?? filters.province ?? "Nederland");
@@ -246,19 +247,11 @@ export function SearchApp({ page, updated, initial, intro }: { page?: DepartureP
             )}
           </div>
           {chips.length > 0 && (
-            <MotionConfig reducedMotion="user">
+            // Verschijnen met CSS in plaats van motion: dat hield ±48 kB gz in de bundel van zoeken (Turbopack splitst
+            // motion niet op); de sheets laden motion nog wel, pas bij het openen
             <ul className="no-scrollbar -mx-3 mt-1 mb-1 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:mt-3 sm:mb-0 sm:flex-wrap sm:px-0">
-              <AnimatePresence initial={false}>
               {chips.map((c) => (
-                <motion.li
-                  key={c.label}
-                  layout
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.9 }}
-                  transition={{ duration: 0.16 }}
-                  className="shrink-0"
-                >
+                <li key={c.label} className={firstChips.has(c.label) ? "shrink-0" : "animate-chip shrink-0"}>
                   <button
                     type="button"
                     onClick={() => update(c.without)}
@@ -268,11 +261,9 @@ export function SearchApp({ page, updated, initial, intro }: { page?: DepartureP
                     {c.label}
                     <Icon name="x" size={15} />
                   </button>
-                </motion.li>
+                </li>
               ))}
-              </AnimatePresence>
             </ul>
-            </MotionConfig>
           )}
         </div>
 

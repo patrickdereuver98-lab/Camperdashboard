@@ -322,7 +322,7 @@ export function StopItem({
             </div>
           ) : (
             <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg">
-              <PlacePhoto src={s.place.imageUrl} alt="" kind={s.place.kind} className="h-full w-full" />
+              <PlacePhoto src={s.place.imageUrl} alt="" kind={s.place.kind} sizes="thumb" className="h-full w-full" />
               <span className="absolute top-1 left-1 grid h-6 w-6 place-items-center rounded-full bg-forest font-display text-sm font-semibold text-on-forest">
                 {index + 1}
               </span>
