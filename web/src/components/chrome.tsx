@@ -7,7 +7,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useSession } from "@/lib/auth";
 import { currentTheme, setTheme } from "@/lib/theme";
 import { useDarkTheme } from "@/lib/use-media";
-import { useTrip } from "@/lib/store";
+import { useSaved, useTrip } from "@/lib/store";
 import { useLastSearch } from "@/lib/last-search";
 import { track } from "@/lib/track";
 import { Icon, Logo, type IconName } from "./icons";
@@ -16,7 +16,8 @@ import { PlaceHeaderBar } from "./place-header";
 const NAV: { href: string; label: string; icon: IconName }[] = [
   { href: "/zoeken", label: "Zoeken", icon: "search" },
   { href: "/dichtbij", label: "Dichtbij", icon: "locate" },
-  { href: "/mijn-reis", label: "Mijn reis", icon: "heart" },
+  // Eén tab voor bewaren en de route (Mijn reis), met bovenin een schakelaar (besluit Patrick, 1 december 2026)
+  { href: "/bewaard", label: "Bewaard", icon: "heart" },
 ];
 
 // De vertrekpagina's en provinciepagina's zijn zoekresultaten: daar hoort het tabblad Zoeken bij
@@ -27,7 +28,8 @@ const activeIn = (pathname: string) => (href: string) =>
     ? pathname === "/"
     : pathname === href ||
       pathname.startsWith(`${href}/`) ||
-      (href === "/zoeken" && SEARCH_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`)));
+      (href === "/zoeken" && SEARCH_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) ||
+      (href === "/bewaard" && (pathname === "/mijn-reis" || pathname.startsWith("/mijn-reis/")));
 
 /** Aantal pagina's binnen dit bezoek; bij 1 kwam je van buiten (Google, een gedeelde link) */
 let pagesSeen = 0;
@@ -58,8 +60,9 @@ function TabBarLive() {
   return <TabBarView pathname={usePathname()} />;
 }
 
+/** Aantal bewaarde plekken op de tab Bewaard */
 function TripBadge({ className = "" }: { className?: string }) {
-  const { stops } = useTrip();
+  const { slugs: stops } = useSaved();
   if (!stops.length) return null;
   return (
     <span
@@ -82,7 +85,7 @@ function HeaderView({ pathname }: { pathname: string }) {
         Naar de inhoud
       </a>
       {/* flex-wrap: met grote tekst (200%) op 320 px gaan de knoppen naar een tweede regel in plaats van buiten beeld (R31) */}
-      <div className="mx-auto flex min-h-14 max-w-6xl flex-wrap items-center gap-x-1 px-3 min-[400px]:gap-x-2 min-[400px]:px-4 sm:min-h-16 sm:gap-x-4 sm:px-6">
+      <div className="mx-auto flex min-h-14 max-w-6xl flex-wrap items-center gap-x-1 px-3 min-[360px]:px-4 min-[400px]:gap-x-2 sm:min-h-16 sm:gap-x-4 sm:px-6">
         {onPlace && <BackButton />}
         {/* Plekpagina op de telefoon: geen logo, maar de naam (bij scrollen) en Bewaren (place-header.tsx, V3) */}
         {onPlace && <PlaceHeaderBar />}
@@ -106,7 +109,7 @@ function HeaderView({ pathname }: { pathname: string }) {
             >
               <Icon name={n.icon} size={19} />
               {n.label}
-              {n.href === "/mijn-reis" && <TripBadge />}
+              {n.href === "/bewaard" && <TripBadge />}
             </Link>
           ))}
           <Link
@@ -315,9 +318,9 @@ function OfflineBar() {
     <div role="status" className="flex items-center justify-center gap-2 bg-ink px-4 py-2 text-sm font-semibold text-surface">
       <Icon name="wifiOff" size={16} className="shrink-0" />
       <span>
-        Geen verbinding. Mijn reis, je bewaarde plekken en de pagina&apos;s die je eerder bekeek werken gewoon.{" "}
-        <Link href="/mijn-reis" className="underline underline-offset-2">
-          Naar Mijn reis
+        Geen verbinding. Je bewaarde plekken, je route en de pagina&apos;s die je eerder bekeek werken gewoon.{" "}
+        <Link href="/bewaard" className="underline underline-offset-2">
+          Naar Bewaard
         </Link>
       </span>
     </div>
@@ -370,7 +373,7 @@ function TabBarView({ pathname }: { pathname: string }) {
                 {active && <span className="absolute inset-x-6 top-0 h-[3px] rounded-b-full bg-forest" />}
                 <Icon name={t.icon} size={24} strokeWidth={active ? 2.3 : 1.9} />
                 {t.label}
-                {t.href === "/mijn-reis" && <TripBadge className="absolute top-2 left-[calc(50%+6px)]" />}
+                {t.href === "/bewaard" && <TripBadge className="absolute top-2 left-[calc(50%+6px)]" />}
               </Link>
             </li>
           );
@@ -411,7 +414,7 @@ function RuntimeLive() {
   return null;
 }
 
-/** Korte bevestiging na bewaren, met een link naar Mijn reis */
+/** Korte bevestiging na bewaren of aan de route toevoegen, met een link naar die lijst */
 export const SAVED_EVENT = "vrijstaan:bewaard";
 
 export function SaveToast() {
@@ -423,12 +426,12 @@ export function SaveToast() {
 }
 
 function SaveToastLive() {
-  const [toast, setToast] = useState<{ id: number; name?: string } | null>(null);
+  const [toast, setToast] = useState<{ id: number; route: boolean } | null>(null);
   const pathname = usePathname();
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     const show = (e: Event) => {
-      setToast({ id: Date.now(), name: (e as CustomEvent<{ name?: string }>).detail?.name });
+      setToast({ id: Date.now(), route: (e as CustomEvent<{ kind?: string }>).detail?.kind === "route" });
       clearTimeout(timer);
       timer = setTimeout(() => setToast(null), 3200);
     };
@@ -438,7 +441,8 @@ function SaveToastLive() {
       clearTimeout(timer);
     };
   }, []);
-  if (!toast || pathname.startsWith("/mijn-reis")) return null;
+  if (!toast || pathname.startsWith("/mijn-reis") || pathname.startsWith("/bewaard")) return null;
+  const target = toast.route ? { href: "/mijn-reis", text: "Toegevoegd aan je route", name: "je route" } : { href: "/bewaard", text: "Bewaard", name: "Bewaard" };
   const onDetail = pathname.startsWith("/plek/");
   return (
     <div
@@ -448,10 +452,10 @@ function SaveToastLive() {
         onDetail ? "bottom-[calc(88px+env(safe-area-inset-bottom))]" : "bottom-[calc(76px+env(safe-area-inset-bottom))]"
       }`}
     >
-      <Icon name="heart" size={20} filled className="shrink-0" />
-      <span className="min-w-0 flex-1 truncate font-semibold">Bewaard in Mijn reis</span>
-      <Link href="/mijn-reis" className="flex h-11 shrink-0 items-center rounded-lg px-3 font-semibold text-surface underline underline-offset-2">
-        Bekijk<span className="sr-only"> Mijn reis</span>
+      <Icon name={toast.route ? "route" : "heart"} size={20} filled={!toast.route} className="shrink-0" />
+      <span className="min-w-0 flex-1 font-semibold">{target.text}</span>
+      <Link href={target.href} className="flex h-11 shrink-0 items-center rounded-lg px-3 font-semibold text-surface underline underline-offset-2">
+        Bekijk<span className="sr-only"> {target.name}</span>
       </Link>
     </div>
   );

@@ -39,6 +39,8 @@ test("dagplanning: vertrek, aankomst en waarschuwingen per etappe", async ({ pag
   await expect(page.getByTestId("leg-late")).toContainText("na de laatste aankomsttijd (10:00)");
   // Elke etappe is langer dan de 1 uur die je wilt
   await expect(page.getByTestId("leg-long")).toHaveCount(2);
+  // Rijdagen staan in het overzicht op het tabblad Kosten
+  await page.getByRole("tab", { name: "Kosten" }).click();
   await expect(page.getByTestId("drive-days")).toContainText("2 rijdagen, langste 1 u 30 min");
 });
 
@@ -63,8 +65,7 @@ test("tussenstop, notitie, omdraaien en ongedaan maken", async ({ page, request 
   await expect(stops.first().getByTestId("stop-note-scope")).toHaveText("Privé");
 
   // Omdraaien en terug
-  // Omdraaien zit in het menu Meer reisopties (ontwerpronde 2)
-  await page.getByRole("button", { name: "Meer reisopties" }).click();
+  // Omdraaien staat in de werkbalk van het tabblad Stops
   await page.getByRole("button", { name: "Omdraaien" }).click();
   await expect(stops.first()).toContainText(picked[2].name);
   await page.getByTestId("undo-toast").getByRole("button", { name: "Ongedaan maken" }).click();
@@ -112,7 +113,7 @@ test("slepen verandert de volgorde", async ({ page, request }, info) => {
 test("Google Maps in delen bij meer dan 10 stops, en een GPX-bestand", async ({ page, request }) => {
   const { picked } = await setup(page, request, 12);
   await store(page, "vrijstaan:reis", { v: 3, stops: picked.map((p) => ({ slug: p.slug, nights: 1 })) });
-  await page.goto("/mijn-reis");
+  await page.goto("/mijn-reis?tab=kaart");
   const exportPanel = page.getByTestId("export-panel");
   await expect(exportPanel.getByRole("link", { name: /Deel 1: stop 1 t\/m 10/ })).toBeVisible();
   await expect(exportPanel.getByRole("link", { name: /Deel 2: stop 11 t\/m 12/ })).toBeVisible();
@@ -221,7 +222,7 @@ test("meerdere reizen en een eigen punt: aanmaken, punt toevoegen, hernoemen, wi
   await page.getByLabel("Naam van de nieuwe reis").fill("Ardennen");
   await page.getByRole("button", { name: "Reis maken" }).click();
   await expect(page.getByTestId("trip-name")).toHaveText("Ardennen");
-  await expect(page.getByRole("heading", { name: "Je reis is nog leeg" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Je route is nog leeg" })).toBeVisible();
 
   // Eigen punt via een adres, met eigen naam
   await page.getByRole("button", { name: "Eigen punt toevoegen" }).click();
@@ -278,5 +279,6 @@ test("eigen punt gaat alleen afgerond naar de routeplanner", async ({ page, requ
   await expect(page.getByTestId("leg-times")).toHaveCount(1);
   expect(routeCalls.at(-1)).toMatch(/;52\.12,5\.12$/);
   // Overnachten bij een eigen punt telt niet mee in de kosten, en dat staat erbij
+  await page.getByRole("tab", { name: "Kosten" }).click();
   await expect(page.getByTestId("own-nights")).toHaveText("1 eigen punt telt niet mee");
 });

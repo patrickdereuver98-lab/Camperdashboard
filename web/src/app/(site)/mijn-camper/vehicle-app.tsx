@@ -70,7 +70,7 @@ export function VehicleApp() {
         <Num name="consumption" label="Verbruik per 100 km (liter of kWh)" value={dec(vehicle.consumption)} placeholder="11" invalid={bad.includes("consumption")} />
         <p className="text-sm text-muted">
           Bij het zoeken gebruiken we de lengte. Hoogte en gewicht staan bij te weinig plekken bekend om op te filteren. Het
-          verbruik gebruiken we voor de brandstofkosten in Mijn reis.
+          verbruik gebruiken we voor de brandstofkosten van je route.
         </p>
         {err && <p id="camper-fout" role="alert" className="rounded-lg bg-alert-tint px-3 py-2 text-alert">{err}</p>}
         <button type="submit" className="h-11 w-full rounded-lg bg-forest font-semibold text-on-forest">Bewaren</button>
@@ -170,7 +170,7 @@ function Documents() {
         Bewaar hier bijvoorbeeld je kentekenbewijs, verzekering of ANWB-pas als PDF of foto. Alleen jij kunt ze zien.
       </p>
       {loading ? null : !session ? (
-        <Link href="/inloggen?next=/mijn-camper" className="mt-4 inline-flex h-11 items-center rounded-lg bg-forest px-5 font-semibold text-on-forest">
+        <Link href="/inloggen?next=/mijn-camper" className="mt-4 inline-flex h-11 items-center rounded-lg border border-line bg-surface px-5 font-semibold text-ink hover:border-forest">
           Log in om papieren te bewaren
         </Link>
       ) : (

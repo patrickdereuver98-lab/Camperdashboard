@@ -199,7 +199,7 @@ export function NearbyApp() {
   const pickedPlace = pickedIndex >= 0 ? list[pickedIndex].place : undefined;
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)]">
-      <section className="min-w-0 px-3 pt-3 pb-8 sm:px-6 sm:pt-5">
+      <section className="min-w-0 px-3 min-[360px]:px-4 pt-3 pb-8 sm:px-6 sm:pt-5">
         <div className="flex items-center justify-between gap-3">
           <h1 className="font-display text-h1 font-semibold">Dichtbij jou</h1>
           <button type="button" onClick={locate} className="flex h-11 items-center gap-1.5 font-semibold text-forest">

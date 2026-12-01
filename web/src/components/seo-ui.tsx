@@ -179,7 +179,7 @@ export function HubIntro({
   embedded?: boolean;
 }) {
   return (
-    <section aria-label="Over deze lijst" className={embedded ? "mt-2" : "bg-surface px-3 pt-3 sm:px-6 lg:bg-transparent lg:pt-6"}>
+    <section aria-label="Over deze lijst" className={embedded ? "mt-2" : "bg-surface px-3 min-[360px]:px-4 pt-3 sm:px-6 lg:bg-transparent lg:pt-6"}>
       <p className="max-w-prose text-ink-2">{lead}</p>
       <details className="group max-w-prose">
         <summary className="-mx-1 inline-flex h-11 cursor-pointer list-none items-center gap-1 px-1 font-semibold text-forest [&::-webkit-details-marker]:hidden">
@@ -206,7 +206,7 @@ export function HubIntro({
 /** Blok "Per provincie" onder een hub: twaalf links met het aantal plekken, in de HTML voor zoekmachines */
 export function ProvinceLinks({ title = "Per provincie", links }: { title?: string; links: ProvinceLink[] }) {
   return (
-    <section aria-labelledby="per-provincie" className="px-3 pt-2 pb-24 sm:px-6 lg:pb-10">
+    <section aria-labelledby="per-provincie" className="px-3 min-[360px]:px-4 pt-2 pb-24 sm:px-6 lg:pb-10">
       <h2 id="per-provincie" className="text-h2 font-semibold">
         {title}
       </h2>

@@ -120,7 +120,7 @@ export function StickyRouteBar({ price, priceSub, known, children }: { price: st
     return () => io.disconnect();
   }, []);
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-4 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur md:hidden" data-testid="sticky-route">
+    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface px-4 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] md:hidden" data-testid="sticky-route">
       <div className="flex items-center gap-3">
         <div className={`min-w-0 shrink-0 transition-opacity duration-150 motion-reduce:transition-none ${showPrice ? "opacity-100" : "invisible opacity-0"}`} aria-hidden={!showPrice} data-testid="sticky-price">
           <p className={`font-display leading-none font-semibold ${known ? "text-lg" : "text-sm text-muted"}`}>{price}</p>

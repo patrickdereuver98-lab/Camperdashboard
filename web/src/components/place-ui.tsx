@@ -8,7 +8,7 @@ import { looksLikeGraphic, upgradePhotoUrl } from "@/lib/photos";
 import { distanceKm, formatKm } from "@/lib/geo";
 import { useMyLocation } from "@/lib/my-location";
 import { arrivalText, cardPrice, departureShort, scoreLabel, scoreWord } from "@/lib/format";
-import { useTrip } from "@/lib/store";
+import { useSaved, useTrip } from "@/lib/store";
 import { isIncomplete } from "@/lib/place-status";
 import { useHydrated } from "@/lib/use-media";
 import { track } from "@/lib/track";
@@ -237,20 +237,20 @@ export function ScoreBadge({ avg, count, size = "md" }: { avg?: number; count: n
 // ── Bewaren ─────────────────────────────────────────────────────────────────
 
 /**
- * Hartje: bewaren in Mijn reis. De naam van de knop noemt de plek en blijft gelijk; aria-pressed zegt of hij bewaard is
- * (review november R55, anders hoort een schermlezer in een lijst tien keer "Bewaren in mijn reis"). De brede knop op
- * de plekpagina houdt zijn zichtbare tekst als naam (WCAG 2.5.3); daar staat de plek al in de kop.
+ * Hartje: bewaren ("vind ik leuk"), los van de route (besluit Patrick, 1 december 2026). De naam van de knop noemt de
+ * plek en blijft gelijk; aria-pressed zegt of hij bewaard is (review november R55). De brede knop op de plekpagina houdt
+ * zijn zichtbare tekst als naam (WCAG 2.5.3); daar staat de plek al in de kop.
  */
 export function SaveButton({ slug, name, variant = "icon" }: { slug: string; name: string; variant?: "icon" | "full" | "plain" | "bar" | "tile" }) {
-  const trip = useTrip();
-  const saved = trip.has(slug);
+  const list = useSaved();
+  const saved = list.has(slug);
   const toggle = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    trip.toggle(slug);
+    list.toggle(slug);
     if (!saved) {
       track("save", { slug });
-      window.dispatchEvent(new CustomEvent("vrijstaan:bewaard"));
+      window.dispatchEvent(new CustomEvent("vrijstaan:bewaard", { detail: { kind: "bewaard" } }));
     }
   };
   if (variant === "tile")
@@ -277,13 +277,45 @@ export function SaveButton({ slug, name, variant = "icon" }: { slug: string; nam
       type="button"
       onClick={toggle}
       aria-pressed={saved}
-      aria-label={`${name} bewaren in Mijn reis`}
+      aria-label={`${name} bewaren`}
       // "bar": zelfde vierkant met rand als bellen en website in de actiebalk; "icon": op een foto, daar helpt de schaduw
       className={`grid h-11 w-11 place-items-center transition-transform active:scale-90 ${
         variant === "bar" ? "rounded-lg border border-line bg-surface" : variant === "plain" ? "rounded-full" : "rounded-full bg-surface/95 shadow-lift"
       }`}
     >
       <Icon name="heart" size={21} filled={saved} className={saved ? "animate-pop text-forest" : "text-ink"} />
+    </button>
+  );
+}
+
+/**
+ * Plek in de route (Mijn reis) zetten of eruit halen. Los van bewaren: een route is de volgorde waarin je rijdt.
+ * `compact`: kleinere knop in een lijst (Bewaard).
+ */
+export function RouteButton({ slug, name, compact = false }: { slug: string; name: string; compact?: boolean }) {
+  const trip = useTrip();
+  const inRoute = trip.has(slug);
+  const toggle = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    trip.toggle(slug);
+    if (!inRoute) window.dispatchEvent(new CustomEvent("vrijstaan:bewaard", { detail: { kind: "route" } }));
+  };
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-pressed={inRoute}
+      aria-label={compact ? `${name} ${inRoute ? "staat in je route" : "aan route toevoegen"}` : undefined}
+      // In een lijst (compact) een rustige tekstknop zonder rand: anders lijkt elke rij een extra hoofdknop te hebben
+      className={
+        compact
+          ? "-mr-2 flex h-11 items-center gap-1.5 rounded-md px-2 font-semibold text-forest hover:bg-sunken aria-pressed:text-ink-2"
+          : "flex h-12 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 font-semibold transition-colors hover:border-forest aria-pressed:border-forest aria-pressed:bg-forest-tint aria-pressed:text-forest"
+      }
+    >
+      <Icon name={inRoute ? "check" : "route"} size={compact ? 18 : 20} />
+      {inRoute ? "In je route" : "Aan route toevoegen"}
     </button>
   );
 }
@@ -409,7 +441,7 @@ export function PlaceCard({
       </div>
       {/* Waar: naam, soort en plaats, afstand */}
       <div className="min-w-0 px-4 pt-2">
-        <h3 className="line-clamp-2 font-display text-h3 font-semibold text-ink" title={place.name}>
+        <h3 className="line-clamp-2 font-display text-h3 font-semibold text-ink hyphens-auto" title={place.name}>
           <Link href={`/plek/${place.slug}`} className="after:absolute after:inset-0 focus-visible:outline-none" prefetch={false}>
             {place.name}
           </Link>
@@ -493,7 +525,7 @@ function PlaceRow({
         {/* Past de prijs er niet naast (grote tekst), dan gaat hij eronder */}
         <div className="flex min-w-0 flex-1 flex-wrap gap-x-2">
         <div className="flex min-w-0 flex-[1_1_6rem] flex-col gap-0.5">
-          <h3 className="line-clamp-3 font-display text-h3 font-semibold text-ink">
+          <h3 className="line-clamp-3 font-display text-h3 font-semibold text-ink hyphens-auto">
             <Link href={`/plek/${place.slug}`} className="after:absolute after:inset-0 focus-visible:outline-none" prefetch={false}>
               {place.name}
             </Link>
@@ -576,7 +608,10 @@ export function DepartureChip({ place, compact = false }: { place: DepartureFact
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-sm leading-tight font-semibold ${style} ${compact ? "max-w-full self-start" : ""}`}>
       <Sign name="clock" size={16} state={kind === "vrij" || kind === "uitslapers" ? "on" : "unknown"} tone={kind === "uitslapers" ? "lake" : "forest"} />
-      {compact ? <span className="truncate" title={label}>{label}</span> : label}
+      {/* Nooit afkappen: liever een tweede regel dan "Geen vaste vertr…" (stijlgids §11a) */}
+      {/* In een lijst kort: de groene badge zegt al dat er geen vaste tijd is; zo past hij op één regel en blijven rijen
+          even hoog (R55). De plekpagina toont de hele zin. */}
+      {compact ? <span className="min-w-0">{label === "Per 24 uur, geen vaste tijd" ? "Per 24 uur" : label}</span> : label}
     </span>
   );
 }

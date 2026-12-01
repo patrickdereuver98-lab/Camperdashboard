@@ -28,7 +28,7 @@ export default function DisclaimerPage() {
         <p>
           We rekenen rijtijden en afstanden uit met open routeplanners die de kaart van OpenStreetMap gebruiken. Die houden
           geen rekening met verkeer of wegwerkzaamheden. Vul je bij Mijn camper de hoogte, het gewicht, de lengte of de
-          breedte in, dan probeert de route in Mijn reis lage bruggen en te zware wegen te mijden. Dat lukt alleen waar de kaart
+          breedte in, dan probeert je route lage bruggen en te zware wegen te mijden. Dat lukt alleen waar de kaart
           die beperking kent. Volg altijd de verkeersborden.
         </p>
       </Section>

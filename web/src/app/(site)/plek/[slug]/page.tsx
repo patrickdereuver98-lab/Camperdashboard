@@ -17,7 +17,7 @@ import { areaPath, breadcrumbLd, ISLANDS, ldImages, ldJson, placeTitle, province
 import { KIND_LABEL, type Place } from "@/lib/types";
 import { Icon } from "@/components/icons";
 import { KIND_SIGN, Sign, type SignName } from "@/components/sign";
-import { PlaceCard, SaveButton, ScoreBadge } from "@/components/place-ui";
+import { PlaceCard, RouteButton, SaveButton, ScoreBadge } from "@/components/place-ui";
 import { CARD_CELL, CARD_GRID } from "@/lib/card-grid";
 import { PlaceMap } from "@/components/place-map";
 import { pickFacilities } from "@/lib/facility-update";
@@ -177,12 +177,16 @@ export default async function PlacePage({ params }: PageProps<"/plek/[slug]">) {
 
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         {/* Kop: naam, soort en plaats, en laatste update. Score alleen als er reviews zijn: reviews staan verderop */}
-        <header className="flex flex-col gap-2 pt-3 md:flex-row md:items-start md:justify-between md:pt-5">
+        {/* Knoppen pas naast de naam vanaf lg; op een tablet kwam een lange naam anders in een smalle kolom (ontwerpaudit) */}
+        <header className="flex flex-col gap-2 pt-3 md:pt-5 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
             <h1 id="plek-naam" className="font-display text-h1 font-semibold">{place.name}</h1>
-            <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-ink-2">
-              <Sign name={KIND_SIGN[place.kind ?? "camperplaats"]} size={20} />
-              {place.kind ? KIND_LABEL[place.kind] : "Camperplaats"} in {place.town}, {place.province}
+            {/* Icoon naast de eerste regel, nooit los op een eigen regel (stijlgids §11a) */}
+            <p className="mt-0.5 flex items-start gap-x-1.5 text-ink-2">
+              <Sign name={KIND_SIGN[place.kind ?? "camperplaats"]} size={20} className="mt-0.5 shrink-0" />
+              <span className="min-w-0">
+                {place.kind ? KIND_LABEL[place.kind] : "Camperplaats"} in {place.town}, {place.province}
+              </span>
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
               {place.ratingCount > 0 && place.ratingAvg ? (
@@ -200,8 +204,9 @@ export default async function PlacePage({ params }: PageProps<"/plek/[slug]">) {
               )}
             </div>
           </div>
-          <div className="hidden shrink-0 gap-2 md:flex">
+          <div className="hidden shrink-0 flex-wrap gap-2 md:flex">
             <SaveButton slug={place.slug} name={place.name} variant="full" />
+            <RouteButton slug={place.slug} name={place.name} />
             <ShareButton title={place.name} text={shareText} />
           </div>
         </header>
@@ -213,6 +218,10 @@ export default async function PlacePage({ params }: PageProps<"/plek/[slug]">) {
             <div className="space-y-3">
               <DecisionSummary place={place} visitors={visitors} />
               <ArrivalTodayNote place={place} />
+              {/* Telefoon: bewaren zit in de kop (hartje), de route hier; vanaf md staan beide naast de naam */}
+              <div className="grid md:hidden">
+                <RouteButton slug={place.slug} name={place.name} />
+              </div>
             </div>
             {/* Tablet: geen vaste balk en nog geen zijkolom, dus Route openen en contact hier */}
             <PlaceActions place={place} tel={tel} className="hidden md:grid lg:hidden" />

@@ -25,7 +25,9 @@ export default async function Page({ searchParams }: PageProps<"/zonder-vertrekt
       <PlacesPreload />
       <Suspense
         fallback={
-          <div className="space-y-3 px-3 pt-28 sm:px-6 lg:w-[54%]">
+          <div className="min-h-svh space-y-3 px-3 min-[360px]:px-4 pt-28 sm:px-6 lg:w-[54%]">
+            {/* Minstens een schermhoogte: anders staat wat onder de lijst komt (Per provincie, footer) eerst in beeld en schuift
+              het weg zodra de lijst binnenkomt (CLS 0,2 tot 0,37 op tablet; ontwerpaudit 1 december 2026) */}
             {[0, 1, 2].map((i) => (
               <CardSkeleton key={i} />
             ))}

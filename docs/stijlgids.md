@@ -210,7 +210,9 @@ Minder tegelijk in beeld, niet minder informatie. Per scherm:
 
 | Gebruik | Niet |
 |---|---|
-| Bewaren / Bewaard | Opslaan, Favoriet |
+| Bewaren / Bewaard (hartje: "vind ik leuk") | Opslaan, Favoriet, Bewaren in Mijn reis |
+| Aan route toevoegen / In je route | Toevoegen aan reis, Bewaren in Mijn reis |
+| Route (de pagina met je stops op volgorde) | Mijn reis (alleen nog als standaardnaam van een route) |
 | Route openen | Route, Navigeer, Open in navigatie |
 | Naar de website (met het domein klein erbij) | Website, Reserveren via de website |
 | Bellen | Telefoneren |

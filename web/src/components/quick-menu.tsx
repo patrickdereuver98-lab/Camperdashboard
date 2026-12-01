@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { directionsUrl } from "@/lib/geo";
-import { useTrip } from "@/lib/store";
+import { useSaved, useTrip } from "@/lib/store";
 import { track } from "@/lib/track";
 import { departureShort } from "@/lib/format";
 import type { PlaceSummary } from "@/lib/types";
@@ -58,7 +58,9 @@ export function useLongPress(onLongPress: () => void, ms = 500) {
 
 export function QuickMenu({ place, open, onClose }: { place: PlaceSummary; open: boolean; onClose: () => void }) {
   const trip = useTrip();
-  const saved = trip.has(place.slug);
+  const list = useSaved();
+  const saved = list.has(place.slug);
+  const inRoute = trip.has(place.slug);
   const [shared, setShared] = useState(false);
   const apps = [
     { label: "Google Maps", href: directionsUrl(place) },
@@ -77,12 +79,23 @@ export function QuickMenu({ place, open, onClose }: { place: PlaceSummary; open:
           className={row}
           aria-pressed={saved}
           onClick={() => {
-            trip.toggle(place.slug);
+            list.toggle(place.slug);
             if (!saved) track("save", { slug: place.slug });
             onClose();
           }}
         >
-          <Icon name="heart" size={19} filled={saved} className={saved ? "text-forest" : undefined} /> {saved ? "Uit Mijn reis halen" : "Bewaren in Mijn reis"}
+          <Icon name="heart" size={19} filled={saved} className={saved ? "text-forest" : undefined} /> {saved ? "Niet meer bewaren" : "Bewaren"}
+        </button>
+        <button
+          type="button"
+          className={row}
+          aria-pressed={inRoute}
+          onClick={() => {
+            trip.toggle(place.slug);
+            onClose();
+          }}
+        >
+          <Icon name={inRoute ? "check" : "route"} size={19} className={inRoute ? "text-forest" : undefined} /> {inRoute ? "Uit je route halen" : "Aan route toevoegen"}
         </button>
         <button
           type="button"

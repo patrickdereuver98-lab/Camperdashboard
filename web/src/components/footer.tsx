@@ -18,7 +18,8 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
       { href: "/overige-plekken", label: "Overige plekken" },
       { href: "/dichtbij", label: "Plekken dichtbij" },
       { href: searchHref({ free: true }), label: "Gratis overnachten" },
-      { href: "/mijn-reis", label: "Mijn reis plannen" },
+      { href: "/bewaard", label: "Bewaarde plekken" },
+      { href: "/mijn-reis", label: "Route plannen" },
     ],
   },
   {
@@ -47,7 +48,7 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
 ];
 
 /** Taakpagina's: daar sluit de footer de taak af en is hij geen tweede sitemap (UI/UX-plan T40, 26 november 2026) */
-const TASK_PATHS = ["/plek/", "/zoeken", "/zonder-vertrektijd", "/uitslapers", "/overige-plekken", "/dichtbij", "/mijn-reis"];
+const TASK_PATHS = ["/plek/", "/zoeken", "/zonder-vertrektijd", "/uitslapers", "/overige-plekken", "/dichtbij", "/mijn-reis", "/bewaard"];
 
 const ATTRIBUTION = (
   <p className="text-sm text-muted">

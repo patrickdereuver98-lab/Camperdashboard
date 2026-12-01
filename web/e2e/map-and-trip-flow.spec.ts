@@ -87,7 +87,7 @@ test.describe("Zoeken: lijst, kaart en terug", () => {
     await expect(panel.getByRole("button", { name: "Route openen", exact: true })).toBeVisible();
     await expect(panel.getByRole("button", { name: "Route", exact: true })).toHaveCount(0);
     await expect(panel.getByRole("link", { name: "Bekijk plek" })).toBeVisible();
-    await expect(panel.getByRole("button", { name: /bewaren in Mijn reis/ })).toBeVisible();
+    await expect(panel.getByRole("button", { name: / bewaren$/ })).toBeVisible();
     // Kaartronde 30 november 2026: de knoppen liggen echt bovenop, niet onder de tabbalk of de cookiebalk
     await expectOnTop(panel.getByRole("button", { name: "Route openen", exact: true }));
     await expectOnTop(panel.getByRole("link", { name: "Bekijk plek" }));
@@ -130,14 +130,21 @@ async function setupTrip(page: Page, request: APIRequestContext, patch: (i: numb
 }
 
 test.describe("Mijn reis", () => {
-  test("volgende stop staat boven de stops, de uitklappers niet; volgorde wijzigen met de knoppen", async ({ page, request }) => {
+  test("volgende stop staat boven de stops tijdens een reis die onderweg is; zonder datum niet", async ({ page, request }) => {
     const picked = await setupTrip(page, request, () => ({}));
+    // Reis die vandaag begint: de eerste stop is "nu", dus het blok verschijnt
+    await page.addInitScript(() => {
+      const d = new Date();
+      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      localStorage.setItem("vrijstaan:reisdatum", JSON.stringify(iso));
+    });
     await page.goto("/mijn-reis");
     const stops = page.getByTestId("trip-stop");
     await expect(stops).toHaveCount(3);
 
     // Volgende stop boven de eerste stop
-    const next = page.getByTestId("next-stop");
+    // Tijdens de reis draagt het blok data-testid "trip-today" (de app zet "next-stop" niet meer op dit blok)
+    const next = page.getByTestId("trip-today");
     await expect(next).toBeVisible();
     const nb = (await next.boundingBox())!;
     const fb = (await stops.first().boundingBox())!;
@@ -146,11 +153,10 @@ test.describe("Mijn reis", () => {
     await expect(next.getByRole("button", { name: "Route openen", exact: true })).toBeVisible();
     await expect(next.getByRole("button", { name: "Route", exact: true })).toHaveCount(0);
 
-    // Instellingen staan dicht en nemen geen ruimte boven de stops: start en datum, en het reisopties-menu
+    // Instellingen staan dicht en nemen geen ruimte boven de stops: start en datum; de werkbalk staat open en zichtbaar
     await expect(page.getByTestId("trip-setup")).not.toHaveAttribute("open", "");
     await expect(page.getByText("Vertrekdatum", { exact: true })).toBeHidden();
-    await expect(page.getByRole("button", { name: "Meer reisopties" })).toHaveAttribute("aria-expanded", "false");
-    await expect(page.getByRole("button", { name: "Omdraaien" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Omdraaien" })).toBeVisible();
 
     // Volgorde wijzigen zonder slepen
     await expect(stops.first()).toContainText(picked[0].name);
@@ -164,6 +170,17 @@ test.describe("Mijn reis", () => {
     await expect(stops.first()).toContainText(picked[0].name);
     await expect(stops.first().getByRole("button", { name: "Eerder in de reis" })).toBeDisabled();
     await expect(stops.last().getByRole("button", { name: "Later in de reis" })).toBeDisabled();
+  });
+
+  test("zonder vertrekdatum is er geen volgende-stopblok en staan de instellingen dicht", async ({ page, request }) => {
+    await setupTrip(page, request, () => ({}));
+    await page.goto("/mijn-reis");
+    await expect(page.getByTestId("trip-stop")).toHaveCount(3);
+    await expect(page.getByTestId("next-stop")).toHaveCount(0);
+    await expect(page.getByTestId("trip-today")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: /^(Eerste|Volgende) stop$/ })).toHaveCount(0);
+    await expect(page.getByTestId("trip-setup")).not.toHaveAttribute("open", "");
+    await expect(page.getByText("Vertrekdatum", { exact: true })).toBeHidden();
   });
 
   test("onbekende vertrektijd: gewone status, uitleg alleen bij de etappe die ervan afhangt", async ({ page, request }) => {

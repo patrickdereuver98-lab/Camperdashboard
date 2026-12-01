@@ -12,7 +12,7 @@ const HEAD = ["Doel", "Gegevens", "Grondslag (AVG)", "Bewaartermijn"];
 const ROWS: string[][] = [
   [
     "Account (optioneel)",
-    "E-mailadres, naam en profielfoto zoals Google, Apple of Facebook die doorgeven, de manier van inloggen, je bewaarde reis en tijdstippen van aanmaken en inloggen",
+    "E-mailadres, naam en profielfoto zoals Google, Apple of Facebook die doorgeven, de manier van inloggen, je route en tijdstippen van aanmaken en inloggen",
     "Uitvoering van de overeenkomst (art. 6 lid 1 sub b): je kiest zelf voor een account",
     "Tot je je account verwijdert",
   ],
@@ -152,7 +152,7 @@ function Table({ head, rows }: { head: string[]; rows: string[][] }) {
         ))}
       </ul>
       <div className="hidden overflow-hidden rounded-lg outline-1 outline-line outline sm:block">
-        <table className="w-full text-left text-sm">
+        <table className="w-full text-left text-sm hyphens-auto">
           <thead className="bg-sunken">
             <tr>
               {head.map((h) => (
@@ -200,7 +200,7 @@ export default function PrivacyPage() {
           <li>Statistieken verzamelen we alleen als je dat toestaat, zonder IP-adres en zonder cookies.</li>
           <li>We verkopen geen gegevens en delen ze niet voor reclame.</li>
           <li>
-            Zonder account staan je bewaarde reis en instellingen alleen op je eigen apparaat; wij kunnen ze niet zien. Met
+            Zonder account staan je bewaarde plekken, je route en je instellingen alleen op je eigen apparaat; wij kunnen ze niet zien. Met
             een account bewaren we je reis ook in onze database.
           </li>
         </ul>
@@ -227,7 +227,7 @@ export default function PrivacyPage() {
           of na een week is dat concept weg.
         </p>
         <p>
-          Met een account bewaren we je reis (de plekken en het aantal nachten) zodat je hem op al je apparaten ziet. Om
+          Met een account bewaren we je route (de plekken en het aantal nachten) zodat je hem op al je apparaten ziet. Je bewaarde plekken (de hartjes) blijven alleen op je toestel. Om
           ingelogd te blijven staat er een sessiesleutel in de lokale opslag van je browser; dat is strikt noodzakelijk en
           geen tracking-cookie. Je verwijdert je account zelf op <Link href="/account">Mijn account</Link>; je profiel en reis
           verdwijnen dan direct, net als je papieren, reviews die nog niet online staan en inzendingen die we nog niet
@@ -283,7 +283,7 @@ export default function PrivacyPage() {
           herleiden is. De knop &quot;Route openen&quot; opent de navigatie-app die je kiest, bijvoorbeeld Google Maps. Daar gelden de privacyregels van Google.
         </p>
         <p>
-          In Mijn reis kun je een begin- en eindpunt kiezen, bijvoorbeeld je huisadres. Dat punt staat alleen op je eigen
+          Bij je route kun je een begin- en eindpunt kiezen, bijvoorbeeld je huisadres. Dat punt staat alleen op je eigen
           apparaat. Het gaat niet mee naar je account of in een gedeelde link, en naar de routeplanner gaat het afgerond op
           ongeveer 1 kilometer. Een eigen punt in je reis (een adres of een punt op de kaart) gaat ook afgerond naar de
           routeplanner. Het gaat wel mee naar je account (alleen in de bovenste reis in je lijst) en, als je samen plant, naar je reisgenoten. Je notities zijn
@@ -422,7 +422,7 @@ export default function PrivacyPage() {
 
       <Section title="Op je eigen apparaat">
         <p>
-          Je bewaarde reis, je instellingen en je cookiekeuze staan in de lokale opslag van je browser. De service worker bewaart
+          Je bewaarde plekken, je route, je instellingen en je cookiekeuze staan in de lokale opslag van je browser. De service worker bewaart
           pagina&apos;s en gegevens van plekken op je apparaat, zodat de site ook zonder bereik werkt. Wij kunnen daar niet bij.
           Wat we precies opslaan, lees je in het <Link href="/cookies">cookiebeleid</Link>.
         </p>

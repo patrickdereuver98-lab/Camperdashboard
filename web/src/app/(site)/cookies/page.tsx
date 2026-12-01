@@ -7,8 +7,9 @@ export const metadata: Metadata = { title: "Cookiebeleid", description: "Welke l
 
 const ROWS = [
   ["vrijstaan:toestemming", "Noodzakelijk", "Je keuze over statistieken, met een willekeurig id, de versie van de melding en het tijdstip", "Tot je hem wijzigt of je browsergegevens wist"],
-  ["vrijstaan:reis", "Noodzakelijk", "Je reizen in Mijn reis: de plekken die je bewaart, eigen punten, nachten en notities", "Tot je hem wist"],
-  ["vrijstaan:reis-plekken", "Noodzakelijk", "Een kopie van de gegevens van je bewaarde plekken, zodat Mijn reis ook zonder bereik werkt", "Tot je je reis wist"],
+  ["vrijstaan:bewaarde-plekken", "Noodzakelijk", "De plekken waar je een hartje bij zette. Blijft op je toestel", "Tot je ze weghaalt of je browsergegevens wist"],
+  ["vrijstaan:reis", "Noodzakelijk", "Je routes: de plekken op volgorde, eigen punten, nachten en notities", "Tot je hem wist"],
+  ["vrijstaan:reis-plekken", "Noodzakelijk", "Een kopie van de gegevens van de plekken in je route, zodat je route ook zonder bereik werkt", "Tot je je reis wist"],
   ["vrijstaan:reisinstellingen", "Noodzakelijk", "Verbruik, brandstofprijs, personen en toeristenbelasting voor de kostenberekening", "Tot je hem wist"],
   ["vrijstaan:reisdatum", "Noodzakelijk", "De vertrekdatum van je reis, als je die invult", "Tot je hem wist"],
   ["vrijstaan:routevoorkeuren", "Noodzakelijk", "Hoe je wilt rijden: vertrektijd, rijtijd per dag, pauzes en wegen die je wilt mijden", "Tot je hem wist"],
@@ -45,19 +46,25 @@ export default function CookiePage() {
           {ROWS.map((r) => (
             <li key={r[0]} className="!ml-0 !list-none rounded-lg bg-surface p-3 outline-1 outline-line outline">
               <p className="font-mono text-sm break-all text-ink">{r[0]}</p>
-              <dl className="mt-1 grid grid-cols-[7rem_1fr] gap-x-2 gap-y-0.5 text-sm">
-                <dt className="text-muted">Soort</dt>
-                <dd>{r[1]}</dd>
-                <dt className="text-muted">Doel</dt>
-                <dd>{r[2]}</dd>
-                <dt className="text-muted">Bewaartermijn</dt>
-                <dd>{r[3]}</dd>
+              <dl className="mt-1 space-y-1 text-sm hyphens-auto">
+                <div>
+                  <dt className="text-muted">Soort</dt>
+                  <dd>{r[1]}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted">Doel</dt>
+                  <dd>{r[2]}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted">Bewaartermijn</dt>
+                  <dd>{r[3]}</dd>
+                </div>
               </dl>
             </li>
           ))}
         </ul>
         <div className="hidden overflow-hidden rounded-lg outline-1 outline-line outline sm:block">
-          <table className="w-full text-left text-sm">
+          <table className="w-full text-left text-sm hyphens-auto">
             <thead className="bg-sunken">
               <tr>
                 {["Naam", "Soort", "Doel", "Bewaartermijn"].map((h) => (
@@ -71,7 +78,7 @@ export default function CookiePage() {
                   {r.map((c, i) =>
                     i === 0 ? (
                       // Alleen na de dubbele punt of een streepje afbreken, nooit midden in een woord
-                      <td key={i} className="px-3 py-2 align-top font-mono text-sm [overflow-wrap:normal] [word-break:keep-all]">
+                      <td key={i} className="px-3 py-2 align-top font-mono text-sm hyphens-none [overflow-wrap:normal] [word-break:keep-all]">
                         {c.split(":").map((part, j) => (
                           <span key={j}>
                             {j > 0 && ":"}

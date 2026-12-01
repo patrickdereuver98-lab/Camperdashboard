@@ -118,7 +118,8 @@ export function Gallery({ slug, name, photos, kind, town }: { slug: string; name
       </div>
       {visible.length > 1 && (
         <>
-          <span className="animate-fade-in-late absolute right-2 bottom-2 rounded-sm bg-black/60 px-2.5 py-0.5 text-sm font-semibold text-white tabular-nums">
+          {/* Rechtsboven in de foto: onderaan viel hij half over de rand, tegen de fotobron aan (ontwerpaudit) */}
+          <span className="animate-fade-in-late absolute top-2 right-2 rounded-sm bg-black/60 px-2.5 py-0.5 text-sm font-semibold text-white tabular-nums">
             {Math.min(index, visible.length - 1) + 1} / {visible.length}
           </span>
           <div className="absolute inset-y-0 left-2 hidden items-center sm:flex">

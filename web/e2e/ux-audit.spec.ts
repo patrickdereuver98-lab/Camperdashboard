@@ -54,8 +54,8 @@ test("tabblad Zoeken brengt je terug naar je filters", async ({ page, isMobile }
   const nav = page.getByRole("navigation", { name: "Hoofdmenu" });
   // Pas na het laden weet de tabbalk je zoekopdracht
   await expect(nav.getByRole("link", { name: "Zoeken" })).toHaveAttribute("href", /gratis=1/);
-  await nav.getByRole("link", { name: "Mijn reis" }).click();
-  await expect(page).toHaveURL(/\/mijn-reis/);
+  await nav.getByRole("link", { name: /^Bewaard/ }).click();
+  await expect(page).toHaveURL(/\/bewaard/);
   await nav.getByRole("link", { name: "Zoeken" }).click();
   await expect(page).toHaveURL(/gratis=1/);
   await expect(page).toHaveURL(/provincie=Zeeland/);
@@ -72,9 +72,9 @@ test("snelmenu op een plek in de lijst (G5)", async ({ page }) => {
     await row.click({ button: "right" });
     await expect(menu).toBeVisible({ timeout: 1000 });
   }).toPass();
-  await menu.getByRole("button", { name: "Bewaren in Mijn reis" }).click();
+  await menu.getByRole("button", { name: "Bewaren", exact: true }).click();
   await expect(menu).toBeHidden();
-  await expect(row.getByRole("button", { name: `${name} bewaren in Mijn reis` })).toHaveAttribute("aria-pressed", "true");
+  await expect(row.getByRole("button", { name: `${name} bewaren` })).toHaveAttribute("aria-pressed", "true");
   // Nog steeds op de lijst: het menu volgde de link niet
   await expect(page).toHaveURL(/\/zoeken/);
 });
@@ -84,11 +84,13 @@ test("weghalen uit Mijn reis kun je ongedaan maken (U1)", async ({ page }) => {
   const rows = page.locator("article[data-slug]");
   await expect(rows.first()).toBeVisible();
   const names: string[] = [];
+  const slugs: string[] = [];
   for (const i of [0, 1]) {
-    const name = (await rows.nth(i).locator("h3").innerText()).trim();
-    names.push(name);
-    await rows.nth(i).getByRole("button", { name: `${name} bewaren in Mijn reis` }).click();
+    names.push((await rows.nth(i).locator("h3").innerText()).trim());
+    slugs.push((await rows.nth(i).getAttribute("data-slug"))!);
   }
+  // Het hartje bewaart alleen; de route vullen we hier direct (de knop Aan route toevoegen heeft een eigen test)
+  await page.evaluate((s) => localStorage.setItem("vrijstaan:reis", JSON.stringify(s.map((slug) => ({ slug, nights: 1 })))), slugs);
   await page.goto("/mijn-reis");
   await expect(page.getByRole("link", { name: names[0] })).toBeVisible();
   await page.getByRole("button", { name: `${names[0]} verwijderen` }).click();

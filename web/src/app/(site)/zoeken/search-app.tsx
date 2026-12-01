@@ -100,10 +100,15 @@ export function SearchApp({ page, updated, initial, intro }: { page?: DepartureP
   // Elke vertrekgroep heeft een eigen pagina; een andere groep kiezen gaat naar die pagina
   // De gekozen filters staan meteen op de knoppen (optimistisch); lijst en kaart volgen zodra het adres is bijgewerkt (R36)
   const [shown, setShown] = useOptimistic(filters);
+  // Zelfde pagina: alleen het adres bijwerken (native history, Next.js werkt useSearchParams bij). De browser heeft alle
+  // plekken al en filtert zelf; router.replace liet de server bij elke klik de hele pagina opnieuw uitrekenen
+  // (ontwerpaudit 1 december 2026: "zoeken herlaadt alles"). Een ander pad blijft een echte navigatie.
   const update = (f: Filters) =>
     startTransition(() => {
       setShown(f);
-      router.replace(searchHref(f), { scroll: false });
+      const href = searchHref(f);
+      if (new URL(href, window.location.origin).pathname === window.location.pathname) window.history.replaceState(null, "", href);
+      else router.replace(href, { scroll: false });
     });
 
   // Het tabblad Zoeken brengt je hier terug, met dezelfde filters (deze sessie)
@@ -188,7 +193,7 @@ export function SearchApp({ page, updated, initial, intro }: { page?: DepartureP
         {/* Zoekbalk en filters, plakt op mobiel onder de header */}
         <DepartureIntro page={page} filters={filters} intro={intro} />
         <div
-          className="sticky top-14 z-30 border-b border-line bg-surface px-3 pt-2 pb-1 transition-transform duration-200 motion-reduce:transition-none sm:top-16 sm:px-6 sm:pt-3 sm:pb-3 lg:static lg:border-0 lg:bg-transparent lg:pt-4"
+          className="sticky top-14 z-30 border-b border-line bg-surface px-3 min-[360px]:px-4 pt-2 pb-1 transition-transform duration-200 motion-reduce:transition-none sm:top-16 sm:px-6 sm:pt-3 sm:pb-3 lg:static lg:border-0 lg:bg-transparent lg:pt-4"
           style={hideTop ? { transform: `translateY(-${topHeight}px)` } : undefined}
           onFocusCapture={() => setCollapsed(false)}
         >
@@ -203,16 +208,17 @@ export function SearchApp({ page, updated, initial, intro }: { page?: DepartureP
             <button
               type="button"
               onClick={() => setFiltersOpen(true)}
-              className="flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 font-semibold sm:flex-none sm:rounded-lg sm:border sm:border-line sm:bg-surface sm:px-4 sm:text-base sm:hover:border-forest"
+              className="flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 font-semibold whitespace-nowrap sm:flex-none sm:rounded-lg sm:border sm:border-line sm:bg-surface sm:px-4 sm:text-base sm:hover:border-forest"
             >
-              <Icon name="sliders" size={18} />
+              {/* Onder 360 px zonder icoon: met het aantal erbij brak "Filters" anders op in "Filter / s" */}
+              <Icon name="sliders" size={18} className="hidden shrink-0 min-[360px]:block" />
               Filters
               {count > 0 && (
                 <span className="grid h-6 min-w-6 place-items-center rounded-full bg-forest px-1.5 text-sm text-on-forest">{count}</span>
               )}
             </button>
             <label className="relative flex h-11 min-w-0 flex-1 items-center justify-center font-semibold has-[select:focus-visible]:rounded-lg has-[select:focus-visible]:outline-[3px] has-[select:focus-visible]:outline-forest sm:flex-none sm:rounded-lg sm:border sm:border-line sm:bg-surface sm:pr-9 sm:pl-3 sm:text-base sm:hover:border-forest">
-              <Icon name="sort" size={17} className="mr-1.5 shrink-0 text-muted" />
+              <Icon name="sort" size={17} className="mr-1.5 hidden shrink-0 text-muted min-[360px]:block" />
               {/* Mobiel staat er alleen "Sorteren" (de keuze past niet); een stip als het niet de standaard is */}
               <span className="sm:hidden">Sorteren</span>
               {shown.sort !== "aanbevolen" && <span className="ml-1 h-2 w-2 rounded-full bg-forest sm:hidden" aria-hidden="true" />}
@@ -238,11 +244,12 @@ export function SearchApp({ page, updated, initial, intro }: { page?: DepartureP
                   window.scrollTo({ top: 0 });
                 }}
                 aria-pressed={mapOpen}
-                className="flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 font-semibold aria-pressed:text-forest sm:flex-none sm:rounded-lg sm:border sm:border-line sm:bg-surface sm:px-4 sm:text-base"
+                className="flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 font-semibold whitespace-nowrap aria-pressed:text-forest sm:flex-none sm:rounded-lg sm:border sm:border-line sm:bg-surface sm:px-4 sm:text-base"
               >
                 <Icon name={mapOpen ? "list" : "map"} size={18} />
                 {mapOpen ? "Lijst" : "Kaart"}
-                {!mapOpen && total !== undefined && <span className="font-normal text-muted tabular-nums">({total})</span>}
+                {/* Onder 360 px zonder aantal: anders breekt "Kaart (2186)" op in stukjes (ontwerpaudit 1 december 2026) */}
+                {!mapOpen && total !== undefined && <span className="hidden font-normal text-muted tabular-nums min-[360px]:inline">({total})</span>}
               </button>
             )}
           </div>
@@ -289,7 +296,7 @@ export function SearchApp({ page, updated, initial, intro }: { page?: DepartureP
           </div>
         )}
 
-        <section className={`px-3 pt-3 pb-24 sm:px-6 sm:pt-4 lg:pb-8 ${!wide && mapOpen ? "hidden" : "animate-fade-in"}`}>
+        <section className={`px-3 min-[360px]:px-4 pt-3 pb-24 sm:px-6 sm:pt-4 lg:pb-8 ${!wide && mapOpen ? "hidden" : "animate-fade-in"}`}>
           {/* Alleen de teller is live: een schermlezer hoort "12 plekken in Gelderland", niet de hele lijst (R30) */}
           {/* Op een vertrekpagina is de paginatitel de h1 (DepartureIntro) en de teller een h2 (design-audit 26 november) */}
           <CountHeading className={`font-display font-semibold ${page ? "text-h2" : "text-h1"}`} aria-live="polite" aria-atomic="true">
@@ -377,13 +384,13 @@ const PAGE_H1: Record<DeparturePage, string> = {
 function DepartureIntro({ page, filters, intro }: { page?: DeparturePage; filters: Filters; intro?: React.ReactNode }) {
   if (!page) return null;
   return (
-    <div className="border-b border-line bg-surface px-3 sm:px-6 lg:border-0 lg:bg-transparent lg:pt-6">
+    <div className="border-b border-line bg-surface px-3 min-[360px]:px-4 sm:px-6 lg:border-0 lg:bg-transparent lg:pt-6">
         <div className="pt-3 pb-1">
           <h1 className="font-display text-h1 font-semibold">{PAGE_H1[page]}</h1>
           <p className="mt-1 max-w-prose text-ink-2">{INTRO[page]}</p>
           {intro}
           {page === "overig" && (
-            <div className="no-scrollbar -mx-3 mt-1 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:px-0" role="group" aria-label="Soort vertrektijd">
+            <div className="no-scrollbar -mx-3 mt-2 flex gap-2 overflow-x-auto px-3 min-[360px]:-mx-4 min-[360px]:px-4 sm:mx-0 sm:px-0" role="group" aria-label="Soort vertrektijd">
               {(
                 [
                   ["overig", "Alle"],
@@ -398,9 +405,11 @@ function DepartureIntro({ page, filters, intro }: { page?: DeparturePage; filter
                   replace
                   scroll={false}
                   aria-current={filters.departure === g ? "true" : undefined}
-                  className="flex h-11 shrink-0 items-center rounded-full border border-line px-4 text-sm font-semibold whitespace-nowrap aria-[current=true]:border-forest aria-[current=true]:bg-forest-tint aria-[current=true]:text-forest"
+                  // Vorm van Chip (stijlgids §10): uit = rand, aan = vol bosgroen met vinkje; geen getinte tussenvorm
+                  className="flex h-11 shrink-0 items-center gap-1.5 rounded-md border border-line bg-surface px-3.5 font-semibold whitespace-nowrap text-ink hover:border-forest aria-[current=true]:border-forest aria-[current=true]:bg-forest aria-[current=true]:text-on-forest"
                 >
                   {label}
+                  {filters.departure === g && <Icon name="check" size={16} className="shrink-0" />}
                 </Link>
               ))}
             </div>
@@ -498,7 +507,7 @@ function Results({
             type="search"
             value={within}
             onChange={(e) => setWithin(e.target.value)}
-            placeholder="Zoek in deze plekken op naam of plaats"
+            placeholder="Zoek op naam of plaats"
             enterKeyHint="search"
             autoComplete="off"
             className="h-full min-w-0 flex-1 bg-transparent text-base placeholder:text-muted focus:outline-none"
