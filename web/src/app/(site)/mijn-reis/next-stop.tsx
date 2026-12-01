@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { arrivalText, departureShort, pluralize } from "@/lib/format";
 import { shortDay } from "@/lib/trip-dates";
 import type { PlaceSummary } from "@/lib/types";
@@ -33,7 +32,7 @@ export function NextStop({
   const leavingRule = today?.leaving !== undefined ? departureShort(stops[today.leaving].place) : undefined;
   const arrival = own ? undefined : arrivalText(s.place);
   return (
-    <section aria-labelledby="volgende-stop" className="mt-4 rounded-lg border border-line bg-surface p-3 sm:p-4" data-testid={today ? "trip-today" : "next-stop"}>
+    <section aria-labelledby="volgende-stop" className="mt-4 rounded-lg border border-line bg-surface p-3 sm:p-4" data-testid="trip-today">
       {leavingName && (
         <p className="mb-2 text-sm font-semibold text-ink-2">
           Vandaag vertrek je bij {leavingName}
@@ -85,72 +84,5 @@ export function NextStop({
         )}
       </div>
     </section>
-  );
-}
-
-/** Minder vaak gebruikte reisacties achter één knop; Delen blijft los (ontwerpronde 2) */
-export function TripMoreMenu({ items }: { items: { label: string; icon: Parameters<typeof Icon>[0]["name"]; onSelect?: () => void; href?: string; disabled?: boolean }[] }) {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOpen(false);
-      document.getElementById("reis-meer-knop")?.focus();
-    };
-    const onDown = (e: PointerEvent) => {
-      if (!(e.target as Element).closest?.("[data-reis-meer]")) setOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onDown);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onDown);
-    };
-  }, [open]);
-  const row = "flex min-h-11 w-full items-center gap-3 px-4 text-left font-semibold text-ink hover:bg-sunken disabled:opacity-50";
-  return (
-    <div
-      className="relative"
-      data-reis-meer
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
-      }}
-    >
-      <button
-        id="reis-meer-knop"
-        type="button"
-        aria-expanded={open}
-        aria-controls={open ? "reis-meer" : undefined}
-        onClick={() => setOpen((o) => !o)}
-        className="flex h-11 items-center gap-1.5 rounded-md border border-line bg-surface px-3.5 font-semibold hover:border-forest aria-expanded:border-forest"
-      >
-        <Icon name="more" size={20} strokeWidth={3} /> Meer reisopties
-      </button>
-      {open && (
-        <div id="reis-meer" className="animate-rise absolute top-full left-0 z-30 mt-1 w-64 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-float">
-          {items.map((it) =>
-            it.href ? (
-              <Link key={it.label} href={it.href} className={row} onClick={() => setOpen(false)}>
-                <Icon name={it.icon} size={19} /> {it.label}
-              </Link>
-            ) : (
-              <button
-                key={it.label}
-                type="button"
-                disabled={it.disabled}
-                className={row}
-                onClick={() => {
-                  setOpen(false);
-                  it.onSelect?.();
-                }}
-              >
-                <Icon name={it.icon} size={19} /> {it.label}
-              </button>
-            ),
-          )}
-        </div>
-      )}
-    </div>
   );
 }
