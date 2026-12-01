@@ -390,7 +390,7 @@ function DepartureIntro({ page, filters, intro }: { page?: DeparturePage; filter
           <p className="mt-1 max-w-prose text-ink-2">{INTRO[page]}</p>
           {intro}
           {page === "overig" && (
-            <div className="no-scrollbar -mx-3 mt-1 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:px-0" role="group" aria-label="Soort vertrektijd">
+            <div className="no-scrollbar -mx-3 mt-2 flex gap-2 overflow-x-auto px-3 min-[360px]:-mx-4 min-[360px]:px-4 sm:mx-0 sm:px-0" role="group" aria-label="Soort vertrektijd">
               {(
                 [
                   ["overig", "Alle"],
@@ -405,9 +405,11 @@ function DepartureIntro({ page, filters, intro }: { page?: DeparturePage; filter
                   replace
                   scroll={false}
                   aria-current={filters.departure === g ? "true" : undefined}
-                  className="flex h-11 shrink-0 items-center rounded-full border border-line px-4 text-sm font-semibold whitespace-nowrap aria-[current=true]:border-forest aria-[current=true]:bg-forest-tint aria-[current=true]:text-forest"
+                  // Vorm van Chip (stijlgids §10): uit = rand, aan = vol bosgroen met vinkje; geen getinte tussenvorm
+                  className="flex h-11 shrink-0 items-center gap-1.5 rounded-md border border-line bg-surface px-3.5 font-semibold whitespace-nowrap text-ink hover:border-forest aria-[current=true]:border-forest aria-[current=true]:bg-forest aria-[current=true]:text-on-forest"
                 >
                   {label}
+                  {filters.departure === g && <Icon name="check" size={16} className="shrink-0" />}
                 </Link>
               ))}
             </div>
