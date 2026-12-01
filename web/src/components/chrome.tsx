@@ -85,7 +85,7 @@ function HeaderView({ pathname }: { pathname: string }) {
         Naar de inhoud
       </a>
       {/* flex-wrap: met grote tekst (200%) op 320 px gaan de knoppen naar een tweede regel in plaats van buiten beeld (R31) */}
-      <div className="mx-auto flex min-h-14 max-w-6xl flex-wrap items-center gap-x-1 px-3 min-[400px]:gap-x-2 min-[400px]:px-4 sm:min-h-16 sm:gap-x-4 sm:px-6">
+      <div className="mx-auto flex min-h-14 max-w-6xl flex-wrap items-center gap-x-1 px-3 min-[360px]:px-4 min-[400px]:gap-x-2 sm:min-h-16 sm:gap-x-4 sm:px-6">
         {onPlace && <BackButton />}
         {/* Plekpagina op de telefoon: geen logo, maar de naam (bij scrollen) en Bewaren (place-header.tsx, V3) */}
         {onPlace && <PlaceHeaderBar />}

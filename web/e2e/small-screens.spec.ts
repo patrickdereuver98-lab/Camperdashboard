@@ -29,10 +29,14 @@ test.describe("kleine schermen", () => {
 
   for (const width of WIDTHS) {
     test(`${width} px: geen horizontaal schuiven, kop compleet`, async ({ page }) => {
+      // Alle pagina's in één test: ruimer dan 30 s. Netwerkstilte hooguit 5 s afwachten (kaarttegels en vooraf geladen
+      // links houden het netwerk onder volle belasting soms langer bezig); de maat meten we na het laden en de kop
+      test.setTimeout(120_000);
       await page.setViewportSize({ width, height: 800 });
       for (const path of PAGES) {
         await page.goto(path);
-        await page.waitForLoadState("networkidle");
+        await page.locator("h1").first().waitFor();
+        await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => undefined);
         const m = await overflow(page);
         expect(m.scroll, `${path} op ${width} px schuift: ${m.out.join(", ")}`).toBeLessThanOrEqual(m.client);
         expect(m.body, `${path} op ${width} px: body breder dan het scherm`).toBeLessThanOrEqual(m.client);

@@ -193,7 +193,7 @@ export function SearchApp({ page, updated, initial, intro }: { page?: DepartureP
         {/* Zoekbalk en filters, plakt op mobiel onder de header */}
         <DepartureIntro page={page} filters={filters} intro={intro} />
         <div
-          className="sticky top-14 z-30 border-b border-line bg-surface px-3 pt-2 pb-1 transition-transform duration-200 motion-reduce:transition-none sm:top-16 sm:px-6 sm:pt-3 sm:pb-3 lg:static lg:border-0 lg:bg-transparent lg:pt-4"
+          className="sticky top-14 z-30 border-b border-line bg-surface px-3 min-[360px]:px-4 pt-2 pb-1 transition-transform duration-200 motion-reduce:transition-none sm:top-16 sm:px-6 sm:pt-3 sm:pb-3 lg:static lg:border-0 lg:bg-transparent lg:pt-4"
           style={hideTop ? { transform: `translateY(-${topHeight}px)` } : undefined}
           onFocusCapture={() => setCollapsed(false)}
         >
@@ -296,7 +296,7 @@ export function SearchApp({ page, updated, initial, intro }: { page?: DepartureP
           </div>
         )}
 
-        <section className={`px-3 pt-3 pb-24 sm:px-6 sm:pt-4 lg:pb-8 ${!wide && mapOpen ? "hidden" : "animate-fade-in"}`}>
+        <section className={`px-3 min-[360px]:px-4 pt-3 pb-24 sm:px-6 sm:pt-4 lg:pb-8 ${!wide && mapOpen ? "hidden" : "animate-fade-in"}`}>
           {/* Alleen de teller is live: een schermlezer hoort "12 plekken in Gelderland", niet de hele lijst (R30) */}
           {/* Op een vertrekpagina is de paginatitel de h1 (DepartureIntro) en de teller een h2 (design-audit 26 november) */}
           <CountHeading className={`font-display font-semibold ${page ? "text-h2" : "text-h1"}`} aria-live="polite" aria-atomic="true">
@@ -384,7 +384,7 @@ const PAGE_H1: Record<DeparturePage, string> = {
 function DepartureIntro({ page, filters, intro }: { page?: DeparturePage; filters: Filters; intro?: React.ReactNode }) {
   if (!page) return null;
   return (
-    <div className="border-b border-line bg-surface px-3 sm:px-6 lg:border-0 lg:bg-transparent lg:pt-6">
+    <div className="border-b border-line bg-surface px-3 min-[360px]:px-4 sm:px-6 lg:border-0 lg:bg-transparent lg:pt-6">
         <div className="pt-3 pb-1">
           <h1 className="font-display text-h1 font-semibold">{PAGE_H1[page]}</h1>
           <p className="mt-1 max-w-prose text-ink-2">{INTRO[page]}</p>

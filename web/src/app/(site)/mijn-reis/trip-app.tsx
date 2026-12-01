@@ -247,7 +247,7 @@ export function TripApp() {
       router.replace("/mijn-reis");
     };
     return (
-      <div className="mx-auto max-w-6xl px-3 sm:px-6 pt-8 pb-10 *:max-w-xl">
+      <div className="mx-auto max-w-6xl px-3 min-[360px]:px-4 sm:px-6 pt-8 pb-10 *:max-w-xl">
         <h1 className="font-display text-h1 font-semibold">Gedeelde reis</h1>
         <p className="mt-2 text-ink-2">
           Iemand heeft deze reis met {pluralize(incomingStops.length, "stop", "stops")} met je gedeeld
@@ -370,7 +370,7 @@ export function TripApp() {
 
   if (trip.stops.length === 0) {
     return (
-      <div className="mx-auto max-w-6xl px-3 sm:px-6 pt-6 sm:pt-10 *:max-w-xl">
+      <div className="mx-auto max-w-6xl px-3 min-[360px]:px-4 sm:px-6 pt-6 sm:pt-10 *:max-w-xl">
         {undoToast}
         <div className="mb-6">
           <SavedRouteSwitch current="route" />
@@ -578,7 +578,7 @@ export function TripApp() {
           : null;
 
   return (
-    <div className="mx-auto max-w-6xl px-3 pt-3 pb-10 sm:px-6 sm:pt-5">
+    <div className="mx-auto max-w-6xl px-3 min-[360px]:px-4 pt-3 pb-10 sm:px-6 sm:pt-5">
       <div className="mb-4">
         <SavedRouteSwitch current="route" />
       </div>
