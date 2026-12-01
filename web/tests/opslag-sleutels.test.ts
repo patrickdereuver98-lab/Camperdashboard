@@ -24,7 +24,7 @@ function files(dir: string): string[] {
 function storageKeys(): Set<string> {
   const keys = new Set<string>();
   for (const f of files(SRC)) {
-    for (const m of readFileSync(f, "utf8").matchAll(/["'`](vrijstaan[:-][a-z-]+)/g)) {
+    for (const m of readFileSync(f, "utf8").matchAll(/["'`](vrijstaan[:-][a-zA-Z0-9-]+)/g)) {
       const key = m[1].replace(/[:-]$/, "");
       if (key !== "vrijstaan" && !NOT_STORAGE.has(key)) keys.add(key);
     }
@@ -35,12 +35,13 @@ function storageKeys(): Set<string> {
 test("elke opslagsleutel uit de code staat in het cookiebeleid", () => {
   const keys = storageKeys();
   assert.ok(keys.size >= 20, `verwacht minstens 20 sleutels, gevonden ${keys.size}`);
-  const missing = [...keys].filter((k) => !COOKIES.includes(`"${k}`));
+  // Hele sleutel: `["vrijstaan:reis"` mag niet gevonden worden via `["vrijstaan:reis-plekken"`
+  const missing = [...keys].filter((k) => !COOKIES.includes(`["${k}"`) && !COOKIES.includes(`["${k}:`));
   assert.deepEqual(missing, []);
 });
 
 test("het cookiebeleid noemt geen sleutel die de code niet meer gebruikt", () => {
   const keys = storageKeys();
-  const listed = [...COOKIES.matchAll(/\["(vrijstaan[:-][a-z-]+)/g)].map((m) => m[1]);
+  const listed = [...COOKIES.matchAll(/\["(vrijstaan[:-][a-zA-Z0-9-]+)/g)].map((m) => m[1]);
   assert.deepEqual(listed.filter((k) => !keys.has(k)), []);
 });

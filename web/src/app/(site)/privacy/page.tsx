@@ -230,8 +230,11 @@ export default function PrivacyPage() {
           Met een account bewaren we je reis (de plekken en het aantal nachten) zodat je hem op al je apparaten ziet. Om
           ingelogd te blijven staat er een sessiesleutel in de lokale opslag van je browser; dat is strikt noodzakelijk en
           geen tracking-cookie. Je verwijdert je account zelf op <Link href="/account">Mijn account</Link>; je profiel en reis
-          verdwijnen dan direct. Je reviews en foto&apos;s blijven staan, zonder je e-mailadres en zonder koppeling aan je
-          account.
+          verdwijnen dan direct, net als je papieren, reviews die nog niet online staan en inzendingen die we nog niet
+          hebben verwerkt. Goedgekeurde reviews en foto&apos;s blijven staan, zonder je e-mailadres en zonder koppeling aan
+          je account; een foto die nog wacht op controle komt niet meer online. Berichten aan support hangen aan je
+          e-mailadres en volgen hun eigen termijn (zie de tabel). Wijzigingen die je als beheerder deed, blijven in het
+          logboek staan.
         </p>
         <p>
           Een account is voor mensen van 16 jaar of ouder. Ben je jonger, gebruik de site dan zonder account. Merken we dat

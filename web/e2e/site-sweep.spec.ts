@@ -110,7 +110,7 @@ test.describe("sweep over HTTP", () => {
       if (res.status() !== 200) return problems.push(`${path}: status ${res.status()}`);
       const html = await res.text();
       problems.push(...checkHtml(path, html));
-      for (const m of html.matchAll(/<a [^>]*href="(\/[^"#]*)/g)) {
+      for (const m of html.matchAll(/<a\s[^]*?href="(\/(?!\/)[^"#]*)"/g)) {
         const href = m[1].replace(/&amp;/g, "&");
         if (!href.startsWith("/api/") && !links.has(href)) links.set(href, path);
       }
@@ -267,8 +267,9 @@ test.describe("juridisch", () => {
     }
     const keys = await page.evaluate(() => [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter((k) => k.startsWith("vrijstaan")));
     await page.goto("/cookies");
-    const table = await page.locator("main").innerText();
-    const missing = keys.map((k) => k.replace(/:[a-z0-9-]{20,}$/, "")).filter((k) => !table.includes(k.split(/(?<=concept):/)[0]));
+    // Eerste kolom van de tabel (computer) of de kop van elk kaartje (telefoon), exact vergeleken
+    const listed = new Set((await page.locator("main table tbody tr td:first-child, main ul li > p.font-mono").allInnerTexts()).map((t) => t.trim()));
+    const missing = keys.map((k) => k.replace(/:[a-z0-9-]{20,}$/, ":…")).filter((k) => !listed.has(k));
     expect(missing).toEqual([]);
   });
 });

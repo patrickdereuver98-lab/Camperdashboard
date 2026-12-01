@@ -90,8 +90,8 @@ export default function TermsPage() {
       <Section title="6. Controle en verwijderen">
         <p>
           Reviews komen pas online nadat iemand van ons ze heeft gelezen. Foto&apos;s komen ook pas online na controle,
-          behalve van bezoekers van wie we al vaker foto&apos;s hebben goedgekeurd en nooit een hebben afgewezen: die staan
-          direct online. Drukte die je doorgeeft, telt direct mee in het totaal van de laatste 3 uur, zonder je naam.
+          behalve van bezoekers met een account van minstens een dag oud, van wie we al minstens drie foto&apos;s hebben
+          goedgekeurd en nooit een hebben afgewezen: die staan direct online. Drukte die je doorgeeft, telt direct mee in het totaal van de laatste 3 uur, zonder je naam.
           Wijzigingen in de gegevens van een plek, zoals een prijs of vertrektijd, controleren we voordat ze op
           de site komen. Daarbij en bij het lezen van mail van eigenaren helpt een AI (Google Gemini) ons met een advies;
           die beslist nooit zelf. Bijdragen die niet aan deze regels voldoen of die illegaal zijn, weigeren of verwijderen we.
