@@ -259,12 +259,14 @@ test.describe("juridisch", () => {
   });
 
   test("het cookiebeleid noemt elke opslagsleutel die de site schrijft", async ({ page }) => {
+    // Vijf pagina's, waarvan twee met een kaart: ruimer dan de standaard 30 s
+    test.setTimeout(90_000);
     // Een bezoek langs de belangrijkste pagina's, daarna alle sleutels vergelijken met de tabel op /cookies
     await page.goto("/");
     await page.getByRole("button", { name: /^Ja/ }).click();
     for (const p of ["/zoeken", `/plek/${PRERENDERED[0].slug}`, "/dichtbij", "/mijn-reis"]) {
       await page.goto(p);
-      await page.waitForLoadState("networkidle").catch(() => undefined);
+      await page.locator("h1").first().waitFor();
     }
     const keys = await page.evaluate(() => [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter((k) => k.startsWith("vrijstaan")));
     await page.goto("/cookies");
