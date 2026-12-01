@@ -160,6 +160,7 @@ Status per werkstroom: A ✅, B ✅ (behalve 👤 B7), C ✅, D ✅.
 | 9 | Handleiding: AI-lezer "geschrapt", oude cron, ontbrekende beheerpagina's en Resend-variabelen | Laag | Bijgewerkt, met testhoofdstuk |
 | 10 | Cookietabel brak sleutelnamen midden in een woord | Laag | Afbreken alleen na `:` |
 | 11 | Twee lintwaarschuwingen in `scripts/` | Laag | Opgeruimd |
+| 12 | Mijn reis, statistieken en Mijn account stuurden in de server-HTML geen kop mee (laadstaat zonder h1) | Laag | Kop in de laadstaat (bij Mijn reis en statistieken alleen voor schermlezers) |
 
 **Tests**
 - `npm run check` en `npm test` (717) schoon; offline build schoon.
@@ -168,7 +169,7 @@ Status per werkstroom: A ✅, B ✅ (behalve 👤 B7), C ✅, D ✅.
 - Volledige suite (482 tests, telefoon en computer): eerste run 444 groen, 12 rood, allemaal op de computer en aan
   het eind van de run. Opnieuw gedraaid: 9 daarvan groen; de laatste 3 waren een fout in mijn eigen test (opgelost) en
   twee tests die alleen onder volle belasting te traag zijn (3 van 3 groen in isolatie). Oorzaak: de HTTP-sweep liet
-  honderden plekpagina's tegelijk voor het eerst renderen; nu 4 tegelijk. Stand van de laatste volledige run: zie de PR.
+  honderden plekpagina's tegelijk voor het eerst renderen; nu 4 tegelijk. Schone eindrun (2 workers): 454 groen, 2 rood: de kaarttest (WebGL onder belasting, groen in isolatie) en punt 12 hierboven (opgelost, daarna opnieuw gedraaid).
 
 **Blijft open (👤 Patrick, README 146)**: bedrijfsgegevens en geografisch adres, verwerkersovereenkomsten Resend en
 Google (gratis Gemini-laag), voorwaarden Google Maps Platform voor het bewaren van reviews, art. 30-register.

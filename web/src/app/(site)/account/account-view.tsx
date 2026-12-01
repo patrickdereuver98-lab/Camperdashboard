@@ -20,7 +20,13 @@ export function AccountView() {
   const [deleting, setDeleting] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  if (loading) return <p role="status" className="text-muted">Laden…</p>;
+  if (loading)
+    return (
+      <>
+        <h1 className="font-display text-h1 font-semibold">Mijn account</h1>
+        <p role="status" className="mt-3 text-muted">Laden…</p>
+      </>
+    );
   if (!session)
     return (
       <>
