@@ -154,8 +154,9 @@ function HeaderView({ pathname }: { pathname: string }) {
                 href="/bewaard"
                 aria-current={isActive("/bewaard") ? "page" : undefined}
                 className="relative grid h-11 w-11 place-items-center rounded-md text-ink-2 hover:bg-sunken aria-[current=page]:text-forest"
-                aria-label="Bewaard"
               >
+                {/* Naam als tekst, niet als aria-label: de zichtbare teller hoort in de naam ("Bewaard 3", WCAG 2.5.3) */}
+                <span className="sr-only">Bewaard</span>
                 <Icon name="heart" size={22} />
                 <TripBadge className="absolute -top-1 -right-1" />
               </Link>
