@@ -113,7 +113,7 @@ Indexen: `slug` (uniek), `(osm_type, osm_id)` (uniek), `status`, `province`, tri
 
 **`private.place_google_details`** (migratie `20261122110000`): per plek alle overige velden van Google als `jsonb` (zonder reviews en namen), alleen intern. **`private.google_found`**: plekken die Google kent bij het zoeken op camperplaats en camping (`google_place_id`, naam, coördinaten, type, status, cijfer, adres, website, `matched_place_id` en afstand), met de match tegen al onze plekken; alleen intern, een aanwijzing voor Beheer.
 
-**`private.place_google_reviews`** (bronnenbeleid §3c, migratie `20261121110000`): per plek de reviews die de Places API teruggeeft (hoogstens vijf per ophaalronde): `review_ref`, `rating`, `body`, `language`, `published_at`, `fetched_at`. Geen naam van de schrijver. Alleen intern: private schema, RLS aan, geen leesrechten voor bezoekers en ingelogde gebruikers; de job schrijft. Cascade bij verwijderen van de plek. Kolommen `analysed_at` en `ai_result` (review-lezer, migratie `20261121120000`). Voorstellen uit reviews komen in `updates_queue` met bron `google-review`; RPC's `next_review_batch` en `apply_review_reading` zijn alleen voor `service_role`.
+**`private.place_google_reviews`** (bronnenbeleid §3c, migratie `20261121110000`): per plek de reviews die de Places API teruggeeft (hoogstens vijf per ophaalronde): `review_ref`, `rating`, `body`, `language`, `published_at`, `fetched_at`. Geen naam van de schrijver. Alleen intern: private schema, RLS aan, geen leesrechten voor bezoekers en ingelogde gebruikers; de job schrijft. Cascade bij verwijderen van de plek. Kolommen `analysed_at` en `ai_result` (review-lezer, migratie `20261121120000`). Voorstellen uit reviews komen in `updates_queue` met bron `google-review`; RPC's `next_review_batch` en `apply_review_reading` zijn alleen voor `service_role`. Bewaartermijn (migratie `20261201100100`, cron `google-reviews-retention`, dagelijks 03:43): weg zodra de review 24 maanden oud is, zonder datum na 30 dagen; dezelfde grens als de review-lezer.
 
 | Tabel | Velden (verplicht met *) | Standaarden en indexen |
 |---|---|---|
@@ -387,3 +387,9 @@ Open: in `private` staan werktabellen met een datum in de naam (`scrape_baseline
 `nacontrole_20261108` en dergelijke); die komen als lege tabellen mee in de nulmigratie. Opruimen kan met een gewone
 migratie.
 - De testtabellen `private.probe` en `private.probe2` zijn weg (live migratie `20261102070235_probe_tabellen_weg`).
+
+**Account verwijderen** (migratie `20261201100000_account_verwijderen`, live 1 december 2026): `public.delete_my_account(p_confirm text)`,
+alleen `authenticated`, vraagt het woord VERWIJDEREN. Maakt eerst `reviews.author_email` en de contactgegevens in
+`submissions` van die gebruiker leeg en verwijdert dan `auth.users`. Cascade: profiel, reizen, camper, uitgaven, drukte,
+volgers, pushabonnementen, gedeelde reizen als eigenaar en lidmaatschappen; `SET NULL` op reviews, foto's, inzendingen
+en `updates_queue`. De papieren in storage (`vehicle-docs`) haalt de browser vooraf weg.

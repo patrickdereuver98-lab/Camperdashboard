@@ -3,7 +3,7 @@
 > Het enige statusbord tot de livegang (besluit R42, 8 november 2026). Wat hier staat, gaat voor statussen elders;
 > het [implementatieplan](specs/06-implementatieplan.md) en de [open punten](specs/README.md) blijven het archief.
 > Bron van de werkpakketten: [review november](review-2026-11.md) §4 en [review 16 november](review-2026-11-16.md) §6.
-> Bijgewerkt: 18 november 2026 (PR's #150 tot en met #156), live database gecontroleerd op 16 november.
+> Bijgewerkt: 1 december 2026 (poetsronde, [`plan.md`](../plan.md)); daarvoor 18 november (PR's #150 tot en met #156).
 > Dataplan van 20 november 2026 (stand van de data en vijf sporen tot de livegang): [`dataplan-2026-11.md`](dataplan-2026-11.md).
 
 Tekens: ✅ klaar in code (zie kolom Live), 🔄 bezig of deels, ⬜ nog niet begonnen.
@@ -33,7 +33,7 @@ prijsbelofte (R22), bevriezen (R41), sturing (R42), README 109, 113, 114 en 115.
 
 | Voorwaarde | Stand 16 november | Wat ontbreekt |
 |---|---|---|
-| 1. Juridisch en beheer | ⬜ Niet gehaald | Bedrijfsgegevens leeg in `lib/company.ts` (Patrick), domein en contactadres, site achter Vercel-login (16 november nog 302). B1 dicht. Bewaartermijnen draaien. Nieuw: geen enkele back-up (R59), privacyverklaring noemt niet alle bronnen (R90) |
+| 1. Juridisch en beheer | 🔄 Teksten klaar (1 december) | Juridische pagina's en FAQ naast de code gelegd en bijgewerkt, account verwijderen werkt weer, bewaartermijn Google-reviews (README 146). Nog open: bedrijfsgegevens leeg in `lib/company.ts` (Patrick), domein en contactadres, site achter Vercel-login (16 november nog 302). B1 dicht. Bewaartermijnen draaien. Nieuw: geen enkele back-up (R59), privacyverklaring noemt niet alle bronnen (R90) |
 | 2. Kernbelofte | 🔄 Deels | 18 november: Zonder vertrektijd 25 plekken, waarvan 20 door beheer bevestigd na lezing van de eigen site (was 0 van 32). 1.438 van 2.164 met vertrekregel (66%), prijs 1.115 (52%) na het legen van foute waarden. Stealth-lezer gerepareerd in #150, nog niet live. Besluit over de 90%-eis bij Patrick |
 | 3. Kwaliteit | 🔄 Niet aangetoond | Lab 16 november (trage 4G, CPU x4, 390 px): LCP onder 1,5 s behalve Mijn reis (2,9 s), TBT start 675 ms, Mijn reis 1.268 ms (R65); axe 0 meldingen op 8 pagina's in licht en donker. Eerder, lab na golf 2: plekpagina TBT 229 ms en LCP 1,1 s, start TBT 179 ms, zoeken TBT 594 ms en LCP 3,0 s (te hoog). WCAG AA-punten uit de review gebouwd. Productie niet meetbaar zolang de site achter een login staat |
 
@@ -139,6 +139,7 @@ Gaat vóór de rest van fase 1 en 2. Volgorde: eerst beheer beschermen en meten,
 | Werkpakket | Status | Eigenaar | Rest |
 |---|---|---|---|
 | 3.1 Alleen fixes, geen nieuwe functies of ontwerpwijzigingen | ⬜ | Agent | Vanaf 19 december |
+| 3.1a Poetsronde: volledige e2e-sweep, juridische pagina's, FAQ, handleiding (1 december) | ✅ | Agent | Zie `plan.md` §9; open punten voor Patrick in README 146 |
 | 3.2 Testplan op een echte iPhone (Safari) en Android (Chrome): PRD-acceptatiecriteria en de vijf persona-reizen | ⬜ | Patrick + Agent | Site moet publiek zijn |
 | 3.3 Lab-meting op productie: LCP < 2,5 s en CLS < 0,1 op start, zoeken, Zonder vertrektijd, plekpagina en Dichtbij; axe 0 meldingen | ⬜ | Agent | Domein en publieke site |
 | 3.4 Hersteloefening van de back-up in een tweede gratis project | ⬜ | Agent + Patrick | Na 1.5 |

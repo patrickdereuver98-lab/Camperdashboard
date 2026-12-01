@@ -10,10 +10,26 @@ const ROWS = [
   ["vrijstaan:reis", "Noodzakelijk", "Je reizen in Mijn reis: de plekken die je bewaart, eigen punten, nachten en notities", "Tot je hem wist"],
   ["vrijstaan:reis-plekken", "Noodzakelijk", "Een kopie van de gegevens van je bewaarde plekken, zodat Mijn reis ook zonder bereik werkt", "Tot je je reis wist"],
   ["vrijstaan:reisinstellingen", "Noodzakelijk", "Verbruik, brandstofprijs, personen en toeristenbelasting voor de kostenberekening", "Tot je hem wist"],
+  ["vrijstaan:reisdatum", "Noodzakelijk", "De vertrekdatum van je reis, als je die invult", "Tot je hem wist"],
+  ["vrijstaan:routevoorkeuren", "Noodzakelijk", "Hoe je wilt rijden: vertrektijd, rijtijd per dag, pauzes en wegen die je wilt mijden", "Tot je hem wist"],
+  ["vrijstaan:reispunten", "Noodzakelijk", "Het begin- en eindpunt van je reis, bijvoorbeeld je huisadres. Gaat niet mee naar je account", "Tot je hem wist"],
+  ["vrijstaan:camper", "Noodzakelijk", "De gegevens van je camper die je zelf invult: naam, maten, brandstof en verbruik", "Tot je ze wist"],
+  ["vrijstaan:uitgaven", "Noodzakelijk", "De uitgaven die je onderweg bijhoudt", "Tot je ze weghaalt"],
+  ["vrijstaan:samen", "Noodzakelijk", "Welke reis je samen met anderen plant, als je dat doet", "Tot je stopt met samen plannen"],
+  ["vrijstaan:gezocht", "Noodzakelijk", "Je laatste zoekopdrachten, zodat je ze met één tik opnieuw kiest", "Tot je ze wist of je browsergegevens wist"],
+  ["vrijstaan:bekeken", "Noodzakelijk", "De plekken die je onlangs bekeek", "Tot je ze wist of je browsergegevens wist"],
+  ["vrijstaan:plekpuls", "Noodzakelijk", "Je antwoord op de vraag of de vertrektijd van een plek klopt. Blijft op je toestel", "Tot je je browsergegevens wist"],
+  ["vrijstaan-review-concept:…", "Noodzakelijk", "Een review die je aan het schrijven bent, per plek, zodat je niets kwijt bent als je eerst inlogt", "Tot je hem verstuurt, of na een week"],
   ["vrijstaan:welkom", "Noodzakelijk", "Dat je de korte uitleg op de startpagina hebt gezien, zodat hij niet terugkomt", "Tot je je browsergegevens wist"],
+  ["vrijstaan:tip-beginscherm", "Noodzakelijk", "Dat je de tip om VrijStaan op je beginscherm te zetten hebt weggeklikt", "Tot je je browsergegevens wist"],
   ["vrijstaan:thema", "Noodzakelijk", "Licht of donker, alleen als je met Donkere modus (in het menu Meer of de zon/maan-knop) iets anders koos dan je toestel", "Tot je weer het thema van je toestel kiest of je browsergegevens wist"],
-  ["vrijstaan-auth", "Noodzakelijk, alleen beheerders", "Inlogsessie van Supabase voor de beheeromgeving. Komt er alleen als een beheerder inlogt", "Tot uitloggen"],
-  ["vrijstaan:sessie", "Statistiek, alleen met toestemming", "Willekeurig nummer om paginaweergaven binnen één bezoek te tellen (sessieopslag)", "Tot je het tabblad sluit"],
+  ["vrijstaan-auth", "Noodzakelijk, alleen als je inlogt", "Je inlogsessie (Supabase), zodat je ingelogd blijft. Tijdens het inloggen staat er kort ook een controlecode bij", "Tot je uitlogt"],
+  ["vrijstaan:laatste-zoekopdracht", "Noodzakelijk (sessieopslag)", "Je laatste zoekopdracht met filters, zodat het tabblad Zoeken je daarheen terugbrengt", "Tot je het tabblad sluit"],
+  ["vrijstaan:resultaten", "Noodzakelijk (sessieopslag)", "De volgorde van je zoekresultaten, voor Vorige en Volgende op de pagina van een plek", "Tot je het tabblad sluit"],
+  ["vrijstaan:getoond", "Noodzakelijk (sessieopslag)", "Hoeveel plekken je had opengeklapt met Toon meer, zodat je terugkomt waar je was", "Tot je het tabblad sluit"],
+  ["vrijstaan:dichtbij-keuzes", "Noodzakelijk (sessieopslag)", "Je filters op Dichtbij", "Tot je het tabblad sluit"],
+  ["vrijstaan:sessie", "Statistiek, alleen met toestemming (sessieopslag)", "Willekeurig nummer om paginaweergaven binnen één bezoek te tellen", "Tot je het tabblad sluit"],
+  ["vrijstaan:bron", "Statistiek, alleen met toestemming (sessieopslag)", "Via welke link van ons je binnenkwam (bron en campagne), als die erin stond", "Tot je het tabblad sluit"],
 ];
 
 export default function CookiePage() {
@@ -21,7 +37,7 @@ export default function CookiePage() {
     <ProsePage
       title="Cookiebeleid"
       intro="VrijStaan plaatst geen cookies bij bezoekers en gebruikt geen diensten voor advertenties of tracking. We slaan wel een paar dingen op in je browser. Die staan hieronder."
-      updated="11 oktober 2026"
+      updated="1 december 2026"
     >
       <Section title="Wat we opslaan in je browser">
         {/* Mobiel: kaartjes; vanaf sm een tabel */}
@@ -52,9 +68,22 @@ export default function CookiePage() {
             <tbody className="divide-y divide-line">
               {ROWS.map((r) => (
                 <tr key={r[0]}>
-                  {r.map((c, i) => (
-                    <td key={i} className={`px-3 py-2 align-top ${i === 0 ? "font-mono text-sm" : ""}`}>{c}</td>
-                  ))}
+                  {r.map((c, i) =>
+                    i === 0 ? (
+                      // Alleen na de dubbele punt of een streepje afbreken, nooit midden in een woord
+                      <td key={i} className="px-3 py-2 align-top font-mono text-sm [overflow-wrap:normal] [word-break:keep-all]">
+                        {c.split(":").map((part, j) => (
+                          <span key={j}>
+                            {j > 0 && ":"}
+                            {j > 0 && <wbr />}
+                            {part}
+                          </span>
+                        ))}
+                      </td>
+                    ) : (
+                      <td key={i} className="px-3 py-2 align-top">{c}</td>
+                    ),
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -63,10 +92,12 @@ export default function CookiePage() {
         <p>
           Dit zijn geen cookies, maar lokale opslag (localStorage) en sessieopslag (sessionStorage) in je browser. Voor de wet
           is dat hetzelfde als cookies. Wat hier noodzakelijk heet, is nodig voor iets waar je zelf om vraagt. Het sessienummer
-          voor statistieken maken we pas aan als je daar toestemming voor geeft.
+          en de bron voor statistieken maken we pas aan als je daar toestemming voor geeft. Sessieopslag verdwijnt vanzelf als
+          je het tabblad sluit.
         </p>
         <p>
-          De noodzakelijke opslag blijft op je apparaat. We sturen hem niet naar onze server, behalve je cookiekeuze als bewijs.
+          De noodzakelijke opslag blijft op je apparaat. We sturen hem niet naar onze server, behalve je cookiekeuze als bewijs
+          en, als je bent ingelogd, je reis, camper en uitgaven, zodat je die op al je apparaten ziet.
         </p>
       </Section>
 

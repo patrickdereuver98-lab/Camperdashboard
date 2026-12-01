@@ -37,8 +37,9 @@ Zonder internet (bijvoorbeeld in CI) bouwen met de meegeleverde snapshot: `VRIJS
 
 Alle plekken komen uit OpenStreetMap en worden aangevuld met feiten van de eigen website van de plek.
 Er wordt niets geschat of verzonnen: een veld zonder bron blijft leeg en de site toont "onbekend".
-Een plek gaat pas online als er contact is, minstens twee van prijs/openingsperiode/stroom bekend zijn en de
-gewogen score minstens 70% is (instelbaar in `/admin/instellingen`, uitleg in de handleiding).
+Een plek gaat pas online als er contact is (website, telefoon, e-mail of beheerder) en minstens 2 punten uit
+vertrekregel (telt 2), openingsperiode, stroom en prijs (besluit 20 november 2026, uitleg in de handleiding). Zonder
+vertrekregel staat hij grijs online, op `noindex`.
 Meer uitleg: [`../docs/HANDLEIDING.md`](../docs/HANDLEIDING.md).
 
 Snapshot verversen: gebeurt wekelijks vanzelf (`.github/workflows/snapshot.yml`). Met de hand, uit de openbare API van

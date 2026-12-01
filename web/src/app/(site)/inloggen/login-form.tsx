@@ -201,9 +201,10 @@ export function LoginForm() {
       {err && <p role="alert" className="mt-4 rounded-lg bg-alert-tint px-3 py-2 text-alert">{err}</p>}
 
       <p className="mt-6 text-sm text-muted">
-        Door in te loggen ga je akkoord met de <Link href="/voorwaarden" className="underline">voorwaarden</Link> en de{" "}
-        <Link href="/privacy" className="underline">privacyverklaring</Link>. We krijgen alleen je naam, e-mailadres en
-        profielfoto; we plaatsen nooit iets namens je.
+        Een account is voor mensen van 16 jaar of ouder. Door in te loggen ga je akkoord met de{" "}
+        <Link href="/voorwaarden" className="underline">voorwaarden</Link>. We krijgen alleen je naam, e-mailadres en
+        profielfoto; we plaatsen nooit iets namens je. Hoe we met je gegevens omgaan, lees je in de{" "}
+        <Link href="/privacy" className="underline">privacyverklaring</Link>.
       </p>
     </div>
   );

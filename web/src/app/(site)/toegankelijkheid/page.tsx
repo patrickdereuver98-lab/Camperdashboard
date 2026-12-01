@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Toegankelijkheid", description: "Hoe
 
 export default function AccessibilityPage() {
   return (
-    <ProsePage title="Toegankelijkheid" intro="VrijStaan moet voor iedereen goed werken, ook onderweg op een telefoon." updated="7 november 2026">
+    <ProsePage title="Toegankelijkheid" intro="VrijStaan moet voor iedereen goed werken, ook onderweg op een telefoon." updated="1 december 2026">
       <Section title="Wat we doen">
         <ul>
           <li>
@@ -61,6 +61,13 @@ export default function AccessibilityPage() {
           </li>
           <li>De beheeromgeving, die alleen ons team gebruikt, testen we minder grondig dan de rest van de site.</li>
         </ul>
+      </Section>
+      <Section title="Waarom deze verklaring">
+        <p>
+          VrijStaan is een klein, gratis project zonder personeel. De Toegankelijkheidswet geldt daardoor niet verplicht voor
+          ons. We houden ons toch aan WCAG 2.1 op niveau AA, omdat veel camperaars wat ouder zijn en onderweg op een telefoon
+          kijken. Deze verklaring zegt eerlijk wat we doen en wat nog niet werkt.
+        </p>
       </Section>
       <Section title="Werkt iets niet goed voor je">
         <p>

@@ -4,6 +4,20 @@ Elke versie is een stand van `main` met een tag (bijvoorbeeld `v0.9.1`). Wat liv
 
 ## Volgende versie (in de maak)
 
+**Poetsronde vóór de livegang** ([plan](plan.md), 1 december 2026, README 146)
+- Account verwijderen werkt weer: de functie `delete_my_account` stond niet live (migratie
+  `20261201100000_account_verwijderen`, live toegepast). Je e-mailadres bij reviews en inzendingen gaat nu ook weg.
+- Privacy en juridisch: Google-reviews als bron (art. 14 AVG) met een bewaartermijn van 24 maanden (migratie
+  `20261201100100`, live), Gemini en Resend met doorgifte, minimumleeftijd 16 jaar (voorwaarden, privacy, inloggen),
+  moderatiehulpmiddelen in de voorwaarden (DSA art. 14), cookiebeleid met alle 24 opslagsleutels (stond er 8),
+  ranking met de factor "bevestigd zonder vertrektijd" (Omnibus), disclaimer over routes met de maten van je camper,
+  toegankelijkheidsverklaring met grondslag, Over ons met de publicatieregel van 20 november.
+- FAQ: 8 antwoorden naar de huidige site, nieuwe vraag over account verwijderen (migratie `20261201100200`, live).
+- Tests: `e2e/site-sweep.spec.ts` controleert elke pagina uit de sitemap en elke interne link, plus per soort pagina
+  consolefouten, overflow, huisstijl, cookiekeuze en axe; `tests/opslag-sleutels.test.ts` houdt het cookiebeleid gelijk
+  met de code.
+- Handleiding: AI-lezer, publicatieregel, beheerpagina's, cron, outreach-variabelen en testen bijgewerkt.
+
 **UX-audit "volwassen maken"** ([plan](plan.md), README 145; geen migraties)
 - Plekpagina: eerst de vertrektijd (groot), dan de prijs, dan aankomst, open en reserveren. Eén hoofdknop Route
   openen; geen rij met vier knoppen en geen springlinks meer. Op een computer staat de vertrektijd zonder scrollen in
