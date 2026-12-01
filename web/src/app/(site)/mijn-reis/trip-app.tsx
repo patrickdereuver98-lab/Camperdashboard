@@ -49,7 +49,10 @@ import { RoutePrefsPanel, vehicleText } from "./route-prefs-panel";
 import { SharedCard } from "./shared-card";
 import { LegRow, OvernightList, Reorder, StopItem } from "./stop-list";
 import { NextStop } from "./next-stop";
+<<<<<<< HEAD
 import { TripSkeleton } from "@/components/place-ui";
+=======
+>>>>>>> origin/main
 import { TripSwitcher } from "./trip-switcher";
 import { SavedRouteSwitch } from "@/components/saved-route-switch";
 import { assumedText, dataDateText, fromPriceNote, surchargeNote } from "./trip-notes";
