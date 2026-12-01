@@ -120,34 +120,85 @@ export function BrandMark({ width = 128, className = "" }: { width?: number; cla
   );
 }
 
-export function Logo({ size = 34 }: { size?: number }) {
-  if (size <= 32)
+export type LogoMotion = "none" | "intro" | "scroll";
+
+/**
+ * Beweging (`motion`, 1 december 2026, besluit eigenaar): "intro" = zon komt op, camper rijdt binnen en de wijzer loopt
+ * naar de vertrektijd, één keer bij het laden (kop); "scroll" = dezelfde beweging zodra het logo in beeld scrolt (footer,
+ * alleen met `animation-timeline: view()`). Alleen `transform` en `opacity`, stopt vanzelf, uit bij
+ * `prefers-reduced-motion`. Zie `.logo-m` in `globals.css`.
+ */
+export function Logo({ size = 34, motion = "none" }: { size?: number; motion?: LogoMotion }) {
+  const m = motion !== "none";
+  const small = size <= 32;
+  const cls = m ? `logo-m ${small ? "lm-s" : "lm-l"} logo-m-${motion}` : undefined;
+  const spoke = (cx: number, cy: number, r: number, w: number, c: string) =>
+    m ? <path className="lm-spoke" d={`M${cx - r} ${cy}h${2 * r}`} stroke={c} strokeWidth={w} strokeLinecap="round" /> : null;
+  if (small)
     return (
-      <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+      <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" className={cls}>
+        {m && (
+          <defs>
+            <clipPath id="lm-clip-s">
+              <rect width="64" height="64" rx="13" />
+            </clipPath>
+          </defs>
+        )}
         <rect width="64" height="64" rx="13" fill="#1F4E37" />
-        <circle cx="44" cy="23" r="13" fill="#B9592A" />
-        <path d="M44 14V23L50 19" fill="none" stroke="#F5F0E6" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+        <g className="lm-sun">
+          <circle cx="44" cy="23" r="13" fill="#B9592A" />
+          <path className="lm-hand" d="M44 14V23L50 19" fill="none" stroke="#F5F0E6" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
         <path d="M0 43C12 37 23 37 34 41C45 44 55 43 64 39V51A13 13 0 0 1 51 64H13A13 13 0 0 1 0 51Z" fill="#F5F0E6" />
-        <path d="M13 37H28C31 37 33 38 35 40L41 46V50H10V40C10 38 11 37 13 37Z" fill="#1F4E37" />
-        <rect x="15" y="40" width="7" height="4" rx="1" fill="#F5F0E6" />
-        <path d="M29 39H28V45H37L33 40C32 39 31 39 29 39Z" fill="#F5F0E6" />
-        <circle cx="17" cy="50" r="3.3" fill="#1F4E37" stroke="#F5F0E6" strokeWidth="1.8" />
-        <circle cx="34" cy="50" r="3.3" fill="#1F4E37" stroke="#F5F0E6" strokeWidth="1.8" />
+        <g clipPath={m ? "url(#lm-clip-s)" : undefined}>
+          <g className="lm-camper">
+            <path d="M13 37H28C31 37 33 38 35 40L41 46V50H10V40C10 38 11 37 13 37Z" fill="#1F4E37" />
+            <rect x="15" y="40" width="7" height="4" rx="1" fill="#F5F0E6" />
+            <path d="M29 39H28V45H37L33 40C32 39 31 39 29 39Z" fill="#F5F0E6" />
+            <g className="lm-wheel" style={{ transformOrigin: "17px 50px" }}>
+              <circle cx="17" cy="50" r="3.3" fill="#1F4E37" stroke="#F5F0E6" strokeWidth="1.8" />
+              {spoke(17, 50, 1.7, 0.9, "#F5F0E6")}
+            </g>
+            <g className="lm-wheel" style={{ transformOrigin: "34px 50px" }}>
+              <circle cx="34" cy="50" r="3.3" fill="#1F4E37" stroke="#F5F0E6" strokeWidth="1.8" />
+              {spoke(34, 50, 1.7, 0.9, "#F5F0E6")}
+            </g>
+          </g>
+        </g>
         <rect x="1" y="1" width="62" height="62" rx="12" fill="none" stroke="#1F4E37" strokeWidth="2" />
       </svg>
     );
   return (
-    <svg width={size} height={size} viewBox="0 0 512 512" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 512 512" aria-hidden="true" className={cls}>
+      {m && (
+        <defs>
+          <clipPath id="lm-clip-l">
+            <rect width="512" height="512" rx="112" />
+          </clipPath>
+        </defs>
+      )}
       <rect width="512" height="512" rx="112" fill="#1F4E37" />
-      <circle cx="344" cy="184" r="116" fill="#B9592A" />
-      <path d="M344 105V184L397 148" fill="none" stroke="#FFFCF6" strokeWidth="19" strokeLinecap="round" strokeLinejoin="round" />
+      <g className="lm-sun">
+        <circle cx="344" cy="184" r="116" fill="#B9592A" />
+        <path className="lm-hand" d="M344 105V184L397 148" fill="none" stroke="#FFFCF6" strokeWidth="19" strokeLinecap="round" strokeLinejoin="round" />
+      </g>
       <path d="M0 330C87 284 169 284 250 305C345 330 423 333 512 290V400C512 462 462 512 400 512H112C50 512 0 462 0 400Z" fill="#F5F0E6" />
-      <path d="M95 313C95 287 116 267 142 267H275C296 267 314 276 329 292L375 340C386 352 393 368 393 384V405H82V327C82 319 88 313 95 313Z" fill="#FFFCF6" />
-      <path d="M286 282H272V344H361L323 302C314 289 301 282 286 282Z" fill="#1F4E37" />
-      <rect x="119" y="293" width="77" height="48" rx="10" fill="#1F4E37" />
-      <rect x="211" y="293" width="49" height="48" rx="8" fill="#1F4E37" />
-      <circle cx="157" cy="402" r="31" fill="#1F4E37" stroke="#F5F0E6" strokeWidth="10" />
-      <circle cx="326" cy="402" r="31" fill="#1F4E37" stroke="#F5F0E6" strokeWidth="10" />
+      <g clipPath={m ? "url(#lm-clip-l)" : undefined}>
+        <g className="lm-camper">
+          <path d="M95 313C95 287 116 267 142 267H275C296 267 314 276 329 292L375 340C386 352 393 368 393 384V405H82V327C82 319 88 313 95 313Z" fill="#FFFCF6" />
+          <path d="M286 282H272V344H361L323 302C314 289 301 282 286 282Z" fill="#1F4E37" />
+          <rect x="119" y="293" width="77" height="48" rx="10" fill="#1F4E37" />
+          <rect x="211" y="293" width="49" height="48" rx="8" fill="#1F4E37" />
+          <g className="lm-wheel" style={{ transformOrigin: "157px 402px" }}>
+            <circle cx="157" cy="402" r="31" fill="#1F4E37" stroke="#F5F0E6" strokeWidth="10" />
+            {spoke(157, 402, 15, 6, "#F5F0E6")}
+          </g>
+          <g className="lm-wheel" style={{ transformOrigin: "326px 402px" }}>
+            <circle cx="326" cy="402" r="31" fill="#1F4E37" stroke="#F5F0E6" strokeWidth="10" />
+            {spoke(326, 402, 15, 6, "#F5F0E6")}
+          </g>
+        </g>
+      </g>
       <rect x="4" y="4" width="504" height="504" rx="108" fill="none" stroke="#1F4E37" strokeWidth="8" />
     </svg>
   );
