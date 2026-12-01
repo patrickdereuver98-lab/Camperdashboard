@@ -119,7 +119,7 @@ Donkere modus "avond in het bos": volgt standaard de systeeminstelling, ook live
 
 ## Beweging
 
-Eén georkestreerd moment (kop op de startpagina komt omhoog). Verder alleen beweging als reactie op een handeling:
+Eén georkestreerd moment (kop op de startpagina komt omhoog). Sinds 1 december 2026 (besluit eigenaar: "leuke motion van ons logo") beweegt ook het logo, één keer en vanzelf stoppend: in de kop bij het laden (zon komt op, camper rijdt binnen, wijzer loopt naar de vertrektijd; hover laat de wijzer doorlopen) en in de footer zodra het in beeld scrolt. Alleen transform en opacity, uit bij `prefers-reduced-motion`. Verder alleen beweging als reactie op een handeling:
 sheet schuift omhoog, hartje springt, chips schuiven in en uit, stops bewegen naar hun nieuwe plek, de foto morpht van
 lijst naar detailpagina.
 

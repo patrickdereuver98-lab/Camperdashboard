@@ -390,6 +390,35 @@ details[open]::details-content {
   animation: pop 320ms cubic-bezier(0.2, 0, 0, 1);
 }
 
+/* ── Logo in beweging (1 december 2026, besluit eigenaar: "leuke motion van ons logo") ──────────────────────────
+   Zon komt op, camper rijdt binnen, wielen draaien uit, de wijzer loopt naar de vertrektijd. Eén keer, ±1,4 s,
+   alleen transform en opacity. Kop: bij het laden. Footer: zodra het logo in beeld scrolt.
+   `lm-s` = kleine variant (viewBox 64), `lm-l` = grote variant (viewBox 512); de maten staan als variabelen. */
+.logo-m.lm-s { --lm-drive: -76px; --lm-rise: 16px; --lm-spin: -720deg; }
+.logo-m.lm-l { --lm-drive: -600px; --lm-rise: 130px; --lm-spin: -720deg; }
+.logo-m.lm-s .lm-hand { transform-origin: 44px 23px; }
+.logo-m.lm-l .lm-hand { transform-origin: 344px 184px; }
+.logo-m .lm-sun, .logo-m .lm-camper, .logo-m .lm-wheel, .logo-m .lm-hand { transform-box: view-box; }
+@keyframes lm-sun { from { opacity: 0; transform: translateY(var(--lm-rise)); } to { opacity: 1; transform: none; } }
+@keyframes lm-drive { from { transform: translateX(var(--lm-drive)); } to { transform: none; } }
+@keyframes lm-roll { from { transform: rotate(var(--lm-spin)); } to { transform: none; } }
+@keyframes lm-hand { from { transform: rotate(-200deg); } to { transform: none; } }
+.logo-m-intro .lm-sun { animation: lm-sun 700ms var(--ease-out) both; }
+.logo-m-intro .lm-camper { animation: lm-drive 1100ms var(--ease-out) 150ms both; }
+.logo-m-intro .lm-wheel { animation: lm-roll 1100ms var(--ease-out) 150ms both; }
+.logo-m-intro .lm-hand { animation: lm-hand 900ms var(--ease-out) 500ms both; }
+/* Hover op het logo in de kop: de wijzer tikt een stukje door, alsof de klok even loopt */
+a:hover > .logo-m-intro .lm-hand, a:focus-visible > .logo-m-intro .lm-hand { animation: lm-hand 600ms var(--ease-out) both; }
+@supports (animation-timeline: view()) {
+  .logo-m-scroll .lm-sun { animation: lm-sun linear both; animation-timeline: view(); animation-range: entry 10% cover 35%; }
+  .logo-m-scroll .lm-camper { animation: lm-drive linear both; animation-timeline: view(); animation-range: entry 10% cover 40%; }
+  .logo-m-scroll .lm-wheel { animation: lm-roll linear both; animation-timeline: view(); animation-range: entry 10% cover 40%; }
+  .logo-m-scroll .lm-hand { animation: lm-hand linear both; animation-timeline: view(); animation-range: entry 20% cover 45%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-m *, .logo-m .lm-sun, .logo-m .lm-camper, .logo-m .lm-wheel, .logo-m .lm-hand { animation: none !important; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

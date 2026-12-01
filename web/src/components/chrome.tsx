@@ -90,7 +90,7 @@ function HeaderView({ pathname }: { pathname: string }) {
         {/* Plekpagina op de telefoon: geen logo, maar de naam (bij scrollen) en Bewaren (place-header.tsx, V3) */}
         {onPlace && <PlaceHeaderBar />}
         <Link href="/" className={`flex h-11 min-w-11 items-center justify-center gap-2.5 ${onPlace ? "max-md:hidden" : ""}`} aria-label="VrijStaan, naar de startpagina">
-          <Logo size={30} />
+          <Logo size={30} motion="intro" />
           {/* Op een heel smal scherm (onder 360 px, of met de terugknop erbij) alleen het logo, zodat Inloggen in beeld blijft;
               de naam staat dan in het aria-label van de link */}
           <span
