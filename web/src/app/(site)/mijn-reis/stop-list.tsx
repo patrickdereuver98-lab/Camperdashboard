@@ -302,7 +302,18 @@ export function StopItem({
     <Reorder.Item value={s.slug} dragListener={false} dragControls={controls} onDragEnd={onDragEnd} className="relative list-none" data-testid="trip-stop">
       {legRow}
       <div className="rounded-lg border border-line bg-surface p-3">
-        <div className="flex gap-3">
+        <div className="relative flex gap-3">
+          {/* Uit de route halen: rechtsboven, meteen te vinden (Patrick, 1 december 2026: "ik kan niet snel dingen
+              verwijderen"); met Ongedaan maken */}
+          <button
+            type="button"
+            aria-label={`${s.place.name} verwijderen`}
+            title="Uit je route halen"
+            onClick={() => actions.remove(s.slug)}
+            className="absolute -top-1.5 -right-1.5 z-10 grid h-11 w-11 place-items-center rounded-lg text-ink-2 hover:bg-alert-tint hover:text-alert"
+          >
+            <Icon name="x" size={20} />
+          </button>
           <button
             type="button"
             aria-label={`${s.place.name} verslepen`}
@@ -330,9 +341,9 @@ export function StopItem({
           )}
           <div className="min-w-0 flex-1">
             {own ? (
-              <p className="truncate py-0.5 font-display text-[1.0625rem] font-semibold sm:text-lg">{s.place.name}</p>
+              <p className="truncate py-0.5 pr-10 font-display text-[1.0625rem] font-semibold sm:text-lg">{s.place.name}</p>
             ) : (
-              <Link href={`/plek/${s.slug}`} className="-my-2 block truncate py-2.5 font-display text-[1.0625rem] font-semibold hover:text-forest sm:text-lg">
+              <Link href={`/plek/${s.slug}`} className="-my-2 block truncate py-2.5 pr-10 font-display text-[1.0625rem] font-semibold hover:text-forest sm:text-lg">
                 {s.place.name}
               </Link>
             )}
@@ -374,7 +385,7 @@ export function StopItem({
             </span>
           </p>
         )}
-        {/* flex-wrap: op 320 px passen nachten en de drie knoppen niet naast elkaar (QA 27 november 2026) */}
+        {/* flex-wrap: op 320 px passen nachten en de knoppen niet naast elkaar (QA 27 november 2026) */}
         <div className="mt-2 flex flex-wrap items-center gap-1">
           <div className="flex items-center rounded-lg border border-line" role="group" aria-label={`Nachten bij ${s.place.name}`}>
             <button
@@ -411,14 +422,6 @@ export function StopItem({
               className="grid h-11 w-11 place-items-center rounded-lg hover:bg-sunken disabled:opacity-25"
             >
               <Icon name="chevronDown" />
-            </button>
-            <button
-              type="button"
-              aria-label={`${s.place.name} verwijderen`}
-              onClick={() => actions.remove(s.slug)}
-              className="grid h-11 w-11 place-items-center rounded-lg text-alert hover:bg-alert-tint"
-            >
-              <Icon name="trash" size={19} />
             </button>
           </div>
         </div>

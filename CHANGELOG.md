@@ -11,6 +11,8 @@ Elke versie is een stand van `main` met een tag (bijvoorbeeld `v0.9.1`). Wat liv
 - Zoeken: een filter aan- of uitzetten gaat niet meer langs de server (alleen het adres verandert, de browser filtert
   zelf). Eerst rekende de server bij elke klik de hele pagina opnieuw uit.
 - Lege route: de naam met het menu Reizen staat bovenaan in plaats van los onder de lege staat.
+- Route (Mijn reis) met tabs Stops, Kaart, Kosten en Uitgaven (README 148): reisopties als zichtbare knoppen, een × per
+  stop om hem snel weg te halen, en niet meer twee keer de eerste stop bovenaan.
 - 320 px: "Kaart (2186)" breekt niet meer op in stukjes, vertrekbadges worden niet meer afgekapt, kortere tekst in het
   zoekvak.
 - Zonder vertrektijd, Uitslapers en Overige: niets verspringt meer tijdens het laden (CLS was 0,2 tot 0,37 op tablet).
