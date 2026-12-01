@@ -48,7 +48,7 @@ export function Footer() {
       <div className="mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-8 px-4 py-10 sm:px-6 md:grid-cols-[1.3fr_repeat(3,1fr)] md:gap-10 md:py-12">
         <div className="col-span-2 md:col-span-1">
           <Link href="/" className="inline-flex h-11 items-center gap-2.5">
-            <Logo />
+            <Logo motion="scroll" />
             <span className="font-display text-xl font-semibold text-forest">VrijStaan</span>
           </Link>
           <p className="mt-4 max-w-xs text-ink-2">

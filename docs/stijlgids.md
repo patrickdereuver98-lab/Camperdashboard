@@ -145,6 +145,7 @@ scheidingslijn (`divide-y`). Geen kaart in een kaart in een kaart.
 - Alleen `transform` en `opacity` animeren. Nooit `top`, `width`, `height` of `transition: all`.
 - Kaarten: bij hover alleen een iets donkerdere rand; geen sprong, geen schaduw.
 - Knoppen: bij indrukken `scale(0.98)`.
+- **Logo in beweging** (`Logo motion="intro"|"scroll"|"hero"`, klassen `.logo-m` in `globals.css`): zon op, camper binnen, wielen uitdraaien, wijzer naar de vertrektijd; ±1,4 s, één keer, alleen transform en opacity. Kop bij laden, footer bij in beeld scrollen (`animation-timeline: view()`, zonder ondersteuning geen beweging), 404 groot.
 - `prefers-reduced-motion`: alles direct in eindstand.
 
 ## 10. Componenten

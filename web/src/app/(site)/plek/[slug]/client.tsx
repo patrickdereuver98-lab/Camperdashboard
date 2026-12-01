@@ -62,7 +62,7 @@ export function Gallery({ slug, name, photos, kind, town }: { slug: string; name
       <div
         ref={track_}
         onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
-        className="no-scrollbar flex h-[200px] snap-x snap-mandatory overflow-x-auto bg-sunken sm:h-auto sm:aspect-[21/9] sm:rounded-lg"
+        className="no-scrollbar flex h-[240px] snap-x snap-mandatory overflow-x-auto bg-sunken sm:h-auto sm:aspect-[21/9] sm:rounded-lg"
         // Scrollbaar vak: met Tab bereikbaar, dan bladeren met de pijltjes (WCAG 2.1.1)
         tabIndex={0}
         role="region"
