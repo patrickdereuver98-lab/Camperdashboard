@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Mijn account", robots: { index: fals
 
 export default function AccountPage() {
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:px-6 *:max-w-md">
+    <div className="mx-auto box-content max-w-md px-4 pt-8 pb-16 sm:px-6">
       <AccountView />
     </div>
   );

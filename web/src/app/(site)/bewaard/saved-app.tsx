@@ -20,8 +20,8 @@ export function SavedApp() {
   const gone = places ? slugs.length - shown.length : 0;
 
   return (
-    <div className="mx-auto max-w-6xl px-3 min-[360px]:px-4 pt-3 pb-16 sm:px-6 sm:pt-5 *:max-w-3xl">
-      <SavedRouteSwitch current="bewaard" />
+    <div className="mx-auto box-content max-w-3xl px-3 pt-3 pb-16 min-[360px]:px-4 sm:px-6 sm:pt-5">
+      <SavedRouteSwitch current="bewaard" className="mx-auto" />
       {/* De schakelaar zegt al "Bewaard"; de kop is er voor schermlezers en de paginastructuur */}
       <h1 className="sr-only">Bewaard</h1>
 

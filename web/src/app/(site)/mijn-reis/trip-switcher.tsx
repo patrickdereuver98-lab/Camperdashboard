@@ -61,8 +61,11 @@ export function TripSwitcher({
   linkedId,
   signedIn = false,
   onRemoved,
+  heading = true,
 }: {
   trips: TripsApi;
+  /** De naam is de kop van de pagina (h1); in de lege toestand is "Je route is nog leeg" de kop */
+  heading?: boolean;
   linkedId?: string;
   /** Ingelogd: de bovenste reis gaat met je account mee; die verwijderen zou je account stil vervangen */
   signedIn?: boolean;
@@ -74,25 +77,33 @@ export function TripSwitcher({
   const panelId = useId();
   const active = trips.active;
   const full = trips.list.length >= MAX_TRIPS;
+  const Title = heading ? "h1" : "p";
 
   return (
-    <div className="mt-1" data-testid="trip-switcher">
-      <button
-        type="button"
-        onClick={() => {
-          setOpen(!open);
-          setForm(null);
-          setBlocked(null);
-        }}
-        aria-expanded={open}
-        aria-controls={panelId}
-        className="-ml-1 flex h-11 items-center gap-1.5 rounded-md px-1 font-semibold text-forest"
-      >
-        <Icon name="list" size={18} /> {trips.list.length > 1 ? `Reizen (${trips.list.length})` : "Reizen"}
-        <Icon name={open ? "chevronUp" : "chevronDown"} size={18} />
-      </button>
+    <div data-testid="trip-switcher">
+      {/* De naam van de reis is zelf de knop naar je reizen (ontwerp reisplanner, 2 december 2026): geen los menu
+          "Reizen" meer linksboven */}
+      <Title className={`font-display leading-tight font-semibold ${heading ? "text-h1" : "text-h2"}`}>
+        <button
+          type="button"
+          onClick={() => {
+            setOpen(!open);
+            setForm(null);
+            setBlocked(null);
+          }}
+          aria-expanded={open}
+          aria-controls={panelId}
+          className="-mx-1.5 inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-lg px-1.5 text-left hover:bg-sunken"
+        >
+          <span className="min-w-0 break-words" data-testid="trip-name">
+            {active.name}
+          </span>
+          <span className="sr-only">, {trips.list.length > 1 ? `Reizen (${trips.list.length})` : "Reizen"}</span>
+          <Icon name={open ? "chevronUp" : "chevronDown"} size={24} className="shrink-0 text-forest" />
+        </button>
+      </Title>
       {open && (
-        <div id={panelId} className="animate-fade-in mt-1 rounded-lg border border-line bg-surface p-3" data-testid="trip-list">
+        <div id={panelId} className="animate-fade-in mt-2 rounded-lg text-left border border-line bg-surface p-3" data-testid="trip-list">
           <p className="text-sm text-muted">Je reizen staan alleen op dit toestel. Met je account gaat alleen de bovenste mee.</p>
           <ul className="mt-2 divide-y divide-line">
             {trips.list.map((t) => {

@@ -132,6 +132,10 @@ async function setupTrip(page: Page, request: APIRequestContext, patch: (i: numb
 test.describe("Mijn reis", () => {
   test("volgende stop staat boven de stops tijdens een reis die onderweg is; zonder datum niet", async ({ page, request }) => {
     const picked = await setupTrip(page, request, () => ({}));
+    // Vaste klok om 14:00: de app rekent de aankomst op de eerste dag om 12:00, dus vóór 12:00 is de reis nog niet
+    // begonnen en verscheen het blok niet (de test faalde elke ochtend)
+    const now = new Date();
+    await page.clock.setFixedTime(new Date(now.getFullYear(), now.getMonth(), now.getDate(), 14));
     // Reis die vandaag begint: de eerste stop is "nu", dus het blok verschijnt
     await page.addInitScript(() => {
       const d = new Date();

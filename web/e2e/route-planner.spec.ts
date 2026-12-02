@@ -39,8 +39,8 @@ test("dagplanning: vertrek, aankomst en waarschuwingen per etappe", async ({ pag
   await expect(page.getByTestId("leg-late")).toContainText("na de laatste aankomsttijd (10:00)");
   // Elke etappe is langer dan de 1 uur die je wilt
   await expect(page.getByTestId("leg-long")).toHaveCount(2);
-  // Rijdagen staan in het overzicht op het tabblad Kosten
-  await page.getByRole("tab", { name: "Kosten" }).click();
+  // Rijdagen staan in het overzicht onder Kosten (open te klappen onder de route)
+  await page.getByRole("button", { name: /^Kosten/ }).click();
   await expect(page.getByTestId("drive-days")).toContainText("2 rijdagen, langste 1 u 30 min");
 });
 
@@ -65,7 +65,7 @@ test("tussenstop, notitie, omdraaien en ongedaan maken", async ({ page, request 
   await expect(stops.first().getByTestId("stop-note-scope")).toHaveText("Privé");
 
   // Omdraaien en terug
-  // Omdraaien staat in de werkbalk van het tabblad Stops
+  // Omdraaien staat boven de tijdlijn van de route
   await page.getByRole("button", { name: "Omdraaien" }).click();
   await expect(stops.first()).toContainText(picked[2].name);
   await page.getByTestId("undo-toast").getByRole("button", { name: "Ongedaan maken" }).click();
@@ -279,6 +279,6 @@ test("eigen punt gaat alleen afgerond naar de routeplanner", async ({ page, requ
   await expect(page.getByTestId("leg-times")).toHaveCount(1);
   expect(routeCalls.at(-1)).toMatch(/;52\.12,5\.12$/);
   // Overnachten bij een eigen punt telt niet mee in de kosten, en dat staat erbij
-  await page.getByRole("tab", { name: "Kosten" }).click();
+  await page.getByRole("button", { name: /^Kosten/ }).click();
   await expect(page.getByTestId("own-nights")).toHaveText("1 eigen punt telt niet mee");
 });

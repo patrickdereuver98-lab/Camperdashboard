@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function StatsPage() {
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:px-6 *:max-w-3xl">
+    <div className="mx-auto box-content max-w-3xl px-4 pt-8 pb-16 sm:px-6">
       <Suspense
         fallback={
           <>

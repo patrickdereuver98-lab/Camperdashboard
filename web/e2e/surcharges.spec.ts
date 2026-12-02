@@ -24,7 +24,8 @@ test("Mijn reis rekent prijs per persoon en toeristenbelasting van de plek mee, 
   );
   await page.goto("/mijn-reis?tab=kosten");
   // Overnachtingen: 20×2 + 10×1 + 6×2×3 = 86. Belasting: a bekend 2×2×2 = 8, c geschat 2×1,5×3 = 9, b zit in de prijs → 17
-  const overview = page.locator("div", { has: page.getByRole("heading", { name: "Overzicht" }) }).first();
+  // Het onderdeel Kosten onder de route (?tab=kosten zet het open)
+  const overview = page.locator("#reis-kosten-inhoud");
   await expect(overview.locator("dd").nth(1)).toContainText("€ 86");
   await expect(overview.locator("dd").nth(3)).toContainText("€ 17");
   const extras = page.getByTestId("surcharges");
