@@ -577,7 +577,12 @@ export function TripApp() {
 
   // Kosten in de kop: alleen bekende bedragen; ontbreekt er iets, dan staat dat erbij (nooit een volledig lijkend bedrag)
   const totalText = total > 0 ? `${fromPrice ? "vanaf " : ""}${eur(total, true)}` : "–";
-  const costNote = [fromPrice && total > 0 ? "vanaf" : "kosten", unknownPriceStops > 0 ? `+ ${unknownPriceStops} onbekend` : ""].filter(Boolean).join(", ");
+  const costNote =
+    total > 0
+      ? [fromPrice ? "vanaf" : "kosten", unknownPriceStops > 0 ? `+ ${unknownPriceStops} onbekend` : ""].filter(Boolean).join(", ")
+      : unknownPriceStops > 0
+        ? `${unknownPriceStops} onbekend`
+        : "kosten";
   const openSection = (id: TripSection) => {
     setSections((cur) => new Set(cur).add(id));
     setTimeout(() => document.getElementById(`reis-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
@@ -631,6 +636,8 @@ export function TripApp() {
           <button
             type="button"
             onClick={() => openSection("kosten")}
+            aria-expanded={sections.has("kosten")}
+            aria-controls="reis-kosten"
             className="rounded-xl border border-line bg-surface px-3 py-2.5 text-left transition-colors hover:border-forest"
           >
             <span className="block font-display text-xl font-semibold tabular-nums text-forest">{total > 0 ? eur(total, true) : "–"}</span>
@@ -1112,7 +1119,10 @@ function Section({
   // Kwam je binnen via ?tab=..., dan schuift dit onderdeel in beeld
   const linked = params.get("tab") === id;
   useEffect(() => {
-    if (linked) ref.current?.scrollIntoView({ block: "start" });
+    if (!linked) return;
+    // Even wachten: de datumregel en de kaart erboven schuiven de pagina nog op
+    const t = setTimeout(() => ref.current?.scrollIntoView({ block: "start" }), 400);
+    return () => clearTimeout(t);
   }, [linked]);
   return (
     <section ref={ref} id={`reis-${id}`} className="scroll-mt-24 rounded-xl border border-line bg-surface">

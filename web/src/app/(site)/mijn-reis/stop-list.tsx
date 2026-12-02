@@ -314,6 +314,9 @@ export function StopItem({
       onMouseEnter={() => onHover?.(s.slug)}
       onMouseLeave={() => onHover?.(null)}
       onFocusCapture={() => onHover?.(s.slug)}
+      onBlurCapture={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onHover?.(null);
+      }}
     >
       {legRow}
       <div className="relative pl-14">
@@ -363,11 +366,17 @@ export function StopItem({
           )}
           <div className="min-w-0 flex-1">
             {own ? (
-              <p className="truncate py-0.5 pr-10 font-display text-[1.0625rem] font-semibold sm:text-lg">{s.place.name}</p>
-            ) : (
-              <Link href={`/plek/${s.slug}`} className="-my-2 block truncate py-2.5 pr-10 font-display text-[1.0625rem] font-semibold hover:text-forest sm:text-lg">
+              <p className="truncate py-0.5 pr-10 font-display text-[1.0625rem] font-semibold sm:text-lg">
+                <span className="sr-only">Stop {index + 1}: </span>
                 {s.place.name}
-              </Link>
+              </p>
+            ) : (
+              <>
+                <span className="sr-only">Stop {index + 1}: </span>
+                <Link href={`/plek/${s.slug}`} className="-my-2 block truncate py-2.5 pr-10 font-display text-[1.0625rem] font-semibold hover:text-forest sm:text-lg">
+                  {s.place.name}
+                </Link>
+              </>
             )}
             {/* Vertrektijd is het kernfeit, ook in Mijn reis (ontwerpronde 2, 26 november 2026) */}
             {!own && (
