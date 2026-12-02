@@ -37,7 +37,7 @@ import { endPoint } from "@/lib/route-prefs";
 import { routeOptionsQuery, type RouteOptions } from "@/lib/route-options";
 import type { PlaceSummary } from "@/lib/types";
 import { tripText, tripToday } from "@/lib/trip-share";
-import { BrandMark, Icon } from "@/components/icons";
+import { BrandMark, Icon, type IconName } from "@/components/icons";
 import { PlaceMap } from "@/components/place-map";
 import { Sign } from "@/components/sign";
 import { AddPoint } from "./add-point";
@@ -47,10 +47,9 @@ import { ExportPanel } from "./export-panel";
 import { ExpensesPanel } from "./expenses-panel";
 import { RoutePrefsPanel, vehicleText } from "./route-prefs-panel";
 import { SharedCard } from "./shared-card";
-import { LegRow, OvernightList, Reorder, StopItem } from "./stop-list";
+import { LegRow, OvernightList, RAIL_LINE, Reorder, StopItem } from "./stop-list";
 import { NextStop } from "./next-stop";
 import { TripSwitcher } from "./trip-switcher";
-import { SavedRouteSwitch } from "@/components/saved-route-switch";
 import { assumedText, dataDateText, fromPriceNote, surchargeNote } from "./trip-notes";
 
 type RouteData = {
@@ -118,7 +117,9 @@ export function TripApp() {
   const [shared, setShared] = useState(false);
   const [textCopied, setTextCopied] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
-  const [tab, setTab] = useTripTab();
+  const [sections, setSections] = useSections();
+  // Stop die je aanwijst in de tijdlijn: licht op op de kaart
+  const [hovered, setHovered] = useState<string | null>(null);
   // Volgorde tijdens het slepen; pas bij loslaten gaat hij de opslag in (anders bij elke stap een nieuwe route)
   const [dragOrder, setDragOrder] = useState<string[] | null>(null);
   // Laatste volgorde ook in een ref: onDragEnd kan nog de waarde van het begin van het slepen zien
@@ -248,7 +249,7 @@ export function TripApp() {
       router.replace("/mijn-reis");
     };
     return (
-      <div className="mx-auto max-w-6xl px-3 min-[360px]:px-4 sm:px-6 pt-8 pb-10 *:max-w-xl">
+      <div className="mx-auto box-content max-w-xl px-3 pt-8 pb-10 min-[360px]:px-4 sm:px-6">
         <h1 className="font-display text-h1 font-semibold">Gedeelde reis</h1>
         <p className="mt-2 text-ink-2">
           Iemand heeft deze reis met {pluralize(incomingStops.length, "stop", "stops")} met je gedeeld
@@ -355,30 +356,15 @@ export function TripApp() {
   const lastPoint = stops && stops.length ? stops[stops.length - 1].place : (start ?? undefined);
   // Naam van de reis met de lijst met reizen; in de lege toestand is "Je reis is nog leeg" de kop en de naam een gewone regel
   const header = (asHeading: boolean) => (
-    <div className="text-left">
-      {asHeading ? (
-        <h1 className="font-display text-h1 font-semibold" data-testid="trip-name">
-          {trips.active.name}
-        </h1>
-      ) : (
-        <p className="font-display text-h2 font-semibold" data-testid="trip-name">
-          {trips.active.name}
-        </p>
-      )}
-      <TripSwitcher trips={trips} linkedId={linkedId} signedIn={!!session} onRemoved={onTripRemoved} />
-    </div>
+    <TripSwitcher trips={trips} linkedId={linkedId} signedIn={!!session} onRemoved={onTripRemoved} heading={asHeading} />
   );
 
   if (trip.stops.length === 0) {
     return (
-      <div className="mx-auto max-w-6xl px-3 min-[360px]:px-4 sm:px-6 pt-6 sm:pt-10 *:max-w-xl">
+      <div className="mx-auto box-content max-w-xl px-3 pt-6 pb-10 min-[360px]:px-4 sm:px-6 sm:pt-10">
         {undoToast}
-        <div className="mb-6">
-          <SavedRouteSwitch current="route" />
-        </div>
-        {/* Reisnaam en het menu Reizen altijd bovenaan, net als bij een gevulde reis (onderaan stond het los en links
-            onder een gecentreerd blok; ontwerpaudit 1 december 2026) */}
-        <div className="mb-6">{header(false)}</div>
+        {/* Reisnaam (met je reizen) bovenaan, gecentreerd boven de uitleg (ontwerp reisplanner, 2 december 2026) */}
+        <div className="mb-6 text-center">{header(false)}</div>
         <div className="text-center">
         <BrandMark width={128} className="animate-rise mx-auto" />
         <h1 className="mt-4 font-display text-h1 font-semibold">Je route is nog leeg</h1>
@@ -407,7 +393,7 @@ export function TripApp() {
   }
 
 
-  if (!stops) return <p className="px-6 pt-12 text-center text-muted">Je reis laden…</p>;
+  if (!stops) return <p role="status" className="px-6 pt-12 text-center text-muted">Je reis laden…</p>;
 
   const routeLegs = route?.legs ?? [];
   // Etappe naar stop i; zonder beginpunt heeft de eerste stop geen etappe
@@ -589,56 +575,29 @@ export function TripApp() {
           ? "De routeplanner is even niet bereikbaar; afstanden zijn hemelsbreed."
           : null;
 
+  // Kosten in de kop: alleen bekende bedragen; ontbreekt er iets, dan staat dat erbij (nooit een volledig lijkend bedrag)
+  const totalText = total > 0 ? `${fromPrice ? "vanaf " : ""}${eur(total, true)}` : "–";
+  const costNote = [fromPrice && total > 0 ? "vanaf" : "kosten", unknownPriceStops > 0 ? `+ ${unknownPriceStops} onbekend` : ""].filter(Boolean).join(", ");
+  const openSection = (id: TripSection) => {
+    setSections((cur) => new Set(cur).add(id));
+    setTimeout(() => document.getElementById(`reis-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  };
+  const toggleSection = (id: TripSection) =>
+    setSections((cur) => {
+      const next = new Set(cur);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+
+  // Reisplanner (ontwerp 2 december 2026, Patrick: "dat menu linksboven voelt niet lekker"): mobiel één kolom met
+  // kop, kleine kaart en de tijdlijn; vanaf lg de tijdlijn links en de kaart rechts, die blijft staan bij scrollen.
+  // Geen tabs en geen schakelaar Bewaard | Route meer op deze pagina.
   return (
-    <div className="mx-auto max-w-6xl px-3 min-[360px]:px-4 pt-3 pb-10 sm:px-6 sm:pt-5">
-      <div className="mb-4">
-        <SavedRouteSwitch current="route" />
-      </div>
-      <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
-        <div>
-          {header(true)}
-          {/* Eén regel met de hele reis (ontwerpronde 2): stops, nachten, afstand en het totaal, eerlijk over wat ontbreekt */}
-          <p className="text-sm text-ink-2 sm:text-base" data-testid="trip-summary">
-            {pluralize(stops.length, "stop", "stops")}, {pluralize(nights, "nacht", "nachten")}
-            {route ? `, ${formatKm(route.distanceM / 1000)}` : ""}
-            {total > 0 ? `, ${fromPrice ? "vanaf " : ""}${eur(total, true)}${unknownPriceStops > 0 ? ` + ${unknownPriceStops} onbekend` : ""}` : ""}
-          </p>
-        </div>
-        {placesError ? (
-          <p role="status" className="w-full rounded-lg bg-sunken px-4 py-3 text-sm text-ink-2" data-testid="trip-data-date">
-            Geen verbinding. Je ziet de gegevens van je reis zoals ze de vorige keer zijn bewaard.
-            {dataDate && ` Gegevens van ${dataDate}.`}
-          </p>
-        ) : (
-          dataDate && (
-            <p className="w-full text-sm text-muted" data-testid="trip-data-date">
-              Gegevens van {dataDate}.
-            </p>
-          )
-        )}
-      </div>
-
-      {/* Tijdens de reis (met een datum): wat er vannacht en vandaag speelt. Daarvoor niet, dan stond de eerste stop er
-          twee keer (Patrick, 1 december 2026) */}
-      {today && <NextStop stops={stops} dated={dated} today={today} />}
-
-      {/* Tabs per onderdeel (besluit Patrick, 1 december 2026): stops, kaart, kosten en uitgaven */}
-      <TripTabs tab={tab} onTab={setTab} />
-
-      {tab === "stops" && (
-        <div id="tab-stops" role="tabpanel" aria-labelledby="tabknop-stops" className="mt-4 max-w-3xl">
-          {/* Reisopties zichtbaar in plaats van in een menu; volgorde-knoppen pas vanaf twee stops */}
-          <div className="no-scrollbar -mx-3 mb-4 flex items-center gap-2 overflow-x-auto px-3 min-[360px]:-mx-4 min-[360px]:px-4 sm:mx-0 sm:flex-wrap sm:px-0">
-            {stops.length >= 2 && (
-              <>
-                <button type="button" onClick={optimize} disabled={optimizing} className={TOOL}>
-                  <Icon name="route" size={18} /> {optimizing ? "Rekenen…" : "Slimste volgorde"}
-                </button>
-                <button type="button" onClick={() => withUndo("Volgorde omgedraaid.", () => trip.reverse())} className={TOOL}>
-                  <Icon name="swap" size={18} /> Omdraaien
-                </button>
-              </>
-            )}
+    <div className="mx-auto box-content max-w-2xl px-3 pt-4 pb-10 min-[360px]:px-4 sm:px-6 sm:pt-6 lg:box-border lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-x-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,32rem)]">
+      <header className="lg:col-start-1">
+        <div className="flex items-start gap-1">
+          <div className="min-w-0 flex-1">{header(true)}</div>
+          <div className="flex shrink-0 gap-1 pt-0.5">
             <button
               type="button"
               onClick={async () => {
@@ -649,28 +608,56 @@ export function TripApp() {
                   setTimeout(() => setShared(false), 2500);
                 }
               }}
-              className={TOOL}
+              aria-label={shared ? "Link gekopieerd" : "Delen"}
+              title="Deel een link naar deze reis"
+              className={HEAD_BUTTON}
             >
-              <Icon name={shared ? "check" : "share"} size={18} /> {shared ? "Link gekopieerd" : "Delen"}
+              <Icon name={shared ? "check" : "share"} size={19} /> <span className="hidden sm:inline">{shared ? "Gekopieerd" : "Delen"}</span>
             </button>
-            <button type="button" onClick={shareText} className={TOOL}>
-              <Icon name="list" size={18} /> {textCopied ? "Tekst gekopieerd" : "Als tekst delen"}
+            <button type="button" onClick={shareText} aria-label={textCopied ? "Tekst gekopieerd" : "Als tekst delen"} title="Deel de reis als tekst" className={HEAD_BUTTON}>
+              <Icon name={textCopied ? "check" : "list"} size={19} /> <span className="hidden sm:inline">{textCopied ? "Gekopieerd" : "Als tekst"}</span>
             </button>
           </div>
+        </div>
 
-          {/* Start en vertrekdatum in één regel, open te klappen (ontwerpronde 2), zodat de stops hoog op het scherm staan */}
-          <details className="group mb-3 rounded-lg border border-line bg-surface" data-testid="trip-setup">
-            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-3 py-2 [&::-webkit-details-marker]:hidden">
-              <span className="min-w-0 text-ink-2">
-                <span className="font-semibold text-ink">Start:</span> {start ? (start.label ?? "eigen adres") : "eerste stop"}
-                {", "}
-                <span className="font-semibold text-ink">vertrek:</span> {startDay ? shortDay(startDay) : "geen datum"}
-              </span>
-              <span className="shrink-0 font-semibold text-forest underline underline-offset-2 group-open:hidden">Wijzig</span>
-              <Icon name="chevronUp" size={20} className="hidden shrink-0 text-muted group-open:block" />
-            </summary>
-            <div className="space-y-3 border-t border-line p-3">
-          <StartCard
+        {/* De reis in vier cijfers; het bedrag opent de kosten */}
+        <div className="mt-4 grid grid-cols-2 gap-2 min-[480px]:grid-cols-4" data-testid="trip-summary">
+          <Stat value={String(stops.length)} label={stops.length === 1 ? "stop" : "stops"} />
+          <Stat value={String(nights)} label={nights === 1 ? "nacht" : "nachten"} />
+          <Stat
+            value={route ? formatKm(route.distanceM / 1000) : routeState === "loading" ? "…" : "–"}
+            label={route ? `${formatDuration(route.durationS)} rijden` : routeState === "loading" ? "berekenen" : "rijden"}
+          />
+          <button
+            type="button"
+            onClick={() => openSection("kosten")}
+            className="rounded-xl border border-line bg-surface px-3 py-2.5 text-left transition-colors hover:border-forest"
+          >
+            <span className="block font-display text-xl font-semibold tabular-nums text-forest">{total > 0 ? eur(total, true) : "–"}</span>
+            <span className="flex items-center gap-1 text-sm text-ink-2">
+              <span className="truncate">{costNote}</span> <Icon name="chevronRight" size={15} className="shrink-0 text-forest" />
+            </span>
+          </button>
+        </div>
+
+        {/* Start en vertrekdatum als twee knoppen; open te klappen, zodat de stops hoog op het scherm blijven */}
+        <details className="group mt-3" data-testid="trip-setup">
+          <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 [&::-webkit-details-marker]:hidden">
+            <span className={SETUP_CHIP}>
+              <Icon name="flag" size={17} className="shrink-0 text-forest" />
+              <span className="text-ink-2">Start</span>
+              <span className="truncate font-semibold">{start ? (start.label ?? "eigen adres") : "eerste stop"}</span>
+            </span>
+            <span className={SETUP_CHIP}>
+              <Icon name="calendar" size={17} className="shrink-0 text-forest" />
+              <span className="text-ink-2">Vertrek</span>
+              <span className="font-semibold">{startDay ? shortDay(startDay) : "geen datum"}</span>
+            </span>
+            <span className="px-1 font-semibold text-forest underline underline-offset-2 group-open:hidden">Wijzig</span>
+            <Icon name="chevronUp" size={20} className="hidden text-muted group-open:block" />
+          </summary>
+          <div className="mt-2 space-y-3 rounded-xl border border-line bg-surface p-3">
+<StartCard
             start={start}
             onChange={(s) => setEnds({ start: s, end: !s && ends.end === "start" ? "laatste" : ends.end })}
           />
@@ -697,10 +684,82 @@ export function TripApp() {
             {!tripDate && <p className="mt-1.5 text-sm text-muted">Kies een datum, dan zie je per stop wanneer je er bent en of de plek dan open is.</p>}
           </div>
 
-            </div>
-          </details>
+          </div>
+        </details>
 
-          <p className="mb-1 text-sm text-muted">Sleep een stop aan de greep, of gebruik de pijltjes, om de volgorde te veranderen.</p>
+        {placesError ? (
+          <p role="status" className="mt-3 rounded-lg bg-sunken px-4 py-3 text-sm text-ink-2" data-testid="trip-data-date">
+            Geen verbinding. Je ziet de gegevens van je reis zoals ze de vorige keer zijn bewaard.
+            {dataDate && ` Gegevens van ${dataDate}.`}
+          </p>
+        ) : (
+          dataDate && (
+            <p className="mt-3 text-sm text-muted" data-testid="trip-data-date">
+              Gegevens van {dataDate}.
+            </p>
+          )
+        )}
+
+        {/* Tijdens de reis (met een datum): wat er vannacht en vandaag speelt */}
+        {today && <NextStop stops={stops} dated={dated} today={today} />}
+      </header>
+
+      {/* Kaart: mobiel klein onder de kop, vanaf lg rechts naast de tijdlijn en vast in beeld */}
+      <div className="mt-5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
+        <div className="lg:sticky lg:top-24">
+          <PlaceMap
+            places={stops.filter((s) => !s.point).map((s) => s.place)}
+            pins={stops.flatMap((s, i) => (s.point ? [{ lat: s.point.lat, lng: s.point.lng, label: s.point.name, number: i + 1 }] : []))}
+            route={route?.geometry ?? null}
+            user={start}
+            cluster={false}
+            highlight={hovered}
+            // Pas laden als de kaart bijna in beeld is: de tegels (±1,8 MB) verdrongen op trage 4G de rest (R65, 26 november)
+            whenVisible
+            fitKey={routeKey ?? stops.map((s) => s.slug).join()}
+            className="h-52 rounded-xl border border-line min-[400px]:h-60 sm:h-72 lg:h-[calc(100svh-8rem)] lg:min-h-96"
+          />
+          <p className="mt-2 flex items-center gap-2 text-sm text-muted">
+            <Sign name="camper" size={22} />
+            {route?.vehicleApplied ? `Route over de weg, met je camper (${vehicleDims}).` : "Route over de weg via OpenRouteService of OSRM."}
+          </p>
+        </div>
+      </div>
+
+      <div className="lg:col-start-1">
+        <section aria-labelledby="route-kop" className="mt-6">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <h2 id="route-kop" className="font-display text-h2 font-semibold">
+              Route
+            </h2>
+            {stops.length >= 2 && (
+              <div className="grid w-full grid-cols-2 gap-1 min-[420px]:flex min-[420px]:w-auto">
+                <button type="button" onClick={optimize} disabled={optimizing} className={TOOL}>
+                  <Icon name="route" size={18} /> {optimizing ? "Rekenen…" : "Slimste volgorde"}
+                </button>
+                <button type="button" onClick={() => withUndo("Volgorde omgedraaid.", () => trip.reverse())} className={TOOL}>
+                  <Icon name="swap" size={18} /> Omdraaien
+                </button>
+              </div>
+            )}
+          </div>
+          <p className="mt-1 mb-3 text-sm text-muted">Sleep een stop aan de greep, of gebruik de pijltjes, om de volgorde te veranderen.</p>
+          {notice && (
+            <p className="mb-3 rounded-lg bg-sunken px-3 py-2 text-sm text-ink-2">{notice}</p>
+          )}
+
+          {start && (
+            <div className="relative pl-14">
+              <span className={`${RAIL_LINE} top-6 bottom-0`} aria-hidden="true" />
+              <span className="absolute top-0 left-0 grid h-11 w-11 place-items-center rounded-full border border-line bg-surface text-forest" aria-hidden="true">
+                <Icon name="flag" size={19} />
+              </span>
+              <p className="flex min-h-11 flex-col justify-center">
+                <span className="text-sm text-muted">Start</span>
+                <span className="truncate font-semibold">{start.label ?? "Eigen adres"}</span>
+              </p>
+            </div>
+          )}
           <MotionConfig reducedMotion="user">
             <Reorder.Group axis="y" values={display.map((s) => s.slug)} onReorder={(order: string[]) => {
                 dragRef.current = order;
@@ -719,6 +778,7 @@ export function TripApp() {
                     index={i}
                     count={display.length}
                     dated={dragOrder ? undefined : dated?.[i]}
+                    onHover={setHovered}
                     onDragEnd={() => {
                       const order = dragRef.current;
                       dragRef.current = null;
@@ -772,26 +832,30 @@ export function TripApp() {
               suggestions={suggestionsFor(routeLegs.length - 1)}
             />
           )}
-          <EndCard end={ends.end} hasStart={!!start} onChange={(e) => setEnds({ ...ends, end: e })} />
+          <div className="relative pl-14">
+            <span className={`${RAIL_LINE} top-0 h-7`} aria-hidden="true" />
+            <span className="absolute top-7 left-[22px] h-4 w-4 -translate-x-1/2 rounded-full border-[3px] border-forest bg-paper" aria-hidden="true" />
+            <EndCard end={ends.end} hasStart={!!start} onChange={(e) => setEnds({ ...ends, end: e })} />
+          </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <Link href="/zoeken" className="flex h-12 items-center justify-center gap-2 rounded-lg border border-dashed border-line font-semibold text-forest hover:border-forest">
+          <div className="mt-5 grid grid-cols-2 gap-2">
+            <Link href="/zoeken" className={ADD_BUTTON}>
               <Icon name="plus" size={19} /> Plek toevoegen
             </Link>
-            <button
-              type="button"
-              onClick={() => setAddingPoint(!addingPoint)}
-              aria-expanded={addingPoint}
-              className="flex h-12 items-center justify-center gap-2 rounded-lg border border-dashed border-line font-semibold text-forest hover:border-forest"
-            >
+            <button type="button" onClick={() => setAddingPoint(!addingPoint)} aria-expanded={addingPoint} className={ADD_BUTTON}>
               <Icon name="pin" size={19} /> Eigen punt
             </button>
+            {savedCount > 0 && (
+              <Link href="/bewaard" className={ADD_BUTTON}>
+                <Icon name="heart" size={19} /> Uit Bewaard ({savedCount})
+              </Link>
+            )}
             <button
               type="button"
               onClick={() => (alongOpen ? setAlongOpen(false) : openAlong(null))}
               disabled={!route || !places}
               aria-expanded={alongOpen}
-              className="col-span-2 flex h-12 items-center justify-center gap-2 rounded-lg border border-line font-semibold hover:border-forest disabled:opacity-50"
+              className={`${savedCount > 0 ? "" : "col-span-2"} flex h-12 items-center justify-center gap-2 rounded-lg border border-line bg-surface font-semibold hover:border-forest disabled:opacity-50`}
             >
               <Icon name="map" size={19} /> Langs de route
             </button>
@@ -814,68 +878,12 @@ export function TripApp() {
             />
           )}
           </div>
-          <div className="mt-6 space-y-4">
-            <SharedCard />
-          {confirmClear ? (
-            <div role="alert" className="animate-fade-in rounded-lg bg-alert-tint p-4">
-              <p className="font-semibold text-alert">Je hele reis wissen? Dit kun je niet ongedaan maken.</p>
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => setConfirmClear(false)} className="h-12 rounded-lg border border-line bg-surface font-semibold">
-                  Annuleren
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    trip.clear();
-                    setConfirmClear(false);
-                  }}
-                  className="h-12 rounded-lg bg-alert font-semibold text-surface"
-                >
-                  Ja, wissen
-                </button>
-              </div>
-            </div>
-          ) : (
-            <button type="button" onClick={() => setConfirmClear(true)} className="h-11 font-semibold text-alert underline">
-              Reis wissen
-            </button>
-          )}
-          </div>
-        </div>
-      )}
+        </section>
 
-      {tab === "kaart" && (
-        <div id="tab-kaart" role="tabpanel" aria-labelledby="tabknop-kaart" className="mt-4 space-y-4">
-          <div className="space-y-2">
-          <PlaceMap
-            places={stops.filter((s) => !s.point).map((s) => s.place)}
-            pins={stops.flatMap((s, i) => (s.point ? [{ lat: s.point.lat, lng: s.point.lng, label: s.point.name, number: i + 1 }] : []))}
-            route={route?.geometry ?? null}
-            user={start}
-            cluster={false}
-            // Pas laden als de kaart bijna in beeld is: de tegels (±1,8 MB) verdrongen op trage 4G de rest (R65, 26 november)
-            whenVisible
-            fitKey={routeKey ?? stops.map((s) => s.slug).join()}
-            className="h-[60svh] min-h-80 rounded-lg border border-line"
-          />
-          <p className="flex items-center gap-2 text-sm text-muted">
-            <Sign name="camper" size={22} />
-            {route?.vehicleApplied ? `Route over de weg via OpenRouteService, met je camper (${vehicleDims}).` : "Route over de weg via OpenRouteService of OSRM."}
-          </p>
-          </div>
-          <div className="max-w-3xl rounded-lg border border-line bg-surface p-4 sm:p-5">
-            <RoutePrefsPanel prefs={prefs} onChange={setPrefs} vehicle={vehicle} />
-
-            <ExportPanel parts={gmapsParts} onGpx={exportGpx} onIcs={exportIcs} canIcs={!!startDay} />
-          </div>
-        </div>
-      )}
-
-      {tab === "kosten" && (
-        <div id="tab-kosten" role="tabpanel" aria-labelledby="tabknop-kosten" className="mt-4 max-w-3xl space-y-4">
-          <div className="rounded-lg border border-line bg-surface p-4 sm:p-5">
-            <h2 className="font-display text-h2 font-semibold">Overzicht</h2>
-            <dl className="mt-3 space-y-2">
+        {/* Kosten, uitgaven en rijvoorkeuren onder de route, open te klappen (vervangen de tabs van 1 december) */}
+        <div className="mt-8 space-y-3">
+          <Section id="kosten" title="Kosten" icon="fuel" summary={totalText} open={sections.has("kosten")} onToggle={() => toggleSection("kosten")}>
+            <dl className="space-y-2">
               <div className="flex justify-between">
                 <dt className="text-ink-2">Rijden</dt>
                 <dd className="text-right font-semibold">
@@ -1006,18 +1014,48 @@ export function TripApp() {
               </div>
             </details>
 
-          </div>
-          <Link href="/mijn-reis/statistieken" className="inline-flex h-11 items-center gap-2 font-semibold text-forest underline underline-offset-2">
-            <Icon name="chart" size={18} /> Statistieken van je reis
-          </Link>
-        </div>
-      )}
+            <Link href="/mijn-reis/statistieken" className="mt-3 inline-flex h-11 items-center gap-2 font-semibold text-forest underline underline-offset-2">
+              <Icon name="chart" size={18} /> Statistieken van je reis
+            </Link>
+          </Section>
+          <Section id="uitgaven" title="Uitgaven" icon="log" open={sections.has("uitgaven")} onToggle={() => toggleSection("uitgaven")}>
+            <ExpensesPanel stops={stops.map((s) => ({ slug: s.slug, name: s.place.name }))} budget={{ stay, fuel, tax }} />
+          </Section>
+          <Section id="kaart" title="Rijvoorkeuren en meenemen" icon="sliders" open={sections.has("kaart")} onToggle={() => toggleSection("kaart")}>
+            <RoutePrefsPanel prefs={prefs} onChange={setPrefs} vehicle={vehicle} />
 
-      {tab === "uitgaven" && (
-        <div id="tab-uitgaven" role="tabpanel" aria-labelledby="tabknop-uitgaven" className="mt-4 max-w-3xl">
-          <ExpensesPanel stops={stops.map((s) => ({ slug: s.slug, name: s.place.name }))} budget={{ stay, fuel, tax }} />
+            <ExportPanel parts={gmapsParts} onGpx={exportGpx} onIcs={exportIcs} canIcs={!!startDay} />
+          </Section>
         </div>
-      )}
+
+        <div className="mt-8 space-y-4">
+          <SharedCard />
+          {confirmClear ? (
+            <div role="alert" className="animate-fade-in rounded-lg bg-alert-tint p-4">
+              <p className="font-semibold text-alert">Je hele reis wissen? Dit kun je niet ongedaan maken.</p>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => setConfirmClear(false)} className="h-12 rounded-lg border border-line bg-surface font-semibold">
+                  Annuleren
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    trip.clear();
+                    setConfirmClear(false);
+                  }}
+                  className="h-12 rounded-lg bg-alert font-semibold text-surface"
+                >
+                  Ja, wissen
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button type="button" onClick={() => setConfirmClear(true)} className="h-11 font-semibold text-alert underline">
+              Reis wissen
+            </button>
+          )}
+        </div>
+      </div>
 
       {undoToast}
     </div>
@@ -1025,66 +1063,78 @@ export function TripApp() {
 }
 
 /** Knop in de rij met reisopties */
-const TOOL = "flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-line bg-surface px-3.5 font-semibold hover:border-forest disabled:opacity-60";
+const TOOL = "flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-line bg-surface px-3 font-semibold hover:border-forest disabled:opacity-60";
+/** Delen in de kop: op de telefoon alleen een pictogram (met naam voor schermlezers) */
+const HEAD_BUTTON = "flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 font-semibold hover:border-forest";
+const SETUP_CHIP = "inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 hover:border-forest";
+const ADD_BUTTON = "flex h-12 items-center justify-center gap-2 rounded-lg border border-dashed border-line font-semibold text-forest hover:border-forest";
 
-type TripTab = "stops" | "kaart" | "kosten" | "uitgaven";
-const TABS: { key: TripTab; label: string }[] = [
-  { key: "stops", label: "Stops" },
-  { key: "kaart", label: "Kaart" },
-  { key: "kosten", label: "Kosten" },
-  { key: "uitgaven", label: "Uitgaven" },
-];
-
-/** Gekozen tab, in het adres (?tab=kosten), zodat terug en een gedeelde link op dezelfde tab uitkomen */
-function useTripTab(): [TripTab, (t: TripTab) => void] {
-  const params = useSearchParams();
-  const raw = params.get("tab");
-  const tab: TripTab = TABS.some((t) => t.key === raw) ? (raw as TripTab) : "stops";
-  const set = (t: TripTab) => {
-    const next = new URLSearchParams(window.location.search);
-    if (t === "stops") next.delete("tab");
-    else next.set("tab", t);
-    const q = next.toString();
-    window.history.replaceState(null, "", `${window.location.pathname}${q ? `?${q}` : ""}`);
-  };
-  return [tab, set];
-}
-
-/** Tabs onder de naam van de route; pijltjestoetsen wisselen (WAI-ARIA tabs) */
-function TripTabs({ tab, onTab }: { tab: TripTab; onTab: (t: TripTab) => void }) {
-  const move = (dir: number) => {
-    const i = TABS.findIndex((t) => t.key === tab);
-    const next = TABS[(i + dir + TABS.length) % TABS.length].key;
-    onTab(next);
-    requestAnimationFrame(() => document.getElementById(`tabknop-${next}`)?.focus());
-  };
+/** Eén cijfer in de kop van de reis */
+function Stat({ value, label }: { value: string; label: string }) {
   return (
-    <div role="tablist" aria-label="Onderdelen van je route" className="no-scrollbar mt-4 flex overflow-x-auto border-b border-line">
-      {TABS.map((t) => {
-        const active = t.key === tab;
-        return (
-          <button
-            key={t.key}
-            id={`tabknop-${t.key}`}
-            type="button"
-            role="tab"
-            aria-selected={active}
-            aria-controls={`tab-${t.key}`}
-            tabIndex={active ? 0 : -1}
-            onClick={() => onTab(t.key)}
-            onKeyDown={(e) => {
-              if (e.key === "ArrowRight") move(1);
-              else if (e.key === "ArrowLeft") move(-1);
-            }}
-            className={`-mb-px flex h-12 flex-1 items-center justify-center border-b-2 px-3 font-semibold whitespace-nowrap transition-colors sm:flex-none sm:px-5 ${
-              active ? "border-forest text-forest" : "border-transparent text-ink-2 hover:text-ink"
-            }`}
-          >
-            {t.label}
-          </button>
-        );
-      })}
-    </div>
+    <p className="rounded-xl bg-sunken px-3 py-2.5">
+      <span className="block font-display text-xl font-semibold tabular-nums">{value}</span>
+      <span className="block truncate text-sm text-ink-2">{label}</span>
+    </p>
   );
 }
 
+type TripSection = "kosten" | "uitgaven" | "kaart";
+const SECTIONS: TripSection[] = ["kosten", "uitgaven", "kaart"];
+
+/** Open onderdelen; een oude link met ?tab=kosten (of uitgaven, kaart) opent dat onderdeel meteen */
+function useSections() {
+  const params = useSearchParams();
+  const raw = params.get("tab");
+  return useState<Set<TripSection>>(() => new Set(SECTIONS.includes(raw as TripSection) ? [raw as TripSection] : []));
+}
+
+/** Open te klappen onderdeel onder de route */
+function Section({
+  id,
+  title,
+  icon,
+  summary,
+  open,
+  onToggle,
+  children,
+}: {
+  id: TripSection;
+  title: string;
+  icon: IconName;
+  summary?: string;
+  open: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+}) {
+  const params = useSearchParams();
+  const ref = useRef<HTMLElement>(null);
+  // Kwam je binnen via ?tab=..., dan schuift dit onderdeel in beeld
+  const linked = params.get("tab") === id;
+  useEffect(() => {
+    if (linked) ref.current?.scrollIntoView({ block: "start" });
+  }, [linked]);
+  return (
+    <section ref={ref} id={`reis-${id}`} className="scroll-mt-24 rounded-xl border border-line bg-surface">
+      <h2>
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={open}
+          aria-controls={`reis-${id}-inhoud`}
+          className="flex min-h-14 w-full items-center gap-3 rounded-xl px-4 text-left hover:bg-sunken/60"
+        >
+          <Icon name={icon} size={20} className="shrink-0 text-forest" />
+          <span className="flex-1 font-display text-lg font-semibold">{title}</span>
+          {summary && <span className="font-semibold tabular-nums text-ink-2">{summary}</span>}
+          <Icon name={open ? "chevronUp" : "chevronDown"} size={20} className="shrink-0 text-muted" />
+        </button>
+      </h2>
+      {open && (
+        <div id={`reis-${id}-inhoud`} className="border-t border-line p-4 sm:p-5">
+          {children}
+        </div>
+      )}
+    </section>
+  );
+}

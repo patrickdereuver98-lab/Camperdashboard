@@ -21,6 +21,9 @@ import { isIncomplete } from "@/lib/place-status";
  */
 export type StopView = { slug: string; nights: number; notes?: TripNote[]; point?: TripPoint; place: PlaceSummary };
 
+/** De stippellijn van de tijdlijn, midden in de rail van 44 px */
+export const RAIL_LINE = "absolute left-[22px] w-0 -translate-x-1/2 border-l-[3px] border-dotted border-forest/60";
+
 const warnBox = "mt-1.5 flex items-start gap-2 rounded-lg px-3 py-2 text-sm";
 
 /** De regel tussen twee stops: rijtijd, vertrek en aankomst, en wat er niet past */
@@ -52,9 +55,13 @@ export function LegRow({
   // Rekent de planning met jouw eigen vertrektijd omdat de plek er geen noemt? Dan is de aankomst niet betrouwbaar
   const unreliable = !!plan && plan.departSource === "jij" && !!fromPlace && isIncomplete(fromPlace);
   return (
-    <div className="flex gap-3 py-2 pl-5 text-sm text-ink-2" data-testid="leg">
-      <span className="w-0 shrink-0 border-l-[3px] border-dotted border-forest" aria-hidden="true" />
-      <div className="min-w-0 flex-1">
+    <div className="relative py-3 pl-14 text-sm text-ink-2" data-testid="leg">
+      {/* Tijdlijn: de stippellijn loopt door de rail links, met een camper op de rit */}
+      <span className={`${RAIL_LINE} inset-y-0`} aria-hidden="true" />
+      <span className="absolute top-3 left-[22px] grid h-8 w-8 -translate-x-1/2 place-items-center rounded-full border border-line bg-paper text-forest" aria-hidden="true">
+        <Icon name="route" size={16} />
+      </span>
+      <div className="min-w-0 pt-1">
         {leg ? (
           <p>
             {date && <span className="font-semibold">{shortDay(date)}: </span>}
@@ -286,6 +293,7 @@ export function StopItem({
   legRow,
   actions,
   onDragEnd,
+  onHover,
 }: {
   stop: StopView;
   index: number;
@@ -294,14 +302,43 @@ export function StopItem({
   legRow?: React.ReactNode;
   actions: StopActions;
   onDragEnd: () => void;
+  /** Wijs je een stop aan (muis of toetsenbord), dan licht hij op de kaart op */
+  onHover?: (slug: string | null) => void;
 }) {
   const controls = useDragControls();
   const s = stop;
   const own = s.point;
   return (
-    <Reorder.Item value={s.slug} dragListener={false} dragControls={controls} onDragEnd={onDragEnd} className="relative list-none" data-testid="trip-stop">
+    <Reorder.Item value={s.slug} dragListener={false} dragControls={controls} onDragEnd={onDragEnd} className="relative list-none"
+      data-testid="trip-stop"
+      onMouseEnter={() => onHover?.(s.slug)}
+      onMouseLeave={() => onHover?.(null)}
+      onFocusCapture={() => onHover?.(s.slug)}
+    >
       {legRow}
-      <div className="rounded-lg border border-line bg-surface p-3">
+      <div className="relative pl-14">
+      {/* Rail van de tijdlijn: lijn, genummerde halte en daaronder de sleepgreep */}
+      <span className={`${RAIL_LINE} bottom-0 ${legRow ? "top-0" : "top-6"}`} aria-hidden="true" />
+      <div className="absolute top-0 left-0 flex w-11 flex-col items-center">
+        <span
+          className={`relative grid h-11 w-11 place-items-center rounded-full font-display text-lg font-semibold ${
+            own ? "border-2 border-dashed border-ink-2 bg-paper text-ink" : "bg-forest text-on-forest shadow-sm"
+          }`}
+          aria-hidden="true"
+        >
+          {index + 1}
+        </span>
+        <button
+          type="button"
+          aria-label={`${s.place.name} verslepen`}
+          title="Sleep om te verplaatsen"
+          onPointerDown={(e) => controls.start(e)}
+          className="mt-1 grid h-11 w-11 cursor-grab touch-none place-items-center rounded-md bg-paper text-muted hover:bg-sunken active:cursor-grabbing"
+        >
+          <Icon name="grip" size={20} strokeWidth={3} />
+        </button>
+      </div>
+      <div className="rounded-xl border border-line bg-surface p-3 shadow-sm">
         <div className="relative flex gap-3">
           {/* Uit de route halen: rechtsboven, meteen te vinden (Patrick, 1 december 2026: "ik kan niet snel dingen
               verwijderen"); met Ongedaan maken */}
@@ -314,29 +351,14 @@ export function StopItem({
           >
             <Icon name="x" size={20} />
           </button>
-          <button
-            type="button"
-            aria-label={`${s.place.name} verslepen`}
-            title="Sleep om te verplaatsen"
-            onPointerDown={(e) => controls.start(e)}
-            className="-my-1 -ml-2 grid min-h-11 w-11 shrink-0 cursor-grab touch-none place-items-center rounded-md text-muted hover:bg-sunken active:cursor-grabbing"
-          >
-            <Icon name="grip" size={22} strokeWidth={3} />
-          </button>
           {own ? (
             // Eigen punt: geen foto, maar een gestippeld vak met een speld; zo is het meteen anders dan een plek
-            <div className="relative grid h-16 w-16 shrink-0 place-items-center rounded-lg border border-dashed border-ink-2 text-ink-2">
+            <div className="grid h-14 w-14 shrink-0 place-items-center rounded-lg border border-dashed border-ink-2 text-ink-2 sm:h-16 sm:w-16">
               <Icon name="pin" size={24} />
-              <span className="absolute top-1 left-1 grid h-6 w-6 place-items-center rounded-full border border-ink-2 bg-surface font-display text-sm font-semibold text-ink">
-                {index + 1}
-              </span>
             </div>
           ) : (
-            <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg">
+            <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg sm:h-16 sm:w-16">
               <PlacePhoto src={s.place.imageUrl} alt="" kind={s.place.kind} sizes="thumb" className="h-full w-full" />
-              <span className="absolute top-1 left-1 grid h-6 w-6 place-items-center rounded-full bg-forest font-display text-sm font-semibold text-on-forest">
-                {index + 1}
-              </span>
             </div>
           )}
           <div className="min-w-0 flex-1">
@@ -426,6 +448,7 @@ export function StopItem({
           </div>
         </div>
         <StopNotes notes={s.notes ?? []} onSave={(n) => actions.saveNote(s.slug, n)} onRemove={(id) => actions.removeNote(s.slug, id)} />
+      </div>
       </div>
     </Reorder.Item>
   );

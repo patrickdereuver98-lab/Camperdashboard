@@ -389,6 +389,19 @@ functions: alleen presentatie.
 - ✅ Tekstcheck over de hele site (27 november 2026, opdracht Patrick): geen los woord op de laatste regel, namen
   niet meer afgekapt, getal en eenheid bij elkaar, start zonder vertrouwenspunten en met kleinere blokken.
 
+## Reisplanner en centreren (2 december 2026) ✅
+
+Besluit in README 149. Geen migraties of edge functions: alleen presentatie.
+
+- ✅ Routepagina als reisplanner (`mijn-reis/trip-app.tsx`, `stop-list.tsx`, `trip-switcher.tsx`): kop met reisnaam
+  als knop naar je reizen, vier cijfers, Start en Vertrek als knoppen; tijdlijn met genummerde haltes; kaart onder de
+  kop op de telefoon en rechts vast in beeld vanaf `lg`; Kosten, Uitgaven en Rijvoorkeuren open te klappen
+  (`?tab=` blijft werken). Geen tabs en geen schakelaar Bewaard | Route meer op de routepagina.
+- ✅ Smalle pagina's gecentreerd (`box-content max-w-*`): FAQ, Bewaard, tekstpagina's (`components/prose.tsx`),
+  contact, inloggen, account, Mijn camper, statistieken, Doe mee, melden, plek aanmelden, delen, samen, support.
+- ✅ e2e bijgewerkt (`route-planner`, `surcharges`, `expenses`). Let op: `map-and-trip-flow` "volgende stop" hangt af
+  van het tijdstip (aankomst rekent met 12:00) en faalt vóór 12:00 lokale tijd; dat was al zo.
+
 ## Mijlpaal 7: VrijStaan 2.0 (na de livegang) ⬜
 
 Leidraad: [README, VrijStaan 2.0](README.md#vrijstaan-20---visie-strategie--toekomstige-roadmap). Geen werk vóór de livegang; open punten 82 tot 86.
