@@ -91,15 +91,15 @@ test("hartje: pop-up met een nieuwe lijst, en op Bewaard de lijst kiezen, hernoe
   const sheet = page.getByRole("dialog", { name: "Bewaard" });
   await expect(sheet).toBeVisible();
   await expect(sheet).toContainText(`${name} staat in Bewaard.`);
-  await sheet.getByRole("button", { name: "Nieuwe lijst" }).click();
-  await sheet.getByLabel("Naam van de lijst").fill("Zeeland in mei");
+  await sheet.getByRole("button", { name: "Nieuwe map" }).click();
+  await sheet.getByLabel("Naam van de map").fill("Zeeland in mei");
   await sheet.getByRole("button", { name: "Maken" }).click();
   await expect(sheet.getByRole("checkbox", { name: /Zeeland in mei/ })).toBeChecked();
   // Dubbele naam: melding, geen tweede lijst
-  await sheet.getByRole("button", { name: "Nieuwe lijst" }).click();
-  await sheet.getByLabel("Naam van de lijst").fill("zeeland in mei");
+  await sheet.getByRole("button", { name: "Nieuwe map" }).click();
+  await sheet.getByLabel("Naam van de map").fill("zeeland in mei");
   await sheet.getByRole("button", { name: "Maken" }).click();
-  await expect(sheet.getByRole("alert")).toHaveText("Je hebt al een lijst met deze naam.");
+  await expect(sheet.getByRole("alert")).toHaveText("Je hebt al een map met deze naam.");
   await sheet.getByRole("button", { name: "Klaar" }).click();
   await expect(sheet).toBeHidden();
   // De pagina is niet weggesprongen naar de plek
@@ -110,16 +110,16 @@ test("hartje: pop-up met een nieuwe lijst, en op Bewaard de lijst kiezen, hernoe
   expect(stored.lists[0]).toMatchObject({ name: "Zeeland in mei", slugs: [slug] });
 
   await page.goto("/bewaard");
-  const lists = page.getByRole("list", { name: "Lijsten" });
+  const lists = page.getByRole("list", { name: "Mappen" });
   await lists.getByRole("button", { name: /Zeeland in mei \(1\)/ }).click();
   await expect(page.getByRole("link", { name, exact: true }).first()).toBeVisible();
-  await page.getByRole("button", { name: "Lijst aanpassen" }).click();
-  const manage = page.getByRole("dialog", { name: "Lijst aanpassen" });
+  await page.getByRole("button", { name: "Map aanpassen" }).click();
+  const manage = page.getByRole("dialog", { name: "Map aanpassen" });
   await manage.getByLabel("Naam").fill("Zeeland");
   await manage.getByRole("button", { name: "Bewaren" }).click();
   await expect(lists.getByRole("button", { name: /^Zeeland \(1\)/ })).toBeVisible();
-  await page.getByRole("button", { name: "Lijst aanpassen" }).click();
-  await manage.getByRole("button", { name: "Lijst weghalen" }).click();
+  await page.getByRole("button", { name: "Map aanpassen" }).click();
+  await manage.getByRole("button", { name: "Map weghalen" }).click();
   await manage.getByRole("button", { name: "Ja, weghalen" }).click();
   await expect(lists).toHaveCount(0);
   // De plek zelf blijft bewaard

@@ -56,7 +56,7 @@ export function SavedApp() {
       ) : (
         <>
           {lists.length > 0 && (
-            <ul aria-label="Lijsten" className="no-scrollbar -mx-3 mt-4 flex gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+            <ul aria-label="Mappen" className="no-scrollbar -mx-3 mt-4 flex gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
               <li className="shrink-0">
                 <Chip pressed={!list} onClick={() => setPicked(null)}>
                   Alles ({slugs.length})
@@ -73,16 +73,16 @@ export function SavedApp() {
           )}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <p className="text-ink-2">
-              {visible.length === 1 ? "1 plek" : `${visible.length} plekken`}. Tik op het hartje om een plek in een lijst te zetten of weg te halen.
+              {visible.length === 1 ? "1 plek" : `${visible.length} plekken`}. Tik op het hartje om een plek in een map te zetten of weg te halen.
             </p>
             {list && (
               <button type="button" onClick={() => setManaging(true)} className="flex min-h-11 items-center gap-1.5 font-semibold text-forest">
-                <Icon name="edit" size={18} /> Lijst aanpassen
+                <Icon name="edit" size={18} /> Map aanpassen
               </button>
             )}
           </div>
           {list && visible.length === 0 && (
-            <p className="mt-4 text-ink-2">Deze lijst is nog leeg. Tik bij een plek op het hartje en kies &quot;{list.name}&quot;.</p>
+            <p className="mt-4 text-ink-2">Deze map is nog leeg. Tik bij een plek op het hartje en kies &quot;{list.name}&quot;.</p>
           )}
           {list && (
             <ManageList
@@ -126,9 +126,9 @@ export function SavedApp() {
 }
 
 const LIST_ERRORS: Record<ListError, string> = {
-  leeg: "Geef de lijst een naam.",
-  bestaat: "Je hebt al een lijst met deze naam.",
-  vol: "Je hebt het hoogste aantal lijsten bereikt.",
+  leeg: "Geef de map een naam.",
+  bestaat: "Je hebt al een map met deze naam.",
+  vol: "Je hebt het hoogste aantal mappen bereikt.",
 };
 
 /** Een lijst hernoemen of weghalen. Weghalen vraagt eerst bevestiging; de plekken blijven bewaard. */
@@ -151,7 +151,7 @@ function ManageList({ open, onClose, id, name, onDeleted }: { open: boolean; onC
     close();
   };
   return (
-    <Sheet open={open} onClose={close} title="Lijst aanpassen">
+    <Sheet open={open} onClose={close} title="Map aanpassen">
       <form onSubmit={rename} noValidate>
         <label htmlFor={inputId} className="block font-semibold">
           Naam
@@ -182,7 +182,7 @@ function ManageList({ open, onClose, id, name, onDeleted }: { open: boolean; onC
         {confirming ? (
           <div role="alert">
             <p>
-              Lijst &quot;{name}&quot; weghalen? De plekken blijven in Bewaard.
+              Map &quot;{name}&quot; weghalen? De plekken blijven in Bewaard.
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <button
@@ -203,7 +203,7 @@ function ManageList({ open, onClose, id, name, onDeleted }: { open: boolean; onC
           </div>
         ) : (
           <button type="button" onClick={() => setConfirming(true)} className="flex min-h-11 items-center gap-2 font-semibold text-ink-2">
-            <Icon name="trash" size={18} /> Lijst weghalen
+            <Icon name="trash" size={18} /> Map weghalen
           </button>
         )}
       </div>

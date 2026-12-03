@@ -7,9 +7,9 @@ import { useSaved, useSavedLists } from "@/lib/store";
 import { MAX_LIST_NAME, MAX_LISTS, type ListError } from "@/lib/saved-lists";
 
 const ERRORS: Record<ListError, string> = {
-  leeg: "Geef de lijst een naam.",
-  bestaat: "Je hebt al een lijst met deze naam.",
-  vol: `Je hebt al ${MAX_LISTS} lijsten. Haal er eerst een weg op Bewaard.`,
+  leeg: "Geef de map een naam.",
+  bestaat: "Je hebt al een map met deze naam.",
+  vol: `Je hebt al ${MAX_LISTS} mappen. Haal er eerst een weg op Bewaard.`,
 };
 
 /**
@@ -79,15 +79,15 @@ export function SaveListsSheet({ open, onClose, slug, name }: { open: boolean; o
           </>
         ) : (
           <span>
-            <span className="font-semibold text-ink">{name}</span> staat niet meer in Bewaard. Zet hem in een lijst om hem weer
+            <span className="font-semibold text-ink">{name}</span> staat niet meer in Bewaard. Zet hem in een map om hem weer
             te bewaren.
           </span>
         )}
       </p>
 
-      <h3 className="mt-5 text-h3 font-semibold">Ook in een lijst zetten</h3>
+      <h3 className="mt-5 text-h3 font-semibold">Ook in een map zetten</h3>
       {lists.lists.length === 0 && !adding && (
-        <p className="mt-1 text-sm text-muted">Maak een lijst voor een reis of een streek, bijvoorbeeld &quot;Zeeland in mei&quot;.</p>
+        <p className="mt-1 text-sm text-muted">Maak een map voor een reis of een streek, bijvoorbeeld &quot;Zeeland in mei&quot;.</p>
       )}
       {lists.lists.length > 0 && (
         <ul className="mt-2 border-t border-line">
@@ -116,7 +116,7 @@ export function SaveListsSheet({ open, onClose, slug, name }: { open: boolean; o
       {adding ? (
         <form onSubmit={create} className="mt-3" noValidate>
           <label htmlFor={inputId} className="block font-semibold">
-            Naam van de lijst
+            Naam van de map
           </label>
           <div className="mt-1 flex gap-2">
             <input
@@ -144,7 +144,7 @@ export function SaveListsSheet({ open, onClose, slug, name }: { open: boolean; o
       ) : (
         lists.lists.length < MAX_LISTS && (
           <button type="button" onClick={() => setAdding(true)} className="mt-2 flex min-h-11 items-center gap-2 font-semibold text-forest">
-            <Icon name="plus" size={20} /> Nieuwe lijst
+            <Icon name="plus" size={20} /> Nieuwe map
           </button>
         )
       )}

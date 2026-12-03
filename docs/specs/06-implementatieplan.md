@@ -423,7 +423,7 @@ Besluiten van Patrick na de marktanalyse (README 156 tot 158).
 | Taak | Status | Bewijs |
 |---|---|---|
 | Lengtefilter weg uit Zoeken, Dichtbij, filtersheet en camperprofiel (15% van de plekken heeft een lengte); de plekpagina toont de lengte waar we hem kennen. Oude links met `lengte=` filteren niets meer | ✅ | `tests/display.test.ts`, `tests/nearby.test.ts`, `e2e/vehicle.spec.ts` |
-| Lijsten binnen Bewaard: het hartje opent een pop-up (lijsten aanvinken, nieuwe lijst, niet meer bewaren); op Bewaard lijsten als chips, hernoemen en weghalen. Alleen op dit toestel (`vrijstaan:bewaard-lijsten`, in het cookiebeleid) | ✅ | `lib/saved-lists.ts`, `tests/saved-lists.test.ts`, `e2e/bewaard.spec.ts` |
+| Mappen binnen Bewaard: het hartje opent een pop-up (mappen aanvinken, nieuwe map, niet meer bewaren); op Bewaard mappen als chips, hernoemen en weghalen. Alleen op dit toestel (`vrijstaan:bewaard-lijsten`, in het cookiebeleid) | ✅ | `lib/saved-lists.ts`, `tests/saved-lists.test.ts`, `e2e/bewaard.spec.ts` |
 | Meer camperplaatsen: [plan](../plan-camperplaatsen-2026-12.md). Stap 1 (camp_site met camperplaats of camperpark in de naam wordt camperplaats) in de code; werkt na het uitrollen van de pipeline-functie | 🔄 | `tests/osm.test.ts` |
 | Meer camperplaatsen, stap 2 tot 6 (ronde op 117 concepten, OSM-groepen, gemeenten, Google-hints, jachthavens en boerderijen) | ⬜ | Plan |
 | Milieuzones op de plekpagina (alleen de zones voor personenauto's, uit de NDW-data, met link naar de kentekencheck) | ⬜ wacht op besluit (README 158) | Onderzoek 3 december 2026 |
