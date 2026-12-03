@@ -9,10 +9,14 @@ export type QuickChip = { key: QuickChipKey; label: string; on: boolean; toggle:
  * filtersheet; Dichtbij in de tabbalk. Geen eigen kleur: een chip is uit (rand) of aan (bosgroen), review R49.
  */
 export function quickChips(f: Filters): QuickChip[] {
-  const group = (g: "vrij" | "uitslapers") => ({ ...f, departure: f.departure === g ? undefined : g });
   return [
-    { key: "vrij", label: "Zonder vertrektijd", on: f.departure === "vrij", toggle: () => group("vrij") },
-    { key: "uitslapers", label: "Vertrek 12:00 of later", on: f.departure === "uitslapers", toggle: () => group("uitslapers") },
+    // Eén vertrekchip (README 152): uitslapen = geen vaste vertrektijd of vertrek om 12:00 of later
+    {
+      key: "uitslapers",
+      label: "Uitslapen",
+      on: f.departure === "uitslapers" || f.departure === "vrij",
+      toggle: () => ({ ...f, departure: f.departure === "uitslapers" || f.departure === "vrij" ? undefined : "uitslapers" }),
+    },
     { key: "open", label: "Nu open", on: f.openNow, toggle: () => ({ ...f, openNow: !f.openNow }) },
     // Geen schakelaar: opent de filtersheet (in QuickChips); "aan" zodra er een voorziening gekozen is
     { key: "voorzieningen", label: "Voorzieningen", on: f.facilities.length > 0, toggle: () => f },

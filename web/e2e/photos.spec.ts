@@ -88,3 +88,14 @@ test("vertrouwde inzender: foto gaat direct online", async ({ page }) => {
   await page.getByRole("button", { name: "Foto versturen" }).click();
   await expect(page.getByText("staat binnen een paar minuten online")).toBeVisible();
 });
+
+test("telefoon: tikken op een foto opent niets, de knop Vergroten wel (1 december 2026)", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "Op een aanraakscherm");
+  await page.goto("/plek/aagtekerke-middelburg");
+  const lightbox = page.getByRole("dialog", { name: /Foto's van/ });
+  await page.getByRole("region", { name: /Foto's van/ }).click();
+  await page.waitForTimeout(300);
+  await expect(lightbox).toHaveCount(0);
+  await page.getByTestId("photo-expand").click();
+  await expect(lightbox).toBeVisible();
+});

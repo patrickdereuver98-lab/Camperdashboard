@@ -41,11 +41,13 @@ test.describe("kleine schermen", () => {
         expect(m.scroll, `${path} op ${width} px schuift: ${m.out.join(", ")}`).toBeLessThanOrEqual(m.client);
         expect(m.body, `${path} op ${width} px: body breder dan het scherm`).toBeLessThanOrEqual(m.client);
 
-        // Inloggen en het menu Meer (met de themaknop, UI/UX-plan T39) staan helemaal in beeld
-        // Op de plekpagina staat Inloggen onder md in het menu ⋯ (UX-audit 27 november, V3)
-        const ids = path.startsWith("/plek/") && width < 768 ? ["menu-button"] : ["account-button", "menu-button"];
+        // Inloggen en de themaknop staan helemaal in beeld; op de plekpagina staat onder md alles in het menu ⋯
+        // (UX-audit 27 november, V3; 1 december 2026: buiten de plekpagina geen menu meer, losse knoppen)
+        // Plekpagina tot lg: menu ⋯ (vanaf md ook Inloggen los); elders: Inloggen en de themaknop
+        const onPlace = path.startsWith("/plek/");
+        const ids = onPlace && width < 768 ? ["menu-button"] : onPlace && width < 1024 ? ["account-button", "menu-button"] : ["account-button", "theme-button"];
         for (const id of ids) {
-          const box = await page.getByTestId(id).boundingBox();
+          const box = await page.getByTestId(id).locator("visible=true").boundingBox();
           expect(box, `${id} op ${path}`).not.toBeNull();
           expect(box!.x, `${id} links op ${path}`).toBeGreaterThanOrEqual(0);
           expect(box!.x + box!.width, `${id} valt rechts weg op ${path} (${width} px)`).toBeLessThanOrEqual(width);

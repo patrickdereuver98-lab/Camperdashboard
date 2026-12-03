@@ -37,7 +37,6 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 const DEPARTURE_CHOICES: { value: DepartureGroup | undefined; label: string }[] = [
   { value: undefined, label: "Alle plekken" },
-  { value: "vrij", label: "Zonder vertrektijd" },
   { value: "uitslapers", label: "Uitslapers" },
   { value: "overig", label: "Overige" },
 ];
@@ -67,7 +66,9 @@ export function FilterSheet({
   const count = useMemo(() => (places ? applyFilters(places, draft).length : null), [places, draft]);
   const set = (patch: Partial<Filters>) => setDraft((d) => ({ ...d, ...patch }));
   // "Overige" omvat ook de deelkeuzes "vóór 12:00" en "onbekend" van die pagina
-  const chosen = (v: DepartureGroup | undefined) => (v === "overig" ? pageOf(draft.departure) === "overig" : draft.departure === v);
+  // "vrij" (oude links) valt onder Uitslapers (README 152)
+  const chosen = (v: DepartureGroup | undefined) =>
+    v === "overig" ? pageOf(draft.departure) === "overig" : v === "uitslapers" ? draft.departure === "uitslapers" || draft.departure === "vrij" : draft.departure === v;
   const knownLength = useMemo(() => places?.filter((p) => p.maxLengthM !== undefined).length ?? 0, [places]);
   // Bij nul resultaten: welke ene verruiming levert het meeste op?
   const suggestion = useMemo(() => (places && count === 0 ? (relaxations(places, draft)[0] ?? null) : null), [places, draft, count]);
@@ -146,7 +147,8 @@ export function FilterSheet({
           ))}
         </div>
         <p className="mt-2 text-sm text-muted">
-          Zonder vertrektijd: je vertrekt wanneer je wilt, of je betaalt per 24 uur vanaf aankomst. Plekken waar dat alleen soms geldt, staan er niet bij. Uitslapers: vertrek om 12:00 of later.
+          Uitslapers: geen vaste vertrektijd (je vertrekt wanneer je wilt of betaalt per 24 uur) of vertrek om 12:00 of
+          later. Plekken waar dat alleen soms geldt, staan er niet bij.
         </p>
       </Section>
 

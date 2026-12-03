@@ -204,8 +204,8 @@ Daarna maakt die persoon zelf een account aan op `/admin`.
 4. **Vertrektijden (de kern)**: de scraper leest ook aankomst- en vertrektijden, slagboomtijden en "per 24 uur".
    Een plek krijgt *Geen vaste vertrektijd* alleen als de website dat letterlijk zegt; de zin zelf wordt bewaard en op de
    site getoond met de datum. Tijden voor chalets, verhuur, arrangementen of de receptie tellen niet mee.
-   De site verdeelt de plekken over drie pagina's: **Zonder vertrektijd** (`/zonder-vertrektijd`), **Uitslapers**
-   (vaste vertrektijd 12:00 of later, `/uitslapers`) en **Overige** (`/overige-plekken`: 11:00 tot 12:00, vóór 11:00 of
+   De site verdeelt de plekken over twee pagina's (sinds 1 december 2026; `/zonder-vertrektijd` stuurt door): **Uitslapers**
+   (geen vaste vertrektijd, per 24 uur of vertrek 12:00 of later, `/uitslapers`) en **Overige** (`/overige-plekken`: 11:00 tot 12:00, vóór 11:00 of
    onbekend). De zin van de website zie je in **Beheer → Plekken**; op de site staat alleen de datum van de laatste update.
 5. **Prijzen**: de laagste nachtprijs voor een kampeerplek ("vanaf"), de hoogste genoemde prijs, en losse toeslagen
    (toeristenbelasting, stroom, per persoon, kind, hond, douche, water, lozen, extra auto) precies zoals de website ze noemt.
@@ -232,6 +232,18 @@ Rijtijden en afstanden zijn echt berekend over de weg, via OpenRouteService (met
 openbare OSRM-server van de OpenStreetMap-gemeenschap.
 
 ---
+
+### Inlogmail (code per mail)
+
+De standaardmail van Supabase bevat alleen een Engelse link, geen code, terwijl de site om een code vraagt (gevonden
+1 december 2026). Ons eigen sjabloon staat in `web/supabase/templates/inlogcode.html` (Nederlands, huisstijl, de code groot
+en de link als reserve). Supabase accepteert eigen sjablonen pas met een eigen mailserver:
+
+1. **Resend → Domains**: het afzenderdomein moet **Verified** zijn (zie "Uitgaande mail naar eigenaren", stap 2).
+2. **Supabase → Authentication → Emails → SMTP Settings**: aanzetten, host `smtp.resend.com`, poort `465`, gebruiker
+   `resend`, wachtwoord = de Resend-API-sleutel, afzender bijvoorbeeld `VrijStaan <inloggen@mail.jouwdomein.nl>`.
+3. Daarna in een terminal: `SUPABASE_ACCESS_TOKEN=… web/scripts/inlogmail.sh`. Dat zet het sjabloon voor de inlogcode
+   en de bevestiging, en de maillimiet op 30 per uur (de ingebouwde mailer: 2 per uur voor de hele site).
 
 ## 7. Checklist voordat je live gaat
 

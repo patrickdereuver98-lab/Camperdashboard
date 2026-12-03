@@ -6,7 +6,7 @@ import { PROVINCES } from "@/lib/types";
 import { areaPath, areasIn, departurePath, DEPARTURE_SEO, indexable, inGroup, lastModifiedOf, provinceSlug, type SeoDeparture } from "@/lib/seo-pages";
 
 /** Pagina's met een lijst plekken: die veranderen mee met de data, dus `lastModified` = de laatste update */
-const LISTS = ["", "/zoeken", "/zonder-vertrektijd", "/uitslapers", "/overige-plekken"];
+const LISTS = ["", "/zoeken", "/uitslapers", "/overige-plekken"];
 
 /** Tekstpagina's: geen betrouwbare wijzigingsdatum, dus geen `lastModified` (beter niets dan een verzonnen datum) */
 const TEXT = [

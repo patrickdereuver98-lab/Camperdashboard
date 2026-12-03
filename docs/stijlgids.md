@@ -156,10 +156,12 @@ scheidingslijn (`divide-y`). Geen kaart in een kaart in een kaart.
   `on-forest` en een vinkje achteraan. Altijd `aria-pressed`. Geen getinte tussenvorm en geen chip met een eigen
   kleur: een chip die uit staat, mag er nooit aan uitzien. In een raster `wide` (vult de cel, tekst links).
   De verwijderbare chips met actieve filters op Zoeken hebben de aan-vorm met een kruisje.
-- **Logo** (`Logo` in `icons.tsx`, set van 26 november 2026 in `public/merk/`): vanaf 33 px het app-icoon met lichte
-  grond; tot en met 32 px (kop, beheer, favicon `app/icon.svg`) de vereenvoudigde favicon-variant. Beide met een
-  bosgroene rand, zodat de lichte grond in de lichte kop niet wegvalt (R53). Het woordmerk in de kop blijft Geist-tekst;
-  de liggende en gestapelde logo's met ondertitel zijn voor marketing en drukwerk.
+- **Logo** (set van 26 november 2026 in `public/merk/`, README 154): in de kop en de voet het liggende logo, dus het
+  beeldmerk (`BrandMark` in `icons.tsx`: camper, den, heuvel en klokzon; kop 51 px, voet 77 px breed) met daarnaast
+  het woordmerk VrijStaan in Geist. In de voet staat de ondertitel "Camperplaatsengids van Nederland" eronder in
+  gewone letters van 14 px (de kapitalen uit de set zijn kleiner dan de huisregel); in de kop niet (te smal). Het beeldmerk volgt het thema (`--forest`, `--paper`). Het app-icoon (`Logo`, vanaf 33 px) en
+  de vereenvoudigde favicon (tot en met 32 px, `app/icon.svg`) zijn voor beheer, browsertab en startscherm; beide met
+  een bosgroene rand, zodat de lichte grond niet wegvalt (R53).
 - **Knop primair**: bosgroen vlak, witte tekst, 44 px hoog, 8 px hoek, geen rand, geen schaduw.
 - **Knop secundair**: `surface`, 1 px haarlijn (`border-line`), tekst `ink`.
 - **Tekstlink**: bosgroen, onderstreept met `underline-offset-2`.

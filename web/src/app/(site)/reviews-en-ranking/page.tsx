@@ -177,15 +177,13 @@ export default function ReviewsRankingPage() {
         </ul>
       </Section>
 
-      <Section title="Zonder vertrektijd, uitslapers en overige plekken">
-        <p>We verdelen de plekken in drie groepen, elk met een eigen pagina:</p>
+      <Section title="Uitslapers en overige plekken">
+        <p>We verdelen de plekken in twee groepen, elk met een eigen pagina:</p>
         <ul>
           <li>
-            <Link href="/zonder-vertrektijd">Zonder vertrektijd</Link>: de website van de plek zegt dat je vertrekt wanneer
-            je wilt, of je betaalt per 24 uur vanaf je aankomst.
-          </li>
-          <li>
-            <Link href="/uitslapers">Uitslapers</Link>: de vaste vertrektijd is 12:00 of later.
+            <Link href="/uitslapers">Uitslapers</Link>: de website van de plek zegt dat je vertrekt wanneer je wilt of per
+            24 uur betaalt vanaf je aankomst, of de vaste vertrektijd is 12:00 of later. Bij elke plek staat welke van de
+            twee het is.
           </li>
           <li>
             <Link href="/overige-plekken">Overige plekken</Link>: je vertrekt om 11:00 of 11:30, eerder dan 11:00, of we
@@ -193,7 +191,7 @@ export default function ReviewsRankingPage() {
           </li>
         </ul>
         <p>
-          Een plek komt alleen bij &quot;Zonder vertrektijd&quot; als de website dat echt zegt. Tijden voor chalets, verhuur
+          Een plek krijgt alleen &quot;Geen vaste vertrektijd&quot; als de website dat echt zegt. Tijden voor chalets, verhuur
           of de receptie tellen niet mee. Staat er iets tegenstrijdigs op de website, dan laten we de vertrektijd leeg.
         </p>
       </Section>

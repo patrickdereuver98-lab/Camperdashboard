@@ -6,6 +6,7 @@ import { departureKind } from "@/lib/search";
 import { usePlaces } from "@/lib/store";
 import { PROVINCES, type PlaceSummary } from "@/lib/types";
 import { Icon } from "@/components/icons";
+import { ListSkeleton } from "@/components/place-ui";
 import { DepartureForm } from "@/components/departure-form";
 
 const field = "h-12 w-full rounded-lg border border-field bg-surface px-3 focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest";
@@ -50,7 +51,9 @@ export function HelpList() {
 
       {!places ? (
         // Ruimte voor de lijst houden, zodat het blok eronder niet wegschuift als de plekken binnenkomen (CLS)
-        <p role="status" className="mt-4 min-h-[36rem] text-muted">Plekken laden…</p>
+        <div className="mt-4 min-h-[36rem]">
+          <ListSkeleton rows={6} />
+        </div>
       ) : (
         <>
           <p className="mt-3 text-sm text-muted">{list.length.toLocaleString("nl-NL")} plekken</p>

@@ -12,11 +12,11 @@
   - Plaats of Waddeneiland: `/camperplaatsen/<provincie>/<plaats>` (bv. `/camperplaatsen/noord-holland/texel`,
     `/camperplaatsen/zeeland/middelburg`). Een eiland hoort bij een plek op ligging (rechthoek om het eiland), een
     plaats op de plaatsnaam van de plek
-  - Vertrekgroep per provincie: `/zonder-vertrektijd/<provincie>` en `/uitslapers/<provincie>`
+  - Vertrekgroep per provincie: `/uitslapers/<provincie>` (`/zonder-vertrektijd/<provincie>` stuurt door, README 152)
   - Drempel: pas vanaf 3 gepubliceerde plekken een indexeerbare pagina met plek in de sitemap. Daaronder bestaat de
     pagina wel (links blijven werken als het aantal even zakt), met `noindex, follow`. Een plaats zonder plekken of
     een onbekende provincie geeft "Niet gevonden"
-- Gedeelde zoekopdracht: `/zoeken?...`, `/zonder-vertrektijd?...`, `/uitslapers?...` of `/overige-plekken?...` (alle
+- Gedeelde zoekopdracht: `/zoeken?...`, `/uitslapers?...` of `/overige-plekken?...` (alle
   filters staan in de URL)
 - Gedeelde reis: `/mijn-reis?r=<code>`
 - Supportlink uit een mail: `/support/<token>`
@@ -28,7 +28,7 @@
 |---|---|---|---|
 | Start | `/` | Knop **Plekken bij mij in de buurt** (→ `/dichtbij`), zoekveld (bestemming → `/zoeken`), direct daaronder "Hoe wil je staan?" met drie regels (→ `/zonder-vertrektijd`, `/uitslapers`, `/zoeken`), populaire bestemmingen, uitgelichte plekken, voorzieningen (nu open, stroom, lozen, honden), uitleg in drie stappen | Statistieken, alle plekken (voor de bestemmingsfoto's), uitgelichte samenvattingen |
 | Zoeken | `/zoeken` | Lijst of kaart met filters en sortering, alle plekken. De eerste 20 plekken van de zoekopdracht in het adres staan al in de HTML (server); daarna rekent de browser met de hele dataset | Eerste 20 op de server (`getSummaries`), daarna alle samenvattingen (`/api/places`), woonplaatsen (`/api/towns`), adressen en postcodes (`/api/locatie`, PDOK) |
-| Zonder vertrektijd | `/zonder-vertrektijd` | Zelfde zoekscherm, vertrekregel vrij of per 24 uur, allemaal in groen en gelijkwaardig: een regel uit een bron (website, zoekagent met letterlijk citaat, OSM) is genoeg, zonder label "nog niet bevestigd" (besluit eigenaar 18 oktober 2026). Door beheer of de eigenaar bevestigd (Beheer → Vertrektijden) is alleen de tweede sorteersleutel: bij gelijke prijs, afstand of score staat die eerst. Met voorwaarde of afgewezen staat bij Overige | Idem |
+| ~~Zonder vertrektijd~~ | `/zonder-vertrektijd` | Opgegaan in Uitslapers (besluit Patrick, 1 december 2026, README 152): permanente doorverwijzing naar `/uitslapers`, ook per provincie, met de zoekopdracht | — |
 | Uitslapers | `/uitslapers` | Zelfde zoekscherm, vaste vertrektijd 12:00 of later | Idem |
 | Overige plekken | `/overige-plekken` | Zelfde zoekscherm, vertrek vóór 12:00 of onbekend, met keuze: 11:00 tot 12:00 / vóór 11:00 / onbekend | Idem |
 | Provincie | `/camperplaatsen/<provincie>` | Landingspagina: inleiding uit de cijfers (aantal, gratis, zonder vertrektijd, uitslapers, vertrektijd onbekend, gemiddelde nachtprijs zonder toeslagen) → **Bekijk op de kaart** (`/zoeken?provincie=…&kaart=1`), knoppen naar de vertrekgroep-pagina's van de provincie en Gratis plekken → 24 plekken (meest complete gegevens eerst) met link naar alle plekken in het zoekscherm → eilanden → plaatsnamen (met ≥ 3 plekken naar de plaatspagina, anders het zoekscherm rond die plaats). Lijst staat in de HTML (server-side) | Samenvattingen |
@@ -61,7 +61,7 @@
 ## Hoofdroute: vannacht een plek vinden
 
 `Start` → typ plaats, streek, adres of postcode (suggesties tijdens typen) → **Zoeken** (of eerst een regel uit "Hoe wil je staan?") → `Zoeken` (lijst, gesorteerd op Aanbevolen) →
-tik de chip **Zonder vertrektijd** (gaat naar `/zonder-vertrektijd` met dezelfde zoekopdracht; nog een tik zet hem uit) → tik een plek → `Plek` (beslispaneel) →
+tik de chip **Uitslapen** (gaat naar `/uitslapers` met dezelfde zoekopdracht; nog een tik zet hem uit) → tik een plek → `Plek` (beslispaneel) →
 **Route** (opent navigatie) of **Bellen** → **succes:** camperaar rijdt naar de plek.
 
 Snelle variant: `Start` → **Plekken bij mij in de buurt** → `Dichtbij` (locatie toestaan) → kaart en lijst op rijtijd → tik een stip → **Route openen** (meteen) of **Bekijk plek** → `Plek` → **Route openen**.

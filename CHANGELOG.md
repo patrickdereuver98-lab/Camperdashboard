@@ -15,6 +15,19 @@ Elke versie is een stand van `main` met een tag (bijvoorbeeld `v0.9.1`). Wat liv
   `20261124100000_beheer_alleen_met_tweestap` (nog niet live: eerst app koppelen).
 - Open redirect na het inloggen via `/%09/…` dicht (M1).
 
+**Feedback mobiel** (1 december 2026, README 152 tot en met 155)
+- Zonder vertrektijd is opgegaan in Uitslapers: één groep, één chip **Uitslapen**; oude adressen sturen door.
+- Kop op de telefoon: geen menu ⋯ meer buiten de plekpagina, maar losse knoppen voor Hulp, licht/donker, Bewaard en
+  account; op de plekpagina staat Bewaard in het menu. De themaknop zegt "Lichte modus" als het donker is.
+- Foto's op een aanraakscherm: tikken opent niets meer, vegen wel; een knop Vergroten rechtsboven.
+- Laden: Bewaard haalt alleen de bewaarde plekken op (4,7 → 2,5 s op trage 4G); skeletons in plaats van "Laden…"
+  op Bewaard, Route en Doe mee.
+- Inlogmail: eigen Nederlands sjabloon met de code; wacht op Resend als mailserver in Supabase.
+- Bewaking: een bewuste pauze van de scraper door de herlees-rem geeft een waarschuwing in plaats van elk uur een
+  foutmail; CI bewaart de testbrowser en probeert de installatie drie keer (README 155).
+- Logo: kop en voet tonen het liggende logo uit de set (beeldmerk met den en klokzon plus woordmerk) in plaats van
+  het kleine app-icoon (README 154).
+
 **Ontwerpaudit, Bewaard en snel zoeken** (1 december 2026, README 147)
 - Bewaren en de route zijn twee dingen: het hartje bewaart ("vind ik leuk"), **Aan route toevoegen** zet een plek in de
   route. Eén tab **Bewaard** met een schakelaar **Bewaard | Route**; nieuwe pagina `/bewaard`. Wat al in een reis

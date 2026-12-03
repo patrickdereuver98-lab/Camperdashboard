@@ -42,6 +42,14 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // Zonder vertrektijd is opgegaan in Uitslapers (besluit Patrick, 1 december 2026, README 152); oude links en de
+  // provinciepagina's blijven werken. De zoekopdracht (bijv. ?provincie=) gaat vanzelf mee.
+  async redirects() {
+    return [
+      { source: "/zonder-vertrektijd", destination: "/uitslapers", permanent: true },
+      { source: "/zonder-vertrektijd/:provincie", destination: "/uitslapers/:provincie", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {

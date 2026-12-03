@@ -43,7 +43,6 @@ test("provincieslugs gaan heen en terug, ook met een koppelteken", () => {
   assert.equal(provinceSlug("Noord-Holland"), "noord-holland");
   assert.equal(provinceFromSlug("atlantis"), undefined);
   assert.equal(areaPath("Noord-Holland", "texel"), "/camperplaatsen/noord-holland/texel");
-  assert.equal(departurePath("vrij", "Zeeland"), "/zonder-vertrektijd/zeeland");
   assert.equal(departurePath("uitslapers", "Zuid-Holland"), "/uitslapers/zuid-holland");
 });
 
@@ -97,8 +96,8 @@ test("kerncijfers en vertrekgroepen", () => {
     place({ departure: "vast", checkoutUntil: "10:00" }),
   ];
   assert.deepEqual(countsOf(places), { total: 5, free: 1, vrij: 2, uitslapers: 1, unknownDeparture: 1 });
-  assert.equal(inGroup(places, "vrij").length, 2);
-  assert.equal(inGroup(places, "uitslapers").length, 1);
+  // Uitslapers omvat ook geen vaste vertrektijd (README 152): 2 vrij + 1 om 12:00
+  assert.equal(inGroup(places, "uitslapers").length, 3);
 });
 
 test("inleiding zegt alleen wat de cijfers zeggen", () => {
@@ -111,11 +110,11 @@ test("inleiding zegt alleen wat de cijfers zeggen", () => {
   assert.deepEqual(areaIntro("in Veere", { total: 1, free: 0, vrij: 0, uitslapers: 0, unknownDeparture: 0 }), ["Er staat 1 camperplaats in Veere in de gids."]);
   assert.deepEqual(areaIntro("in Veere", { total: 0, free: 0, vrij: 0, uitslapers: 0, unknownDeparture: 0 }), ["Er staan nog geen camperplaatsen in Veere in de gids."]);
   assert.equal(
-    departureIntro("vrij", "Zeeland", 14, 3),
-    "Er zijn 14 camperplaatsen in Zeeland waar je vertrekt wanneer je wilt of per 24 uur betaalt vanaf aankomst. 3 daarvan zijn gratis.",
+    departureIntro("uitslapers", "Zeeland", 14, 3),
+    "Er zijn 14 camperplaatsen in Zeeland waar je geen vaste vertrektijd hebt of pas om 12:00 of later weg hoeft. 3 daarvan zijn gratis.",
   );
-  assert.equal(departureIntro("uitslapers", "Utrecht", 1, 0), "Er is 1 camperplaats in Utrecht waar je pas om 12:00 of later weg hoeft.");
-  assert.match(departureIntro("vrij", "Flevoland", 0, 0), /nog geen camperplaatsen/);
+  assert.equal(departureIntro("uitslapers", "Utrecht", 1, 0), "Er is 1 camperplaats in Utrecht waar je geen vaste vertrektijd hebt of pas om 12:00 of later weg hoeft.");
+  assert.match(departureIntro("uitslapers", "Flevoland", 0, 0), /nog geen camperplaatsen/);
 });
 
 test("volgorde: volledigheid, dan foto, dan score met reviews, dan naam", () => {

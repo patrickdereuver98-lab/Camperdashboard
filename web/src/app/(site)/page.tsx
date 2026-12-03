@@ -47,20 +47,12 @@ export default async function Home() {
   // Kleur betekent iets (stijlgids §3, review R53): groen = geen vaste vertrektijd, blauw = uitslapers, "Alle" is neutraal
   const ways: { href: string; title: string; text: string; count: number; sign: SignName; tone: "forest" | "lake" | "neutral" }[] = [
     {
-      href: searchHref({ departure: "vrij" }),
-      title: "Zonder vertrektijd",
-      text: "Blijf zolang je wilt, of betaal per 24 uur.",
-      count: stats.freeDeparture,
-      sign: "clock",
-      tone: "forest",
-    },
-    {
       href: searchHref({ departure: "uitslapers" }),
       title: "Voor uitslapers",
-      text: "Vertrek om 12:00 of later.",
-      count: stats.lateCheckout,
+      text: "Geen vaste vertrektijd, of pas om 12:00 of later weg.",
+      count: stats.freeDeparture + stats.lateCheckout,
       sign: "clock",
-      tone: "lake",
+      tone: "forest",
     },
     {
       href: "/zoeken",

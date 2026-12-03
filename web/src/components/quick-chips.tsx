@@ -13,7 +13,7 @@ import { quickChips, type QuickChipKey } from "@/lib/quick-chips";
 export function QuickChips({ filters, onChange, onFilters }: { filters: Filters; onChange: (f: Filters) => void; onFilters: () => void }) {
   const chips = quickChips(filters);
   const icon: Partial<Record<QuickChipKey, React.ReactNode>> = {
-    vrij: <Icon name="clock" size={17} />,
+    uitslapers: <Icon name="clock" size={17} />,
   };
   return (
     <div role="group" aria-label="Snel filteren" className="no-scrollbar -mx-3 flex gap-2 overflow-x-auto px-3 py-1 sm:mx-0 sm:flex-wrap sm:px-0">

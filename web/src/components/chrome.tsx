@@ -10,7 +10,7 @@ import { useDarkTheme } from "@/lib/use-media";
 import { useSaved, useTrip } from "@/lib/store";
 import { useLastSearch } from "@/lib/last-search";
 import { track } from "@/lib/track";
-import { Icon, Logo, type IconName } from "./icons";
+import { BrandMark, Icon, type IconName } from "./icons";
 import { PlaceHeaderBar } from "./place-header";
 
 const NAV: { href: string; label: string; icon: IconName }[] = [
@@ -21,7 +21,7 @@ const NAV: { href: string; label: string; icon: IconName }[] = [
 ];
 
 // De vertrekpagina's en provinciepagina's zijn zoekresultaten: daar hoort het tabblad Zoeken bij
-const SEARCH_PATHS = ["/zonder-vertrektijd", "/uitslapers", "/overige-plekken", "/camperplaatsen"];
+const SEARCH_PATHS = ["/uitslapers", "/overige-plekken", "/camperplaatsen"];
 
 const activeIn = (pathname: string) => (href: string) =>
   href === "/"
@@ -90,11 +90,12 @@ function HeaderView({ pathname }: { pathname: string }) {
         {/* Plekpagina op de telefoon: geen logo, maar de naam (bij scrollen) en Bewaren (place-header.tsx, V3) */}
         {onPlace && <PlaceHeaderBar />}
         <Link href="/" className={`flex h-11 min-w-11 items-center justify-center gap-2.5 ${onPlace ? "max-md:hidden" : ""}`} aria-label="VrijStaan, naar de startpagina">
-          <Logo size={30} />
+          {/* Liggend logo uit de set (README 154): beeldmerk met den en klokzon, daarnaast het woordmerk */}
+          <BrandMark width={51} className="shrink-0" />
           {/* Op een heel smal scherm (onder 360 px, of met de terugknop erbij) alleen het logo, zodat Inloggen in beeld blijft;
               de naam staat dan in het aria-label van de link */}
           <span
-            className={`font-semibold tracking-tight text-forest sm:text-xl ${onPlace ? "hidden min-[400px]:inline" : "hidden min-[350px]:inline"}`}
+            className={`font-semibold tracking-tight text-forest sm:text-xl ${onPlace ? "hidden min-[400px]:inline" : "hidden min-[420px]:inline lg:inline"}`}
           >
             VrijStaan
           </span>
@@ -105,7 +106,7 @@ function HeaderView({ pathname }: { pathname: string }) {
               key={n.href}
               href={n.href === "/zoeken" ? lastSearch : n.href}
               aria-current={isActive(n.href) ? "page" : undefined}
-              className="flex h-11 items-center gap-2 rounded-lg px-4 font-semibold text-ink-2 transition-colors hover:bg-sunken hover:text-ink aria-[current=page]:bg-forest-tint aria-[current=page]:text-forest"
+              className="flex h-11 items-center gap-2 rounded-lg px-3 font-semibold text-ink-2 transition-colors hover:bg-sunken xl:px-4 hover:text-ink aria-[current=page]:bg-forest-tint aria-[current=page]:text-forest"
             >
               <Icon name={n.icon} size={19} />
               {n.label}
@@ -115,19 +116,20 @@ function HeaderView({ pathname }: { pathname: string }) {
           <Link
             href="/veelgestelde-vragen"
             aria-current={isActive("/veelgestelde-vragen") ? "page" : undefined}
-            className="flex h-11 items-center gap-2 rounded-lg px-4 font-semibold text-ink-2 transition-colors hover:bg-sunken hover:text-ink aria-[current=page]:bg-forest-tint aria-[current=page]:text-forest"
+            className="flex h-11 items-center gap-2 rounded-lg px-3 font-semibold text-ink-2 transition-colors hover:bg-sunken xl:px-4 hover:text-ink aria-[current=page]:bg-forest-tint aria-[current=page]:text-forest"
           >
             <Icon name="help" size={19} />
             Hulp
           </Link>
           <Link
             href="/plek-aanmelden"
-            className="ml-2 flex h-11 items-center rounded-lg border border-line px-4 font-semibold text-ink-2 transition-colors hover:border-forest hover:text-forest"
+            className="ml-2 flex h-11 items-center rounded-lg border border-line px-3 font-semibold xl:px-4 text-ink-2 transition-colors hover:border-forest hover:text-forest"
           >
             Plek aanmelden
           </Link>
         </nav>
-        <div className="ml-auto flex items-center lg:hidden">
+        {/* flex-wrap: met tekst op 200% (knoppen in rem) mag de groep naar een tweede regel in plaats van uit beeld te lopen */}
+        <div className="ml-auto flex flex-wrap items-center justify-end lg:hidden">
           <Link
             href="/plek-aanmelden"
             className={`grid h-11 w-11 place-items-center rounded-md text-ink-2 hover:bg-sunken ${onPlace ? "max-md:hidden" : ""}`}
@@ -135,8 +137,33 @@ function HeaderView({ pathname }: { pathname: string }) {
           >
             <Icon name="plus" size={22} />
           </Link>
-          {/* Hulp en licht/donker in één menu (UI/UX-plan T39, 26 november 2026): op de telefoon hoogstens drie knoppen */}
-          <MoreMenu pathname={pathname} helpActive={isActive("/veelgestelde-vragen")} onPlace={onPlace} />
+          {onPlace ? (
+            // Plekpagina: geen tabbalk onderaan, dus Bewaard, Delen, Plek aanmelden en account in het menu
+            <MoreMenu pathname={pathname} helpActive={isActive("/veelgestelde-vragen")} onPlace />
+          ) : (
+            // Gewone pagina's: het menu had maar twee keuzes; nu losse knoppen (Patrick, 1 december 2026)
+            <>
+              <Link
+                href="/veelgestelde-vragen"
+                aria-current={isActive("/veelgestelde-vragen") ? "page" : undefined}
+                className="grid h-11 w-11 place-items-center rounded-md text-ink-2 hover:bg-sunken aria-[current=page]:text-forest"
+                aria-label="Hulp"
+              >
+                <Icon name="help" size={22} />
+              </Link>
+              <ThemeButton />
+              <Link
+                href="/bewaard"
+                aria-current={isActive("/bewaard") ? "page" : undefined}
+                className="relative grid h-11 w-11 place-items-center rounded-md text-ink-2 hover:bg-sunken aria-[current=page]:text-forest"
+              >
+                {/* Naam als tekst, niet als aria-label: de zichtbare teller hoort in de naam ("Bewaard 3", WCAG 2.5.3) */}
+                <span className="sr-only">Bewaard</span>
+                <Icon name="heart" size={22} />
+                <TripBadge className="absolute -top-1 -right-1" />
+              </Link>
+            </>
+          )}
         </div>
         <div className="hidden lg:block">
           <ThemeButton />
@@ -158,18 +185,19 @@ function ThemeButton() {
     <button
       type="button"
       onClick={() => setTheme(currentTheme() === "dark" ? "light" : "dark")}
-      aria-label="Donkere modus"
       aria-pressed={dark}
       data-testid="theme-button"
       className="grid h-11 w-11 shrink-0 place-items-center rounded-md text-ink-2 hover:bg-sunken hover:text-ink lg:ml-1"
     >
+      <span className="sr-only dark:hidden">Donkere modus</span>
+      <span className="sr-only hidden dark:inline">Lichte modus</span>
       <Icon name="moon" size={21} className="dark:hidden" />
       <Icon name="sun" size={22} className="hidden dark:block" />
     </button>
   );
 }
 
-/** Menu "Meer" in de telefoonkop: Hulp en licht/donker. Escape of een tik ernaast sluit het, focus gaat terug. */
+/** Menu "Meer" op de plekpagina (telefoon): Bewaard, Delen, Plek aanmelden, account, Hulp en licht/donker. Escape of een tik ernaast sluit het, focus gaat terug. */
 function MoreMenu({ pathname, helpActive, onPlace = false }: { pathname: string; helpActive: boolean; onPlace?: boolean }) {
   // Open op één pad: na het navigeren is het menu vanzelf dicht (pad uit de kop, die het binnen Suspense leest)
   const [openAt, setOpenAt] = useState<string | null>(null);
@@ -232,7 +260,9 @@ function MoreMenu({ pathname, helpActive, onPlace = false }: { pathname: string;
           >
             <Icon name="moon" size={20} className="dark:hidden" />
             <Icon name="sun" size={20} className="hidden dark:block" />
-            Donkere modus
+            {/* Het label zegt waar je naartoe gaat: in donker "Lichte modus" (Patrick, 1 december 2026) */}
+            <span className="dark:hidden">Donkere modus</span>
+            <span className="hidden dark:inline">Lichte modus</span>
           </button>
         </div>
       )}
@@ -268,6 +298,9 @@ function PlaceMenuItems({ className, onDone }: { className: string; onDone: () =
   }
   return (
     <>
+      <Link href="/bewaard" onClick={onDone} className={className}>
+        <Icon name="heart" size={20} /> Bewaard
+      </Link>
       <button type="button" onClick={share} className={className} data-testid="menu-share">
         <Icon name={copied ? "check" : "share"} size={20} /> {copied ? "Link gekopieerd" : "Delen"}
       </button>

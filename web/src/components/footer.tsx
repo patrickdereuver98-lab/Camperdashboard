@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { PROVINCES } from "@/lib/types";
 import { searchHref } from "@/lib/search";
-import { Logo } from "./icons";
+import { BrandMark } from "./icons";
 import { CookieSettingsLink } from "./cookie-banner";
 
 const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
@@ -13,7 +13,6 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
     title: "Camperplaatsen",
     links: [
       { href: "/zoeken", label: "Alle camperplaatsen" },
-      { href: "/zonder-vertrektijd", label: "Zonder vertrektijd" },
       { href: "/uitslapers", label: "Voor uitslapers" },
       { href: "/overige-plekken", label: "Overige plekken" },
       { href: "/dichtbij", label: "Plekken dichtbij" },
@@ -48,7 +47,7 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
 ];
 
 /** Taakpagina's: daar sluit de footer de taak af en is hij geen tweede sitemap (UI/UX-plan T40, 26 november 2026) */
-const TASK_PATHS = ["/plek/", "/zoeken", "/zonder-vertrektijd", "/uitslapers", "/overige-plekken", "/dichtbij", "/mijn-reis", "/bewaard"];
+const TASK_PATHS = ["/plek/", "/zoeken", "/uitslapers", "/overige-plekken", "/dichtbij", "/mijn-reis", "/bewaard"];
 
 const ATTRIBUTION = (
   <p className="text-sm text-muted">
@@ -77,9 +76,14 @@ function FullFooter() {
     <footer className="mt-16 border-t border-line bg-surface">
       <div className="mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-8 px-4 py-10 sm:px-6 md:grid-cols-[1.3fr_repeat(3,1fr)] md:gap-10 md:py-12">
         <div className="col-span-2 md:col-span-1">
-          <Link href="/" className="inline-flex h-11 items-center gap-2.5">
-            <Logo />
-            <span className="font-display text-h2 font-semibold text-forest">VrijStaan</span>
+          <Link href="/" className="inline-flex items-center gap-3">
+            <BrandMark width={77} className="shrink-0" />
+            <span className="leading-tight">
+              <span className="block font-display text-h2 font-semibold text-forest">VrijStaan</span>
+              <span className="block text-sm text-ink-2 min-[360px]:whitespace-nowrap">
+                Camperplaatsengids van Nederland
+              </span>
+            </span>
           </Link>
           <p className="mt-4 max-w-xs text-ink-2">
             Onafhankelijke gids voor camperplaatsen in Nederland. Je ziet hier alleen plekken waarvan we de belangrijkste

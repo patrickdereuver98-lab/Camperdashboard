@@ -5,27 +5,22 @@ import { DEFAULT_FILTERS, searchHref } from "../src/lib/search";
 
 const chip = (f = DEFAULT_FILTERS, key: string) => quickChips(f).find((c) => c.key === key)!;
 
-test("vier snelle chips, allemaal uit bij de standaardfilters (UI/UX-plan T13, R49)", () => {
+test("drie snelle chips, allemaal uit bij de standaardfilters (UI/UX-plan T13, R49; README 152)", () => {
   const chips = quickChips(DEFAULT_FILTERS);
-  assert.deepEqual(chips.map((c) => c.label), ["Zonder vertrektijd", "Vertrek 12:00 of later", "Nu open", "Voorzieningen"]);
+  assert.deepEqual(chips.map((c) => c.label), ["Uitslapen", "Nu open", "Voorzieningen"]);
   assert.ok(chips.every((c) => !c.on));
 });
 
-test("Zonder vertrektijd gaat naar de eigen pagina en weer terug", () => {
-  const on = chip(DEFAULT_FILTERS, "vrij").toggle();
-  assert.equal(on.departure, "vrij");
-  assert.equal(searchHref(on), "/zonder-vertrektijd");
-  assert.equal(chip(on, "vrij").on, true);
-  assert.equal(searchHref(chip(on, "vrij").toggle()), "/zoeken");
-});
-
-test("12:00 of later gaat naar uitslapers en vervangt Zonder vertrektijd", () => {
-  const vrij = chip(DEFAULT_FILTERS, "vrij").toggle();
-  const laat = chip(vrij, "uitslapers").toggle();
-  assert.equal(laat.departure, "uitslapers");
-  assert.equal(searchHref(laat), "/uitslapers");
-  assert.equal(chip(laat, "vrij").on, false);
-  assert.equal(chip(laat, "uitslapers").toggle().departure, undefined);
+test("Uitslapen gaat naar /uitslapers en weer terug; een oude link met vrij telt ook als aan", () => {
+  const on = chip(DEFAULT_FILTERS, "uitslapers").toggle();
+  assert.equal(on.departure, "uitslapers");
+  assert.equal(searchHref(on), "/uitslapers");
+  assert.equal(chip(on, "uitslapers").on, true);
+  assert.equal(searchHref(chip(on, "uitslapers").toggle()), "/zoeken");
+  const oud = { ...DEFAULT_FILTERS, departure: "vrij" as const };
+  assert.equal(chip(oud, "uitslapers").on, true);
+  assert.equal(chip(oud, "uitslapers").toggle().departure, undefined);
+  assert.equal(searchHref(oud), "/uitslapers");
 });
 
 test("Nu open is een schakelaar; Voorzieningen staat aan zodra er een voorziening gekozen is", () => {
