@@ -19,7 +19,7 @@ code niet bij de documenten, dan is dat een open punt (zie onder).
 
 Verwante documenten: `docs/HANDLEIDING.md` (draaien, online zetten, beheren), `docs/design.md` (ontwerpdetails),
 `docs/onderzoek.md` (vooronderzoek), `docs/review-2026-10.md` (review en wijzigingsplan, oktober 2026), `docs/review-2026-11.md` (review en aanpasplan, november 2026), `docs/review-2026-11-16.md` (review met nadruk op data en scraping, 16 november 2026),
-`docs/audit-2026-10.md` (audit 12 oktober), `docs/review/` (feature review), `docs/samenwerking.md` (hoe de PR's van
+`docs/archief/` (audit 12 oktober, reviews van oktober en oude plannen), `docs/review/` (feature review), `docs/samenwerking.md` (hoe de PR's van
 oktober zijn samengevoegd), `docs/stijlgids.md` (uiterlijk), `docs/draaiboek.md` (terugdraaien, back-up, bewaking) en
 [`plan.md`](../../plan.md) (wat nog openstaat).
 
