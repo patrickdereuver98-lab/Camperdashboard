@@ -1,5 +1,6 @@
 // Mijn reis naar buiten: Google Maps (in delen, want Google neemt maar 9 tussenpunten), GPX voor het
 // navigatiesysteem in de camper, en een agendabestand (.ics) met de overnachtingen.
+import { escapeMarkup } from "./escape";
 import type { LatLng } from "./geo";
 
 /** Google Maps neemt in een routelink maximaal 9 tussenpunten (plus vertrek en bestemming) */
@@ -40,7 +41,7 @@ export function googleMapsParts(stops: LatLng[], start?: LatLng | null, end?: La
   return parts;
 }
 
-const xml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const xml = escapeMarkup;
 const coord = (n: number) => n.toFixed(6);
 
 export interface ExportStop extends LatLng {

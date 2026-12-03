@@ -1,4 +1,5 @@
 import { SITE_URL } from "./env";
+import { escapeMarkup } from "./escape";
 
 /**
  * AI Outreach Loop, stap 2: automatisch een korte mail naar eigenaren met een bekend e-mailadres, via Resend.
@@ -49,7 +50,7 @@ export function cleanName(name: string): string {
   return name.replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) || "jullie plek";
 }
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const esc = escapeMarkup;
 
 /** Wat we nu van de aankomst weten, in woorden */
 export function arrivalLine(i: Pick<OutreachItem, "checkin_from" | "checkin_until">): string {
