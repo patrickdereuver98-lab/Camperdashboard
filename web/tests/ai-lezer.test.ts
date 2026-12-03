@@ -289,3 +289,37 @@ test("check-out before 11 a.m. is 11:00", () => {
   const text = site({ "https://a.nl/en": `<p>${zin}</p>` });
   assert.equal(fields({ vertrekregel: "vast", vertrektijd: "11:00", vertrek_citaat: zin }, text).checkout_until, "11:00");
 });
+
+test("citaat: leestekens tellen niet, een kopje erboven mag mee, twee losse zinnen niet (README 159)", () => {
+  // Zoals de tekst in private.page_texts staat: per pagina "### adres", daarna één regel per alinea
+  const text = [
+    "### https://a.nl/info",
+    "Aankomst",
+    "Deze is mogelijk na 14:00 en tot 18:00 behalve op zondag.",
+    "Vertrek is vóór 11:00 uur.",
+    "Camperplaats De Heide kost € 18,50.",
+    "### https://a.nl/tijden",
+    "Aankomst: Dagelijks tussen 13. 00 en 20. 00 uur.",
+  ].join("\n");
+  // De AI zet een puntkomma tussen kopje en zin
+  assert.equal(quoteSource("Aankomst; Deze is mogelijk na 14:00 en tot 18:00 behalve op zondag.", text), "https://a.nl/info");
+  // Opmaakfout "13. 00" op de site, de AI schrijft "13.00"
+  assert.equal(quoteSource("Aankomst: Dagelijks tussen 13.00 en 20.00 uur.", text), "https://a.nl/tijden");
+  // Een zin met punt is geen kopje: niet over twee zinnen heen
+  assert.equal(quoteSource("Vertrek is vóór 11:00 uur. Camperplaats De Heide", text), undefined);
+  // Andere tijd blijft fout
+  assert.equal(quoteSource("Aankomst: Dagelijks tussen 13.00 en 21.00 uur.", text), undefined);
+  assert.deepEqual(times("dagelijks tussen 13. 00 en 20. 00 uur"), ["13:00", "20:00"]);
+  const v = verifyAnswer({ laatste_aankomst: "20:00", laatste_aankomst_citaat: "Aankomst: Dagelijks tussen 13.00 en 20.00 uur." }, text);
+  assert.deepEqual(v.proposals.map((p) => [p.field, p.value]), [["checkin_until", "20:00"]]);
+});
+
+test("aankomst: het onderwerp mag in het kopje boven de regel staan, niet in een losse zin erboven (README 159)", () => {
+  const text = ["### https://a.nl/info", "Aankomst", "Van 14.00 tot 17.00 uur, ook op zondag.", "### https://b.nl/info", "Aankomst kan altijd.", "Van 14.00 tot 17.00 uur, ook op zondag."].join("\n");
+  const ok = verifyAnswer({ laatste_aankomst: "17:00", laatste_aankomst_citaat: "Van 14.00 tot 17.00 uur, ook op zondag." }, text.split("### https://b.nl")[0]);
+  assert.deepEqual(ok.proposals.map((p) => [p.field, p.value]), [["checkin_until", "17:00"]]);
+  // Boven de regel staat een zin (met punt), geen kopje: geen onderwerp, dus afgewezen
+  const no = verifyAnswer({ laatste_aankomst: "17:00", laatste_aankomst_citaat: "Van 14.00 tot 17.00 uur, ook op zondag." }, `### https://b.nl/info\nAankomst kan altijd.\nVan 14.00 tot 17.00 uur, ook op zondag.`);
+  assert.equal(no.proposals.length, 0);
+  assert.match(no.rejected[0], /gaat niet over aankomst/);
+});

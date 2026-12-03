@@ -13,6 +13,8 @@ import { byClusterSize, CLUSTER_RADIUS, clusterColors, popupProps, toGeoJSON, ty
 import { currentTheme } from "@/lib/theme";
 import { useDarkTheme } from "@/lib/use-media";
 import { SaveButton } from "./place-ui";
+import { NavigateButton } from "./navigate";
+import { cleanServicePoints, serviceFee, serviceGeoJSON, serviceHours, serviceLabel, type ServicePoint } from "@/lib/service-points";
 
 export const NL_BOUNDS: [[number, number], [number, number]] = [
   [3.3, 50.75],
@@ -55,6 +57,22 @@ function PopupCard({ p, departures }: { p: PopupProps; departures: boolean }) {
   );
 }
 
+/** Pop-up van een los loospunt of waterpunt: wat het is, kosten als we die weten, en Route openen. Geen plekpagina. */
+function ServiceCard({ p }: { p: ServicePoint }) {
+  const details = [serviceFee(p), serviceHours(p)].filter(Boolean).join(", ");
+  return (
+    <div className="w-56 px-3 pt-2.5 pb-1 text-ink">
+      <p className="pr-8 font-display text-base leading-snug font-semibold">{serviceLabel(p)}</p>
+      {p.name && <p className="mt-1 text-sm text-ink-2">{p.name}</p>}
+      {details && <p className="mt-1 text-sm text-muted">{details}</p>}
+      <p className="mt-1 text-sm text-muted">Geen overnachtingsplek.</p>
+      <NavigateButton to={{ lat: p.lat, lng: p.lng }} slug={`servicepunt-${p.id}`} className="-my-1 inline-flex h-11 items-center text-sm font-semibold text-forest underline underline-offset-2">
+        Route openen
+      </NavigateButton>
+    </div>
+  );
+}
+
 export function PlaceMap({
   places,
   highlight,
@@ -71,6 +89,7 @@ export function PlaceMap({
   locate = false,
   onSearchArea,
   pins,
+  services = false,
   className = "",
 }: {
   places: MapPlace[];
@@ -98,13 +117,23 @@ export function PlaceMap({
   onSearchArea?: (center: LatLng, radiusKm: number) => void;
   /** Eigen punten (Mijn reis): een gestippelde ruit met nummer, geen popup en geen link; ze tellen mee bij inzoomen */
   pins?: (LatLng & { label: string; number?: number })[];
+  /** Schakelaar "Lozen en water": losse loospunten en waterpunten als eigen laag (README 157) */
+  services?: boolean;
   className?: string;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
   const popupRef = useRef<Popup | null>(null);
   // Inhoud van de open popup: React rendert die via een portal in het vak van MapLibre
-  const [openPopup, setOpenPopup] = useState<{ node: HTMLElement; props: PopupProps } | null>(null);
+  const [openPopup, setOpenPopup] = useState<{ node: HTMLElement; props?: PopupProps; service?: ServicePoint } | null>(null);
+  // Laag "Lozen en water": pas ophalen bij de eerste keer aanzetten
+  const [servicesOn, setServicesOn] = useState(false);
+  const [servicePoints, setServicePoints] = useState<ServicePoint[] | null>(null);
+  const [servicesFailed, setServicesFailed] = useState(false);
+  const latestServices = useRef<ServicePoint[] | null>(null);
+  useEffect(() => {
+    latestServices.current = servicePoints;
+  }, [servicePoints]);
   const userMarker = useRef<{ remove(): void } | null>(null);
   const pinMarkers = useRef<{ remove(): void }[]>([]);
   const [ready, setReady] = useState(false);
@@ -473,6 +502,73 @@ export function PlaceMap({
       map.easeTo({ center: [p.lng, p.lat], offset: [0, -h * 0.2], duration: 350 });
   }, [focus, ready]);
 
+  // Lozen en water: ophalen bij de eerste keer aanzetten
+  useEffect(() => {
+    if (!servicesOn || servicePoints || servicesFailed) return;
+    let alive = true;
+    fetch("/api/service-points")
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then(
+        (rows) => alive && setServicePoints(cleanServicePoints(rows)),
+        () => alive && setServicesFailed(true),
+      );
+    return () => {
+      alive = false;
+    };
+  }, [servicesOn, servicePoints, servicesFailed]);
+
+  // Laag in de kaart (opnieuw na een themawissel: dan is het een nieuwe kaart), onder de plekken
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || !servicePoints) return;
+    if (!map.getSource("services")) {
+      const css = getComputedStyle(document.documentElement);
+      const lake = css.getPropertyValue("--lake").trim() || "#2f6f7e";
+      const surface = css.getPropertyValue("--surface").trim() || "#ffffff";
+      map.addSource("services", { type: "geojson", data: serviceGeoJSON(servicePoints) });
+      const below = map.getLayer("clusters") ? "clusters" : undefined;
+      // Waterpunt: vol meerblauw; loospunt: wit met een meerblauwe rand (in de pop-up staat wat het is)
+      map.addLayer(
+        {
+          id: "services-dot",
+          type: "circle",
+          source: "services",
+          paint: {
+            "circle-radius": 6,
+            "circle-color": ["case", ["==", ["get", "type"], "water"], lake, surface],
+            "circle-stroke-color": lake,
+            "circle-stroke-width": 2.5,
+          },
+        },
+        below,
+      );
+      map.addLayer({ id: "services-hit", type: "circle", source: "services", paint: { "circle-radius": HIT_RADIUS, "circle-opacity": 0 } }, below);
+      map.on("click", "services-hit", async (e) => {
+        const f = e.features?.[0];
+        if (!f) return;
+        // Een plek eronder gaat voor: die heeft zijn eigen pop-up
+        if (map.queryRenderedFeatures(e.point, { layers: ["points-hit", "clusters-hit"].filter((id) => map.getLayer(id)) }).length) return;
+        const point = latestServices.current?.find((p) => p.id === f.properties?.id);
+        if (!point) return;
+        // Al geladen door de kaart zelf: dit haalt niets nieuws op
+        const { Popup: MlPopup } = await import("maplibre-gl");
+        popupRef.current?.remove();
+        const node = document.createElement("div");
+        const next = new MlPopup({ offset: 10, maxWidth: "240px" })
+          .setLngLat([point.lng, point.lat])
+          .setDOMContent(node)
+          .addTo(map);
+        next.on("close", () => setOpenPopup((cur) => (cur?.node === node ? null : cur)));
+        popupRef.current = next;
+        setOpenPopup({ node, service: point });
+      });
+      map.on("mouseenter", "services-hit", () => (map.getCanvas().style.cursor = "pointer"));
+      map.on("mouseleave", "services-hit", () => (map.getCanvas().style.cursor = ""));
+    }
+    for (const id of ["services-dot", "services-hit"]) map.setLayoutProperty(id, "visibility", servicesOn ? "visible" : "none");
+    if (!servicesOn && openPopup?.service) popupRef.current?.remove();
+  }, [ready, servicesOn, servicePoints, openPopup?.service]);
+
   function locateMe() {
     if (!("geolocation" in navigator)) return setLocating("denied");
     setLocating("busy");
@@ -505,7 +601,8 @@ export function PlaceMap({
     <div className={`relative overflow-hidden bg-sunken ${className}`}>
       {/* Inline: maplibre-gl.css (zonder cascade layer) zet position: relative en wint van utilities */}
       <div ref={el} style={{ position: "absolute", inset: 0 }} />
-      {openPopup && createPortal(<PopupCard p={openPopup.props} departures={departures} />, openPopup.node)}
+      {openPopup?.props && createPortal(<PopupCard p={openPopup.props} departures={departures} />, openPopup.node)}
+      {openPopup?.service && createPortal(<ServiceCard p={openPopup.service} />, openPopup.node)}
       {!ready && !failed && <div className="absolute inset-0 grid place-items-center text-muted">Kaart laden…</div>}
       {ready && onSearchArea && moved && (
         <button
@@ -527,6 +624,30 @@ export function PlaceMap({
         >
           <Icon name="locate" size={20} className={locating === "busy" ? "animate-pulse" : undefined} />
         </button>
+      )}
+      {ready && services && (
+        <div className="absolute top-16 left-3 z-10 flex flex-col items-start gap-1">
+          <button
+            type="button"
+            aria-pressed={servicesOn}
+            onClick={() => {
+              setServicesFailed(false);
+              setServicesOn((on) => !on);
+            }}
+            className={`flex h-11 items-center gap-2 rounded-full border px-4 font-semibold shadow-float transition-colors ${
+              servicesOn ? "border-forest bg-forest text-on-forest" : "border-line bg-surface text-ink"
+            }`}
+          >
+            <span aria-hidden="true" className={`h-3 w-3 rounded-full border-2 ${servicesOn ? "border-on-forest bg-on-forest/40" : "border-lake bg-lake"}`} />
+            Lozen en water
+            {servicesOn && <Icon name="check" size={16} />}
+          </button>
+          {servicesOn && servicesFailed && (
+            <p role="alert" className="rounded-md bg-surface px-3 py-1.5 text-sm text-alert shadow-float">
+              Loospunten konden niet worden geladen.
+            </p>
+          )}
+        </div>
       )}
       {failed && (
         <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-ink-2">

@@ -7,6 +7,8 @@
 //
 // Ronde 26 november 2026: de controle herkende "geen aankomst- of vertrektijden" niet als vrij vertrek en wees
 // kampeertijden af als de zin ook chalets noemde.
+// Ronde 3 december 2026 (README 159): leestekens tellen niet meer en een kopje boven de regel mag mee in het citaat.
+// Sindsdien ook aankomsttijden en conceptplekken: alleen velden die bij de plek nog leeg zijn.
 import { AI_VERSION, cleanText, verifyAnswer, type AiAnswer } from "../supabase/functions/pipeline/ai.ts";
 
 const PROJECT = "qkrmthrhwmmmwswmfgwc";
@@ -30,29 +32,44 @@ const lit = (s: string) => {
   return `${tag}${s}${tag}`;
 };
 
-type Row = { place_id: string; name: string; hash: string; ai_model: string | null; text: string; ai_result: { antwoord?: AiAnswer } };
+type Row = {
+  place_id: string;
+  name: string;
+  hash: string;
+  ai_model: string | null;
+  text: string;
+  ai_result: { antwoord?: AiAnswer };
+  departure: string | null;
+  checkin_from: string | null;
+  checkin_until: string | null;
+};
+const FIELDS = ["departure", "checkout_until", "checkin_from", "checkin_until"] as const;
 
 const rows = await sql<Row>(`
-  select t.place_id, p.name, t.ai_hash as hash, t.ai_model, t.text, t.ai_result
+  select t.place_id, p.name, t.ai_hash as hash, t.ai_model, t.text, t.ai_result, p.departure, p.checkin_from::text, p.checkin_until::text
     from private.page_texts t join public.places p on p.id = t.place_id
-   where p.status = 'published' and p.departure is null and t.ai_result ? 'antwoord' and t.ai_hash is not null`);
+   where p.status in ('published', 'draft') and p.merged_into is null
+     and (p.departure is null or p.checkin_from is null or p.checkin_until is null)
+     and t.ai_result ? 'antwoord' and t.ai_hash is not null`);
+const count: Record<string, number> = {};
 
 let found = 0;
 let written = 0;
 for (const r of rows) {
   const answer = r.ai_result.antwoord ?? {};
   const verdict = verifyAnswer(answer, cleanText(r.text));
-  const proposals = verdict.proposals.filter((p) => p.field === "departure" || p.field === "checkout_until");
+  // Alleen wat bij de plek nog leeg is; de vertrektijd gaat mee met een nieuwe vertrekregel
+  const empty = (f: string) => (f === "checkout_until" ? r.departure == null : r[f as "departure" | "checkin_from" | "checkin_until"] == null);
+  const proposals = verdict.proposals.filter((p) => (FIELDS as readonly string[]).includes(p.field) && empty(p.field));
   if (!proposals.length) continue;
   found++;
-  const dep = proposals.find((p) => p.field === "departure");
-  const out = proposals.find((p) => p.field === "checkout_until");
-  console.log(`${r.name}: ${dep?.value}${out ? ` ${out.value}` : ""}${dep?.confirmed ? " (extractor bevestigt)" : ""}\n   "${String(dep?.quote ?? "").slice(0, 140)}"`);
+  for (const p of proposals) count[p.field] = (count[p.field] ?? 0) + 1;
+  console.log(`${r.name}: ${proposals.map((p) => `${p.field}=${p.value}`).join(", ")}\n   "${String(proposals[0].quote ?? "").slice(0, 140)}"`);
   if (!write) continue;
-  const result = { versie: AI_VERSION, antwoord: answer, afgewezen: verdict.rejected, herbeoordeeld: "2026-11-26" };
+  const result = { versie: AI_VERSION, antwoord: answer, afgewezen: verdict.rejected, herbeoordeeld: "2026-12-03" };
   const [res] = await sql<{ r: { proposals?: number } }>(
     `select public.apply_ai_reading('${r.place_id}'::uuid, ${lit(r.hash)}, ${lit(r.ai_model ?? "gemini-2.5-flash")}, ${lit(JSON.stringify(result))}::jsonb, ${lit(JSON.stringify(proposals))}::jsonb, null, null) as r`,
   );
   written += res?.r?.proposals ?? 0;
 }
-console.log(`\n${rows.length} lezingen bekeken, ${found} plekken met een vertrekregel die nu door de controle komt${write ? `, ${written} voorstellen geschreven` : " (proef, niets geschreven)"}`);
+console.log(`\n${rows.length} lezingen bekeken, ${found} plekken met een nieuw kernfeit (${JSON.stringify(count)})${write ? `, ${written} voorstellen geschreven` : " (proef, niets geschreven)"}`);

@@ -426,7 +426,9 @@ Besluiten van Patrick na de marktanalyse (README 156 tot 158).
 | Mappen binnen Bewaard: het hartje opent een pop-up (mappen aanvinken, nieuwe map, niet meer bewaren); op Bewaard mappen als chips, hernoemen en weghalen. Alleen op dit toestel (`vrijstaan:bewaard-lijsten`, in het cookiebeleid) | ✅ | `lib/saved-lists.ts`, `tests/saved-lists.test.ts`, `e2e/bewaard.spec.ts` |
 | Meer camperplaatsen: [plan](../plan-camperplaatsen-2026-12.md). Stap 1 (camp_site met camperplaats of camperpark in de naam wordt camperplaats) in de code; werkt na het uitrollen van de pipeline-functie | 🔄 | `tests/osm.test.ts` |
 | Meer camperplaatsen, stap 2 tot 6 (ronde op 117 concepten, OSM-groepen, gemeenten, Google-hints, jachthavens en boerderijen) | ⬜ | Plan |
-| Milieuzones op de plekpagina (alleen de zones voor personenauto's, uit de NDW-data, met link naar de kentekencheck) | ⬜ wacht op besluit (README 158) | Onderzoek 3 december 2026 |
+| Milieuzones op de plekpagina (alleen gecontroleerde zones voor personenauto's: Amsterdam, Den Haag, Utrecht), met de kentekencheck; dagelijkse vergelijking met NDW (README 158) | ✅ | `lib/milieuzone.ts`, `tests/milieuzone.test.ts`, `e2e/lozen-en-water.spec.ts`, workflow `milieuzones.yml` |
+| Kaartlaag "Lozen en water": 276 losse loospunten en waterpunten op de kaart van Zoeken en Dichtbij (README 157) | ✅ | `lib/service-points.ts`, `/api/service-points`, `tests/service-points.test.ts`, `e2e/lozen-en-water.spec.ts` |
+| Citaatcontrole van de AI-lezer verruimd en herbeoordeling op aankomsttijden en conceptplekken (README 159). Uitrollen van de pipeline-functie en `scripts/ai-recheck.ts --write` (25 voorstellen in de Triage Inbox) na samenvoegen | 🔄 | `tests/ai-lezer.test.ts` |
 | Betaalwijze (pin, contant, app) en ondergrond (gras, verhard): eerst meten hoeveel de scraper oplevert; onder de drempel niet tonen | ⬜ | — |
 
 ## Mijlpaal 7: VrijStaan 2.0 (na de livegang) ⬜

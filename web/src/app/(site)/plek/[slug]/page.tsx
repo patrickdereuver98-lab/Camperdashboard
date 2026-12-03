@@ -10,6 +10,7 @@ import { NavigateButton } from "@/components/navigate";
 import { ContactLink } from "@/components/contact-link";
 import { SITE_URL, SUPABASE_URL } from "@/lib/env";
 import { upgradePhotoUrl } from "@/lib/photos";
+import { milieuzoneFor, ZONE_CHECK_URL, ZONES_FETCHED_AT } from "@/lib/milieuzone";
 import { OPEN_GRAPH } from "@/lib/meta";
 import { allInPrice, labeledName, ogImagePath, seoDescription, seoTitle } from "@/lib/place-seo";
 import { inBbox } from "@/lib/bbox";
@@ -259,6 +260,7 @@ export default async function PlacePage({ params }: PageProps<"/plek/[slug]">) {
                 {address ? `${address}, ${place.province}` : `${place.town}, ${place.province}`}
                 <CopyButton text={address ? `${address}, ${place.province}` : `${place.town}, ${place.province}`} label="Adres kopiëren" />
               </p>
+              <MilieuzoneNote lat={place.lat} lng={place.lng} />
               <RouteCard to={{ lat: place.lat, lng: place.lng }} />
             </section>
           </aside>
@@ -456,6 +458,37 @@ function DecisionDetails({ place, tel }: { place: Place; tel?: string }) {
         )}
       </div>
     </section>
+  );
+}
+
+/**
+ * Milieuzone (besluit Patrick, 3 december 2026, README 158): alleen als de plek in of vlak bij een gecontroleerde
+ * milieuzone voor personenauto's ligt. Nooit een oordeel of jouw camper erin mag; daarvoor de kentekencheck van de
+ * overheid. Geldigheid op de datum van de opgehaalde NDW-data (de pagina wordt vooraf gemaakt; de dagelijkse
+ * controle meldt een verlopen of gewijzigde zone).
+ */
+function MilieuzoneNote({ lat, lng }: { lat: number; lng: number }) {
+  const hit = milieuzoneFor(lat, lng, new Date(ZONES_FETCHED_AT));
+  if (!hit) return null;
+  const { zone, where } = hit;
+  return (
+    <div data-testid="milieuzone" className="rounded-lg border border-line bg-surface px-4 py-3">
+      <p className="font-semibold">{where === "in" ? `Ligt in de ${zone.name}` : `Ligt vlak bij de grens van de ${zone.name}`}</p>
+      <p className="mt-1 text-ink-2">
+        Rijd je op diesel? Dan mag je er met een lage emissieklasse niet in. Of jouw camper erin mag, zie je met je kenteken bij de
+        overheid.
+      </p>
+      <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+        <a href={ZONE_CHECK_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-forest underline underline-offset-2">
+          Kenteken checken <Icon name="external" size={16} />
+        </a>
+        {zone.info && (
+          <a href={zone.info} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 text-ink-2 underline underline-offset-2">
+            Uitleg van {zone.city} <Icon name="external" size={16} />
+          </a>
+        )}
+      </p>
+    </div>
   );
 }
 

@@ -167,6 +167,7 @@ export function SearchApp({ page, updated, initial, intro }: { page?: DepartureP
   const map = places && results && (
     <PlaceMap
       places={mapPlaces}
+      services
       highlight={hovered}
       onSelect={focusCard}
       fitKey={key}

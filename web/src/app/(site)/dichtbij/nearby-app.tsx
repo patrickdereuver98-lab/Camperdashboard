@@ -254,6 +254,7 @@ export function NearbyApp() {
           <div className="relative -mx-3 mt-3 h-[52dvh] min-h-80 sm:-mx-6">
             <PlaceMap
               places={list.map((r) => r.place)}
+              services
               user={pos}
               fitKey={`${pos.lat}-${list.length}`}
               highlight={picked}
@@ -362,7 +363,7 @@ export function NearbyApp() {
       </section>
       {wide && (
         <aside className="sticky top-16 h-[calc(100dvh-4rem)] border-l border-line">
-          <PlaceMap places={list.map((r) => r.place)} user={pos} fitKey={`${pos.lat}-${list.length}`} className="h-full w-full" />
+          <PlaceMap places={list.map((r) => r.place)} services user={pos} fitKey={`${pos.lat}-${list.length}`} className="h-full w-full" />
         </aside>
       )}
     </div>
