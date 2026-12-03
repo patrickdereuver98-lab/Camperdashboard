@@ -159,7 +159,7 @@ Indexen: `slug` (uniek), `(osm_type, osm_id)` (uniek), `status`, `province`, tri
 | `ingest_runs` | id*, kind*, started_at*, finished_at, status* (running, ok, error), stats* | |
 | `nl_towns` | id*, name*, province*, lat*, lng* | |
 | `route_cache` | key*, distance_m*, duration_s*, geometry, provider*, created_at* | |
-| `osm_regions` | code*, name*, last_run_at, places_req, points_req, places_done_at, attempt* | attempt `0`; plekken en servicepunten na elkaar, hooguit één verzoek tegelijk; `places_done_at` bewaart een gelukt plekkendeel (`20261118120000`) |
+| `osm_regions` | code*, name*, last_run_at, places_req, points_req, places_done_at, attempt* | attempt `0`; plekken en servicepunten na elkaar, hooguit één verzoek tegelijk; `places_done_at` bewaart een gelukt plekkendeel (`20261118120000`); elke mislukte poging wisselt tussen overpass-api.de en maps.mail.ru (`20261203300000`, README 156) |
 | `osm_staging` | id*, kind* (`place`, `point`), row*, created_at*, processed_at | index op onverwerkte rijen |
 | `service_points` | id*, osm_type*, osm_id*, type* (`dump`, `water`), water, name, fee, opening_hours, lat*, lng*, updated_at* | Los- en waterpunten uit OSM, ook als ze niet bij een plek liggen; iedereen mag lezen (open data). Migratie `20261120100000` |
 | `private.osm_tags` | osm_type*, osm_id*, tags*, check_date, updated_at* | Ruwe OSM-tags per object, zodat een nieuw veld geen nieuwe ophaalronde nodig heeft; alleen de keten. Migratie `20261120100000` |

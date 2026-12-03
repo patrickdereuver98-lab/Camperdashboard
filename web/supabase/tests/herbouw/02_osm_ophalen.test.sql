@@ -45,7 +45,7 @@ do $$ declare r public.osm_regions; begin
   assert private.next_osm_region() = 'NL-DR';
   select * into r from public.osm_regions where code = 'NL-DR';
   assert r.places_req is not null and r.points_req is null, 'na een mislukte poging niet opnieuw de plekken';
-  assert (select url from pg_temp.laatste()) like 'https://overpass.kumi.systems/%', 'tweede poging niet bij een andere server';
+  assert (select url from pg_temp.laatste()) like 'https://maps.mail.ru/%', 'tweede poging niet bij een andere server';
 end $$;
 
 -- ── Plekken lukken: meteen verwerken (alleen places_req), servicepunten direct aan de beurt ─────────────────────────
@@ -91,7 +91,7 @@ update public.osm_regions set last_run_at = null where code = 'NL-DR';
 select private.next_osm_region();
 select pg_temp.antwoord((select points_req from public.osm_regions where code = 'NL-DR'), 200);
 do $$ declare r public.osm_regions; req bigint := (select points_req from public.osm_regions where code = 'NL-DR'); b jsonb; begin
-  assert (select url from pg_temp.laatste()) like 'https://overpass.private.coffee/%', 'derde poging niet bij de derde server';
+  assert (select url from pg_temp.laatste()) like 'https://overpass-api.de/%', 'derde poging niet terug bij de eerste server (twee servers, README 156)';
   assert private.collect_osm() = 'NL-DR';
   select body into b from pg_temp.laatste();
   assert (b ->> 'points_req')::bigint = req and not (b ? 'places_req'), format('pipeline niet met alleen de servicepunten: %s', b);
