@@ -67,7 +67,6 @@ export function writeTripStops(id: string, stops: TripStop[]) {
 }
 
 /** De reis die nu open staat (buiten React, bijvoorbeeld na een await) */
-export const readTrip = () => activeTrip(tripsStore.read()).stops;
 export const writeTrip = (next: TripStop[]) => writeTripStops(activeTrip(tripsStore.read()).id, next);
 
 /**
@@ -407,10 +406,6 @@ export function readTripPlacesCopy(): TripPlacesCopy {
   } catch {
     return { places: [], savedAt: null };
   }
-}
-
-export function readTripPlaces(): PlaceSummary[] {
-  return readTripPlacesCopy().places;
 }
 
 // ── Welkom (onboarding) ─────────────────────────────────────────────────────

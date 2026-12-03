@@ -4,6 +4,11 @@ Elke versie is een stand van `main` met een tag (bijvoorbeeld `v0.9.1`). Wat liv
 
 ## Volgende versie (in de maak)
 
+**Opruimronde** (3 december 2026)
+- Ongebruikte functies en CSS weg, één escape-functie in plaats van drie, `playwright` vastgelegd als devDependency.
+- Oude reviews, de audit van oktober en vervangen plannen staan in `docs/archief/`.
+- Geen zichtbare wijziging op de site.
+
 **Ontwerpaudit, Bewaard en snel zoeken** (1 december 2026, README 147)
 - Bewaren en de route zijn twee dingen: het hartje bewaart ("vind ik leuk"), **Aan route toevoegen** zet een plek in de
   route. Eén tab **Bewaard** met een schakelaar **Bewaard | Route**; nieuwe pagina `/bewaard`. Wat al in een reis

@@ -8,6 +8,7 @@
  * staat lang genoeg stil om te lezen (±0,3 s per woord), laat de echte app zien, elk stilstaand beeld is deelbaar.
  * Huisregels (vrijstaan-stijl): je-vorm, geen emoji, geen uitroeptekens, alleen cijfers uit de feitenbank.
  */
+import { escapeMarkup } from "../escape";
 import { nl, PUBLIC_MIN, type Facts } from "./facts";
 
 export const VIDEO_FORMATS = {
@@ -59,7 +60,7 @@ export const FPS = 30;
 
 type Scene = { from: number; to: number; html: string };
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const esc = escapeMarkup;
 const pub = (n: number) => n >= PUBLIC_MIN;
 
 /** Element dat op `at` binnenkomt en (optioneel) op `out` weggaat */

@@ -37,6 +37,24 @@ test("reisdag: vannacht, vertrekdag en buiten de reis", () => {
   assert.equal(tripToday(dated, new Date(2026, 10, 12)), undefined);
 });
 
+test("reisdag: telt per kalenderdag, ook vóór 12:00 (tripDates zet aankomst en vertrek op 12:00)", () => {
+  const noon = [
+    { arrive: new Date(2026, 10, 6, 12), leave: new Date(2026, 10, 8, 12) },
+    { arrive: new Date(2026, 10, 8, 12), leave: new Date(2026, 10, 9, 12) },
+  ];
+  assert.deepEqual(tripToday(noon, new Date(2026, 10, 6, 9)), { tonight: 0 });
+  assert.deepEqual(tripToday(noon, new Date(2026, 10, 7, 23)), { tonight: 0 });
+  assert.deepEqual(tripToday(noon, new Date(2026, 10, 8, 9)), { leaving: 0, tonight: 1 });
+  assert.deepEqual(tripToday(noon, new Date(2026, 10, 9, 15)), { leaving: 1 });
+  assert.equal(tripToday(noon, new Date(2026, 10, 5, 23)), undefined);
+  // Stop zonder overnachting (aankomst en vertrek op dezelfde dag) is nooit 'vannacht'
+  const pass = [
+    { arrive: new Date(2026, 10, 6, 12), leave: new Date(2026, 10, 6, 12) },
+    { arrive: new Date(2026, 10, 6, 12), leave: new Date(2026, 10, 7, 12) },
+  ];
+  assert.deepEqual(tripToday(pass, new Date(2026, 10, 6, 9)), { leaving: 0, tonight: 1 });
+});
+
 test("tekst: eigen punt alleen met naam, alleen gedeelde notities", () => {
   const t = tripText(
     [
