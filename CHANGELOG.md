@@ -8,6 +8,9 @@ Elke versie is een stand van `main` met een tag (bijvoorbeeld `v0.9.1`). Wat liv
 - Ongebruikte functies en CSS weg, één escape-functie in plaats van drie, `playwright` vastgelegd als devDependency.
 - Oude reviews, de audit van oktober en vervangen plannen staan in `docs/archief/`.
 - Geen zichtbare wijziging op de site.
+- Na de code-review: notities bij een stop gaan niet meer verloren als je op twee toestellen bent ingelogd; `/admin` vraagt
+  alleen beheerders om een authenticator-app; een plek waar je tot na middernacht kunt aankomen verdwijnt 's avonds niet
+  meer uit Dichtbij.
 
 **Beveiliging** (audit 24 november 2026)
 - Redirect-allowlist van Supabase Auth zonder wildcard (H1, live); minimale wachtwoordlengte 12 (live).

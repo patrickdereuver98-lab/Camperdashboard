@@ -91,6 +91,19 @@ export function AdminShell({ children }: { children: ReactNode }) {
         if (levels.error) return setState("fout");
         const step = adminMfaStep(levels.data);
         if (recovering.current) return setState(step === "code" ? "mfa-code" : "herstel");
+        // Geen beheerder? Dan ook geen tweede stap: alleen beheerders krijgen de vraag om een authenticator-app. Het eigen
+        // profiel is ook op aal1 leesbaar en de rol kan de gebruiker zelf niet wijzigen.
+        if (step !== "rechten") {
+          const role = await sb.from("profiles").select("role").eq("id", s.user.id).maybeSingle();
+          if (role.error) return setState("fout");
+          if (role.data?.role !== "admin") {
+            const admin = await sb.rpc("is_admin");
+            if (admin.error) return setState("fout");
+            if (admin.data !== true && !recovering.current) return setState("geen-admin");
+          }
+          // Tijdens het wachten kan een herstellink binnengekomen zijn (PASSWORD_RECOVERY na SIGNED_IN): die gaat voor
+          if (recovering.current) return setState(step === "code" ? "mfa-code" : "herstel");
+        }
         if (step === "code") return setState("mfa-code");
         if (step === "instellen") return setState("mfa-instellen");
         const { data, error } = await sb.rpc("is_admin");

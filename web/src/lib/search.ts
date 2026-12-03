@@ -257,6 +257,9 @@ function clampedDate(year: number, month: number, day: number, h = 0, m = 0): Da
   return new Date(year, month, Math.min(Math.max(1, day), last), h, m);
 }
 
+/** Een laatste aankomsttijd vóór 06:00 hoort bij de avond ervoor (na middernacht) */
+const AFTER_MIDNIGHT_UNTIL = 6 * 60;
+
 /**
  * Kun je hier vandaag zeker niet meer aankomen? Alleen als de laatste aankomsttijd bekend is en voorbij is, en de plek
  * niet dag en nacht open is. Onbekend telt niet als dicht (Dichtbij verbergt alleen wat zeker niet meer kan).
@@ -265,7 +268,10 @@ export function arrivalClosed(p: Pick<PlaceSummary, "checkinUntil" | "access24h"
   if (!p.checkinUntil || p.access24h) return false;
   const until = timeToMinutes(p.checkinUntil);
   if (until === undefined) return false;
-  return now.getHours() * 60 + now.getMinutes() > until;
+  const minutes = now.getHours() * 60 + now.getMinutes();
+  // Aankomen tot na middernacht (bv. "00:30"): 's avonds kan het nog; dicht alleen tussen die tijd en de ochtend
+  if (until < AFTER_MIDNIGHT_UNTIL) return minutes > until && minutes < AFTER_MIDNIGHT_UNTIL;
+  return minutes > until;
 }
 
 export function isOpenOn(p: Pick<PlaceSummary, "openAllYear" | "season">, date = nowInNL()): boolean | undefined {

@@ -109,17 +109,25 @@ export function cleanStop(s: unknown, { legacyShared = false }: MergeOptions = {
 
 /**
  * Reis op dit toestel samenvoegen met de reis in het account: de volgorde en het aantal nachten van dit toestel
- * gaan voor, stops die alleen in het account staan komen erachter. Ongeldige items vallen weg.
+ * gaan voor, stops die alleen in het account staan komen erachter. Staat een stop op beide, dan komen de notities die
+ * alleen in het account staan erbij (een notitie op een ander toestel gaat zo niet verloren). Ongeldige items vallen weg.
  */
 export function mergeTrips(local: unknown[], remote: unknown, options: MergeOptions = {}): Stop[] {
   const out: Stop[] = [];
-  const seen = new Set<string>();
+  const bySlug = new Map<string, number>();
   const add = (list: unknown[], opts: MergeOptions) => {
     for (const raw of list) {
       const s = cleanStop(raw, opts);
-      if (!s || seen.has(s.slug)) continue;
-      seen.add(s.slug);
-      out.push(s);
+      if (!s) continue;
+      const at = bySlug.get(s.slug);
+      if (at === undefined) {
+        bySlug.set(s.slug, out.push(s) - 1);
+        continue;
+      }
+      if (!s.notes) continue;
+      const mine = out[at];
+      const notes = cleanNotes([...(mine.notes ?? []), ...s.notes]);
+      out[at] = notes ? { ...mine, notes } : mine;
     }
   };
   add(local, {});
