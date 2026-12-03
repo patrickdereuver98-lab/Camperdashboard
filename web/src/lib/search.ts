@@ -434,7 +434,3 @@ export function editDistance(a: string, b: string, max = 2): number {
   }
   return prev[b.length] <= max ? prev[b.length] : Infinity;
 }
-
-export function closeEnough(a: string, b: string, max = 2): boolean {
-  return editDistance(a, b, max) <= max;
-}

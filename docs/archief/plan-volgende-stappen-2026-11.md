@@ -1,8 +1,8 @@
 # Volgende stappen tot de livegang (26 november 2026)
 
-> Na het samenvoegen van het UI/UX-plan en de nieuwe logoset (#193). Bronnen: [LANCERING](LANCERING.md),
-> [implementatieplan](specs/06-implementatieplan.md), triage van het UI/UX-plan
-> ([`review/ux-plan-chatgpt-2026-11-triage.md`](review/ux-plan-chatgpt-2026-11-triage.md)).
+> Na het samenvoegen van het UI/UX-plan en de nieuwe logoset (#193). Bronnen: [LANCERING](../LANCERING.md),
+> [implementatieplan](../specs/06-implementatieplan.md), triage van het UI/UX-plan
+> ([`review/ux-plan-chatgpt-2026-11-triage.md`](../review/ux-plan-chatgpt-2026-11-triage.md)).
 
 ## Waar we staan
 

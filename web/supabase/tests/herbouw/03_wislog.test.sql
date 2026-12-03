@@ -7,9 +7,10 @@ values ('Herbouw log', 'herbouw-log', 52.5, 5.5, 'https://voorbeeld.nl', 20, 'va
         jsonb_build_object('website_fields', jsonb_build_array('price_eur', 'departure', 'checkout_until', 'times_note'),
                            'website_parser', '43'));
 
--- Nieuwe parser, andere tijd en geen prijs meer: wijziging en wissen komen allebei in het log
+-- Nieuwe parser, andere tijd en uitdrukkelijk geen prijs: wijziging en wissen komen allebei in het log. (Ontbreekt de
+-- prijs alleen, dan blijft hij staan met een voorstel: 20261203100000, test 07.)
 select public.apply_scrape((select id from public.places where slug = 'herbouw-log'),
-  '{"_parser": "45", "departure": "vast", "checkout_until": "12:00", "times_note": "Vertrek voor 12.00 uur.", "phone": "0301234567"}'::jsonb);
+  '{"_parser": "45", "departure": "vast", "checkout_until": "12:00", "times_note": "Vertrek voor 12.00 uur.", "phone": "0301234567", "price_eur": null}'::jsonb);
 do $$ declare v_id uuid := (select id from public.places where slug = 'herbouw-log'); n int; begin
   assert (select price_eur from public.places where slug = 'herbouw-log') is null, 'parserwissel wiste de prijs niet (testopzet)';
   select count(*) into n from private.field_log
