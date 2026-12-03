@@ -91,6 +91,8 @@ test("beheerpoort: netwerkfout is geen 'Geen beheertoegang', maar een foutstaat 
 test.describe("beheerpoort: tweestapsverificatie (audit H2)", () => {
   test("zonder factor: eerst een app koppelen, daarna pas de rechtencontrole", async ({ page }) => {
     await signIn(page, { aal: "aal1" });
+    // Eigen profiel: de rol is ook vóór de tweede stap leesbaar; alleen beheerders krijgen die stap
+    await page.route(`${SUPABASE}/rest/v1/profiles**`, (r) => r.fulfill({ json: { role: "admin" } }));
     await page.route(`${SUPABASE}/rest/v1/user_trips**`, (r) => r.fulfill({ json: null }));
     let adminAsked = false;
     await page.route(`${SUPABASE}/rest/v1/rpc/is_admin**`, (r) => {
@@ -122,6 +124,8 @@ test.describe("beheerpoort: tweestapsverificatie (audit H2)", () => {
 
   test("met factor maar zonder code: de tweede stap, geen beheer", async ({ page }) => {
     await signIn(page, { aal: "aal1", factors: [TOTP_FACTOR] });
+    // Eigen profiel: de rol is ook vóór de tweede stap leesbaar; alleen beheerders krijgen die stap
+    await page.route(`${SUPABASE}/rest/v1/profiles**`, (r) => r.fulfill({ json: { role: "admin" } }));
     await page.route(`${SUPABASE}/rest/v1/user_trips**`, (r) => r.fulfill({ json: null }));
     let adminAsked = false;
     await page.route(`${SUPABASE}/rest/v1/rpc/is_admin**`, (r) => {
@@ -139,5 +143,21 @@ test.describe("beheerpoort: tweestapsverificatie (audit H2)", () => {
     await expect(page.getByText("Deze code klopt niet of is verlopen.", { exact: false })).toBeVisible();
     await expect(page.getByRole("link", { name: /Naar de site/ })).toHaveCount(0);
     expect(adminAsked).toBe(false);
+  });
+
+  test("geen beheerder: geen vraag om een authenticator-app, meteen geen toegang", async ({ page }) => {
+    await signIn(page, { aal: "aal1" });
+    await page.route(`${SUPABASE}/rest/v1/user_trips**`, (r) => r.fulfill({ json: null }));
+    await page.route(`${SUPABASE}/rest/v1/profiles**`, (r) => r.fulfill({ json: { role: "user" } }));
+    await page.route(`${SUPABASE}/rest/v1/rpc/is_admin**`, (r) => r.fulfill({ json: false }));
+    let enrolled = false;
+    await page.route(`${SUPABASE}/auth/v1/factors`, (r) => {
+      enrolled = true;
+      return r.fulfill({ json: {} });
+    });
+    await page.goto("/admin/dubbelen");
+    await expect(page.getByText("Geen beheertoegang")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Tweestapsverificatie instellen" })).toHaveCount(0);
+    expect(enrolled).toBe(false);
   });
 });
