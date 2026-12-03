@@ -132,3 +132,13 @@ test("notities: privé en gedeeld tellen apart, en de hele reis blijft onder de 
   const total = mergeTrips(big, []).reduce((t, x) => t + (x.notes?.[0]?.text.length ?? 0), 0);
   assert.ok(total <= MAX_NOTE_CHARS);
 });
+
+test("mergeTrips: notities van een ander toestel bij dezelfde stop gaan niet verloren", () => {
+  const merged = mergeTrips(
+    [{ slug: "a", nights: 2, notes: [{ id: "n1", text: "hier" }] }],
+    [{ slug: "a", nights: 1, notes: [{ id: "n1", text: "oud" }, { id: "n2", text: "poortcode 1234" }] }],
+  );
+  assert.deepEqual(merged, [{ slug: "a", nights: 2, notes: [{ id: "n1", text: "hier" }, { id: "n2", text: "poortcode 1234" }] }]);
+  // Zonder notities in het account blijft de stop van dit toestel ongewijzigd
+  assert.deepEqual(mergeTrips([{ slug: "a", nights: 2 }], [{ slug: "a", nights: 1 }]), [{ slug: "a", nights: 2 }]);
+});

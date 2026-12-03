@@ -24,6 +24,9 @@ export async function GET(request: Request) {
   const bbox = parseBbox(raw);
   if (!bbox) return Response.json({ error: "bbox moet west,zuid,oost,noord zijn" }, { status: 400 });
   const snapped = snapBbox(bbox);
+  // Helemaal buiten Nederland: na het begrenzen blijft er geen gebied over, dus ook geen plekken (geen doorsturen naar
+  // een ongeldige bbox)
+  if (snapped[0] >= snapped[2] || snapped[1] >= snapped[3]) return Response.json([], { headers: CACHE });
   if (bboxKey(snapped) !== raw) {
     url.searchParams.set("bbox", bboxKey(snapped));
     return Response.redirect(url, 308);

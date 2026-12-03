@@ -62,7 +62,8 @@ export async function POST(request: Request) {
   const event = parseResendEvent(payload);
   if (event) {
     const outreachKey = process.env.OUTREACH_KEY;
-    if (!outreachKey) return Response.json({ ignored: true }, { status: 200 });
+    // Zonder sleutel kunnen we niets vastleggen: 503, zodat Resend het later opnieuw probeert (een klacht of bounce mag niet verloren gaan)
+    if (!outreachKey) return Response.json({ error: "Uitgaande mail niet ingesteld" }, { status: 503 });
     const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/outreach_event`, {
       method: "POST",
       headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, "Content-Type": "application/json" },
