@@ -1,12 +1,12 @@
 # Wekelijks een PR als een pakket of GitHub Action een update heeft. Beveiligingsupdates komen direct.
-# PR's gaan naar acceptatie (zie docs/specs/06-implementatieplan.md, werkwijze) en draaien daar door de CI.
+# PR's gaan naar main (branch acceptatie vervallen, README 150) en draaien daar door de CI.
 # Elke PR krijgt een categorie en advies van de dependency-radar (workflows/ai-dependency-triage.yml) en verschijnt in
 # Mission Control (tabel dependency_updates).
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /web
-    target-branch: acceptatie
+    target-branch: main
     schedule:
       interval: weekly
       day: monday
@@ -17,7 +17,7 @@ updates:
         update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
-    target-branch: acceptatie
+    target-branch: main
     schedule:
       interval: weekly
       day: monday
