@@ -4,6 +4,11 @@ Elke versie is een stand van `main` met een tag (bijvoorbeeld `v0.9.1`). Wat liv
 
 ## Volgende versie (in de maak)
 
+**Opruimronde** (3 december 2026)
+- Ongebruikte functies en CSS weg, één escape-functie in plaats van drie, `playwright` vastgelegd als devDependency.
+- Oude reviews, de audit van oktober en vervangen plannen staan in `docs/archief/`.
+- Geen zichtbare wijziging op de site.
+
 **Beveiliging** (audit 24 november 2026)
 - Redirect-allowlist van Supabase Auth zonder wildcard (H1, live); minimale wachtwoordlengte 12 (live).
 - Beheer vraagt een code uit een authenticator-app (TOTP). De database geeft beheerrechten pas bij aal2 met migratie

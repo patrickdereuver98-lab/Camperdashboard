@@ -332,6 +332,9 @@ inbox) een slot op `departure`, `checkout_until` en `times_note`, en hebben de 4
 een slot op `price_eur`. Zegt een nieuwe lezing iets anders bij een vastgezet kernfeit (prijs, vertrekregel, tijd,
 seizoen, jaarrond, bronzin), dan zet `apply_scrape` dat als voorstel met bron `pipeline` in `updates_queue` (één open
 voorstel per plek, veld en waarde). Het slot zelf zetten gebeurt via `private.lock_fields` (alleen voor functies).
+Een kernfeit verdwijnt nooit stil: vindt een nieuwe lezing geen vertrekregel (migratie `20261120400000`) of geen prijs,
+seizoen of open hele jaar (migratie `20261203100000`, README 151) terwijl de vorige lezing die wel vond, dan blijft de
+waarde staan en zet `apply_scrape` het wissen als voorstel (bron `pipeline`, nieuw = leeg) in `updates_queue`.
 
 Exporteren: `export_snapshot()` geeft alle gepubliceerde plekken, woonplaatsen, FAQ en reviews als JSON.
 

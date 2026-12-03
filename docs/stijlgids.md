@@ -117,13 +117,13 @@ met haarlijnen ertussen (`gap-px` op `bg-line`), geen losse tegels. Schaduw alle
 zweeft (sheets, toast, kaartpop-up) en voor een knop op een foto. Sinds ronde 2 (1 november 2026) gebruiken de
 plekpagina, de zoekpagina en Dichtbij geen `shadow-low` of `shadow-raised` meer; sinds ronde 3 (7 november 2026,
 review R50) ook de start, Doe mee, Mijn reis (met statistieken en samen plannen) en de tabel op de landingspagina's
-niet. Daar is ook `rounded-xl`/`rounded-2xl` en de rand van 2 px weg. De tokens:
+niet. Daar is ook `rounded-xl`/`rounded-2xl` en de rand van 2 px weg. Sinds de opruimronde van 3 december 2026
+bestaan `shadow-low`, `shadow-raised`, `.lift` en `.grain` niet meer (nergens meer gebruikt). De tokens:
 
 | Token | Gebruik |
 |---|---|
-| `shadow-low` | Kaarten en blokken in rust: haarlijn + nauwelijks zichtbare schaduw |
-| `shadow-raised` | Hover op kaarten, dropdowns, kaartpop-up |
 | `shadow-float` | Sheets, zoekkaart, toast |
+| `shadow-lift` | Een knop op een foto |
 
 Een kaart bestaat alleen als hij iets groepeert; losse informatie staat op de achtergrond met witruimte of een
 scheidingslijn (`divide-y`). Geen kaart in een kaart in een kaart.
