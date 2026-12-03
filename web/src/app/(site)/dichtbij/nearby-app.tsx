@@ -20,7 +20,7 @@ import {
   type Drive,
   type NearbyChoices,
 } from "@/lib/nearby";
-import { usePlaces, useVehicle } from "@/lib/store";
+import { usePlaces } from "@/lib/store";
 import { useMediaQuery } from "@/lib/use-media";
 import type { PlaceSummary } from "@/lib/types";
 import { CardSkeleton, MapPick, PlaceCard, RESULT_LIST } from "@/components/place-ui";
@@ -42,7 +42,7 @@ const CHOICES_KEY = "vrijstaan:dichtbij-keuzes";
 function cleanChoices(v: Partial<NearbyChoices>): Partial<NearbyChoices> {
   const out: Partial<NearbyChoices> = {};
   if (Array.isArray(v.facilities)) out.facilities = FACILITIES.map((f) => f.key).filter((k) => v.facilities!.includes(k));
-  for (const k of ["openNow", "arriveNow", "lengthOff", "within30"] as const) if (typeof v[k] === "boolean") out[k] = v[k];
+  for (const k of ["openNow", "arriveNow", "within30"] as const) if (typeof v[k] === "boolean") out[k] = v[k];
   if (v.departure === "vrij" || v.departure === "uitslapers") out.departure = v.departure;
   return out;
 }
@@ -53,9 +53,8 @@ export function NearbyApp() {
   const { data: places, cachedAt } = usePlaces(status === "locating" || status === "ready");
   const [pos, setPos] = useState<LatLng | null>(null);
   // "Nu open" en "Nu nog aankomen" staan voor vannacht standaard aan: ze verbergen alleen wat zeker dicht is.
-  // De lengte uit Mijn camper telt mee, net als bij Zoeken; met de chip zet je dat uit.
   const [choices, setChoices] = useState<NearbyChoices>(NEARBY_DEFAULTS);
-  const { facilities, openNow, arriveNow, departure, lengthOff, within30 } = choices;
+  const { facilities, openNow, arriveNow, departure, within30 } = choices;
   const set = (patch: Partial<NearbyChoices>) => setChoices((c) => ({ ...c, ...patch }));
   // Keuzes onthouden binnen dit bezoek: terug van een plek staan ze er nog (UX-audit)
   useEffect(() => {
@@ -74,7 +73,6 @@ export function NearbyApp() {
       // Geen opslag: dan alleen voor deze pagina
     }
   }, [choices]);
-  const [vehicle] = useVehicle();
   const [drives, setDrives] = useState<Record<string, Drive> | null>(null);
   const [driveError, setDriveError] = useState(false);
   const wide = useMediaQuery("(min-width: 1024px)");
@@ -109,8 +107,8 @@ export function NearbyApp() {
   // Dichtstbijzijnde plekken hemelsbreed, daarna echte rijafstand
   const nearest = useMemo(() => {
     if (!places || !pos) return null;
-    return nearestPlaces(places, pos, { facilities, openNow, arriveNow, departure, lengthOff, within30: false }, vehicle);
-  }, [places, pos, facilities, openNow, arriveNow, departure, vehicle, lengthOff]);
+    return nearestPlaces(places, pos, { facilities, openNow, arriveNow, departure, within30: false });
+  }, [places, pos, facilities, openNow, arriveNow, departure]);
 
   useEffect(() => {
     if (!pos || !nearest?.length) return;
@@ -188,13 +186,13 @@ export function NearbyApp() {
 
   const all = sorted ?? [];
   const list = withinDrive(all, drives, within30);
-  const active = activeFilterLabels(choices, vehicle);
-  const suggestions = places && list.length === 0 ? nearbySuggestions(places, pos, choices, vehicle, { farther: all.length }) : [];
-  const arrivalCause = !!places && list.length === 0 && all.length === 0 && arrivalIsCause(places, pos, choices, vehicle);
+  const active = activeFilterLabels(choices);
+  const suggestions = places && list.length === 0 ? nearbySuggestions(places, pos, choices, { farther: all.length }) : [];
+  const arrivalCause = !!places && list.length === 0 && all.length === 0 && arrivalIsCause(places, pos, choices);
   // Wel plekken, maar de dichtste is ver weg: welke ene aanpassing geeft een plek dichterbij? Pas als de rijtijden er
   // zijn (of zeker niet komen), anders springt het voorstel weg zodra ze binnenkomen.
   const far = places && (drives || driveError) ? nearestIsFar(list, drives) : false;
-  const closer = far && places ? closerSuggestions(places, pos, choices, vehicle, Math.min(...list.map((r) => r.km))) : [];
+  const closer = far && places ? closerSuggestions(places, pos, choices, Math.min(...list.map((r) => r.km))) : [];
   const pickedIndex = picked ? list.findIndex((r) => r.place.slug === picked) : -1;
   const pickedPlace = pickedIndex >= 0 ? list[pickedIndex].place : undefined;
   return (
@@ -225,14 +223,6 @@ export function NearbyApp() {
               Binnen 30 min
             </Chip>
           </li>
-          {vehicle.lengthM && (
-            <li className="shrink-0">
-              <Chip pressed={!lengthOff} onClick={() => set({ lengthOff: !lengthOff })} >
-                <Sign name="length" size={22} bare />
-                Mijn camper ({String(vehicle.lengthM).replace(".", ",")} m)
-              </Chip>
-            </li>
-          )}
           {(
             [
               ["vrij", "Zonder vertrektijd"],
@@ -310,7 +300,7 @@ export function NearbyApp() {
         {places && active.length > 0 && (
           <p className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-ink-2" data-testid="nearby-active">
             <span>Filters: {active.join(", ")}.</span>
-            <button type="button" onClick={() => setChoices(clearedChoices(vehicle))} className="-my-2 min-h-11 font-semibold text-forest underline underline-offset-2">
+            <button type="button" onClick={() => setChoices(clearedChoices())} className="-my-2 min-h-11 font-semibold text-forest underline underline-offset-2">
               Wis filters
             </button>
           </p>

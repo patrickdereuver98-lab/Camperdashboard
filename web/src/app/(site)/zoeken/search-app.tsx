@@ -16,8 +16,7 @@ import {
   type SortKey,
   withPage,
 } from "@/lib/search";
-import { usePlaces, useVehicle } from "@/lib/store";
-import { applyVehicle } from "@/lib/vehicle";
+import { usePlaces } from "@/lib/store";
 import { requestMyLocation, useMyLocation } from "@/lib/my-location";
 import { useHydrated, useMediaQuery } from "@/lib/use-media";
 import { pluralize } from "@/lib/format";
@@ -43,7 +42,7 @@ const SORTS: { key: SortKey; label: string; needsCenter?: boolean }[] = [
 ];
 
 /** Verwijderbare chips voor elke actieve verfijning (Baymard: gekozen filters zichtbaar houden) */
-function activeChips(f: Filters & { lengthFromVehicle?: boolean }): { label: string; without: Filters }[] {
+function activeChips(f: Filters): { label: string; without: Filters }[] {
   const chips: { label: string; without: Filters }[] = [];
   // Vertrekgroep en Nu open staan als snelle chip aan (UI/UX-plan T13); al het andere uit de filtersheet staat hier
   for (const fac of FACILITIES)
@@ -51,9 +50,6 @@ function activeChips(f: Filters & { lengthFromVehicle?: boolean }): { label: str
   if (f.free) chips.push({ label: "Gratis", without: { ...f, free: false } });
   for (const k of f.kinds) chips.push({ label: KIND_LABEL[k], without: { ...f, kinds: f.kinds.filter((x) => x !== k) } });
   if (f.maxPrice) chips.push({ label: `Tot € ${f.maxPrice}`, without: { ...f, maxPrice: undefined } });
-  // Uitzetten blijft uit, ook als het camperprofiel een lengte heeft (lengte=0 in het adres)
-  const len = String(f.minLength).replace(".", ",");
-  if (f.minLength) chips.push({ label: f.lengthFromVehicle ? `Mijn camper (${len} m)` : `Camper ${len} m`, without: { ...f, minLength: undefined, lengthOff: true } });
   if (f.priceUnknown && (f.free || f.maxPrice)) chips.push({ label: "Ook onbekende prijs", without: { ...f, priceUnknown: false } });
   if (f.minScore) chips.push({ label: `Score ${f.minScore}+`, without: { ...f, minScore: undefined } });
   return chips;
@@ -65,8 +61,7 @@ export type InitialResults = { key: string; results: Result[]; total: number };
 export function SearchApp({ page, updated, initial, intro }: { page?: DeparturePage; updated?: string; initial?: InitialResults; intro?: React.ReactNode }) {
   const router = useRouter();
   const params = useSearchParams();
-  const [vehicle] = useVehicle();
-  const filters = useMemo(() => applyVehicle(withPage(parseFilters(params), page), vehicle), [params, page, vehicle]);
+  const filters = useMemo(() => withPage(parseFilters(params), page), [params, page]);
   const key = filtersToQuery(filters);
   const { data: places, error, cachedAt } = usePlaces();
   // Tot de hele dataset er is, tonen we de plekken die de server al meegaf (alleen als het om dezelfde zoekopdracht gaat)

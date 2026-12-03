@@ -41,7 +41,7 @@
 | ✅ Foto-upload door bezoekers met moderatie en trust-score | Agent | Opdracht Patrick | Storage, `place_photos`, `/admin/fotos` | Foto verschijnt na goedkeuring; geen EXIF | Accounts |
 | ✅ Live drukte (crowdsourced: rustig, druk, vol) | Agent | Opdracht Patrick (Fase 5) | `crowd_reports`, kaart op de plekpagina | Alleen echte meldingen van de laatste 3 uur, met aantal en tijd | Accounts |
 | ✅ Pushmelding als een gevolgde plek rustig wordt | Agent | Fase 5 | Edge function `push`, `crowd_watches`, `push_subscriptions`, service worker | Versleutelde melding (getest met web-push tegen een nep-pushdienst); één melding per volger | Drukte |
-| ✅ Voertuigkluis: camperprofiel met automatisch lengtefilter, papieren in een privé-map | Agent | Opdracht Patrick (Fase 5) | `/mijn-camper`, `user_vehicles`, Storage `vehicle-docs` | Lengtefilter vanzelf aan; uitzetten blijft uit; papieren alleen voor de eigenaar | Accounts |
+| ✅ Voertuigkluis: camperprofiel, papieren in een privé-map (het automatische lengtefilter is weg sinds 3 december 2026, README 156) | Agent | Opdracht Patrick (Fase 5) | `/mijn-camper`, `user_vehicles`, Storage `vehicle-docs` | Maten bewaard voor de routeplanner; papieren alleen voor de eigenaar | Accounts |
 | ✅ Losse toeslagen (`price_extras`) in de reiskosten | Agent | Voorstel audit-sessie, akkoord Patrick (16 okt) | `trip-extras.ts` | Alleen eenduidige toeslagen tellen mee; de rest wordt per plek genoemd | Mijn reis |
 | ✅ Kosten- en brandstoftracker in Mijn reis | Agent | Opdracht Patrick (Fase 5) | `ExpensesPanel`, `user_expenses` | Uitgaven naast de begroting; werkt zonder account | Mijn reis |
 | ✅ Reisstatistieken (dashboard) | Agent | Opdracht Patrick (Fase 5) | `/mijn-reis/statistieken`, `trip-stats.ts` | Alleen berekend uit bekende gegevens; tabel bij elke grafiek | Mijn reis, uitgaven |
@@ -415,6 +415,19 @@ Opdracht Patrick: volledige audit, code en GitHub-repo opschonen, elke verwijder
 Bewust niet weggehaald: `lib/push.ts` (clientkant van de pushmelding; de drukte is van de plekpagina, maar tabel en RPC
 blijven voor later, besluit 27 november), losse beheerscripts in `web/scripts/` die in de handleiding staan, en
 exports die alleen intern gebruikt worden (alleen het woord `export` weghalen geeft veel conflicten met de open PR's).
+
+## Marktanalyse 3 december 2026: opvolging
+
+Besluiten van Patrick na de marktanalyse (README 156 tot 158).
+
+| Taak | Status | Bewijs |
+|---|---|---|
+| Lengtefilter weg uit Zoeken, Dichtbij, filtersheet en camperprofiel (15% van de plekken heeft een lengte); de plekpagina toont de lengte waar we hem kennen. Oude links met `lengte=` filteren niets meer | ✅ | `tests/display.test.ts`, `tests/nearby.test.ts`, `e2e/vehicle.spec.ts` |
+| Lijsten binnen Bewaard: het hartje opent een pop-up (lijsten aanvinken, nieuwe lijst, niet meer bewaren); op Bewaard lijsten als chips, hernoemen en weghalen. Alleen op dit toestel (`vrijstaan:bewaard-lijsten`, in het cookiebeleid) | ✅ | `lib/saved-lists.ts`, `tests/saved-lists.test.ts`, `e2e/bewaard.spec.ts` |
+| Meer camperplaatsen: [plan](../plan-camperplaatsen-2026-12.md). Stap 1 (camp_site met camperplaats of camperpark in de naam wordt camperplaats) in de code; werkt na het uitrollen van de pipeline-functie | 🔄 | `tests/osm.test.ts` |
+| Meer camperplaatsen, stap 2 tot 6 (ronde op 117 concepten, OSM-groepen, gemeenten, Google-hints, jachthavens en boerderijen) | ⬜ | Plan |
+| Milieuzones op de plekpagina (alleen de zones voor personenauto's, uit de NDW-data, met link naar de kentekencheck) | ⬜ wacht op besluit (README 158) | Onderzoek 3 december 2026 |
+| Betaalwijze (pin, contant, app) en ondergrond (gras, verhard): eerst meten hoeveel de scraper oplevert; onder de drempel niet tonen | ⬜ | — |
 
 ## Mijlpaal 7: VrijStaan 2.0 (na de livegang) ⬜
 

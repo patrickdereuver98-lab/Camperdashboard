@@ -69,14 +69,14 @@ export function VehicleApp() {
         </label>
         <Num name="consumption" label="Verbruik per 100 km (liter of kWh)" value={dec(vehicle.consumption)} placeholder="11" invalid={bad.includes("consumption")} />
         <p className="text-sm text-muted">
-          Bij het zoeken gebruiken we de lengte. Hoogte en gewicht staan bij te weinig plekken bekend om op te filteren. Het
-          verbruik gebruiken we voor de brandstofkosten van je route.
+          De maten gebruikt de routeplanner om een weg te kiezen waar je camper past. Op plekken filteren we er niet op:
+          van te weinig plekken is de maximale lengte bekend. Het verbruik gebruiken we voor de brandstofkosten van je route.
         </p>
         {err && <p id="camper-fout" role="alert" className="rounded-lg bg-alert-tint px-3 py-2 text-alert">{err}</p>}
         <button type="submit" className="h-11 w-full rounded-lg bg-forest font-semibold text-on-forest">Bewaren</button>
         {saved && (
           <p role="status" className="flex items-center gap-2 font-semibold text-forest">
-            <Icon name="check" size={20} /> Bewaard. {vehicle.lengthM ? `Bij het zoeken zie je nu plekken voor ${dec(vehicle.lengthM)} meter.` : ""}
+            <Icon name="check" size={20} /> Bewaard.
           </p>
         )}
       </form>

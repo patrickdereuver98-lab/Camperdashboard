@@ -118,10 +118,10 @@ Besluit 18 oktober 2026: alle bruikbare informatie wordt gebruikt, ook reviews e
 | Beheer: plekken, support, inzendingen, reviews, FAQ, logs, statistieken, instellingen, brondatabase | Site beheren zonder code | Must |
 | Zoekagenten en scrapers voor vertrektijden en prijzen (eigen sites, reviews, fora) | Alle plekken zonder vertrektijd vinden | Must |
 | SEO-pagina's per provincie en plaats, structured data, sitemap | Gevonden worden zonder advertentiebudget | Must |
-| Bewaard (hartje, "vind ik leuk") en Route (Mijn reis) gescheiden (besluit 1 december 2026, README 147). Route: volgorde, nachten, kosten, delen, offline; meerdere reizen op het toestel, eigen punten (adres of kaart), notities per stop (standaard privé, per notitie delen met reisgenoten), overnachtingen voorstellen als een dag te lang wordt (hoogstens 3, zonder vaste vertrektijd eerst, nooit vanzelf toegevoegd; README 137) | Vooruit plannen | Should |
+| Bewaard (hartje, "vind ik leuk") en Route (Mijn reis) gescheiden (besluit 1 december 2026, README 147). Binnen Bewaard eigen lijsten, te kiezen of te maken vanuit de pop-up van het hartje (besluit 3 december 2026, README 156). Route: volgorde, nachten, kosten, delen, offline; meerdere reizen op het toestel, eigen punten (adres of kaart), notities per stop (standaard privé, per notitie delen met reisgenoten), overnachtingen voorstellen als een dag te lang wordt (hoogstens 3, zonder vaste vertrektijd eerst, nooit vanzelf toegevoegd; README 137) | Vooruit plannen | Should |
 | Optioneel account (Google, Apple, Facebook of code per mail) voor synchronisatie | Reis op meer apparaten | Should |
 | Doe mee: vertrektijden invullen per provincie | Hulp van de Facebookgroep | Should |
-| Camperprofiel met automatisch lengtefilter | Niet voor niets rijden | Should |
+| Camperprofiel voor de routeplanner (maten) en de kosten (verbruik). Geen filter op lengte: van te weinig plekken is de maximale lengte bekend (besluit Patrick, 3 december 2026, README 156); de plekpagina toont de lengte waar we hem kennen | Niet voor niets rijden | Should |
 | Kosten- en brandstoftracker, reisstatistieken | Overzicht van de reis | Should |
 | Samen een reis plannen (realtime) | Plannen met reisgenoten | Should |
 | Live drukte (meldingen van bezoekers) en pushmelding als een plek rustig wordt | Weten of er plek is | Could (niet per se nodig; werkt pas met veel bezoekers) |

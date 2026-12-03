@@ -19,6 +19,7 @@ import { Icon } from "./icons";
 import { QuickMenu, useLongPress } from "./quick-menu";
 import { KIND_SIGN, Sign, type SignName } from "./sign";
 import { NavigateButton } from "./navigate";
+import { SaveListsSheet } from "./save-lists-sheet";
 
 // ── Foto met nette terugval ─────────────────────────────────────────────────
 
@@ -241,21 +242,51 @@ export function ScoreBadge({ avg, count, size = "md" }: { avg?: number; count: n
  * plek en blijft gelijk; aria-pressed zegt of hij bewaard is (review november R55). De brede knop op de plekpagina houdt
  * zijn zichtbare tekst als naam (WCAG 2.5.3); daar staat de plek al in de kop.
  */
-export function SaveButton({ slug, name, variant = "icon" }: { slug: string; name: string; variant?: "icon" | "full" | "plain" | "bar" | "tile" }) {
+export function SaveButton(props: { slug: string; name: string; variant?: "icon" | "full" | "plain" | "bar" | "tile" }) {
+  const [open, setOpen] = useState(false);
+  // De pop-up (en zijn abonnement op de lijsten) pas na de eerste tik: anders luistert elke kaart in een lange lijst mee
+  const [used, setUsed] = useState(false);
+  return (
+    <>
+      <SaveHeart
+        {...props}
+        onOpen={() => {
+          setUsed(true);
+          setOpen(true);
+        }}
+      />
+      {/* De pop-up staat in een portal, maar React-events borrelen toch naar de kaart of rij eromheen (link, lang
+          indrukken, hover op de kaart). Hier houden ze op. */}
+      {used && (
+        <span className="contents" onClick={stop} onPointerDown={stop} onPointerUp={stop} onMouseDown={stop} onContextMenu={stop} onKeyDown={stop}>
+          <SaveListsSheet open={open} onClose={() => setOpen(false)} slug={props.slug} name={props.name} />
+        </span>
+      )}
+    </>
+  );
+}
+
+const stop = (e: React.SyntheticEvent) => e.stopPropagation();
+
+/**
+ * Het hartje zelf. Leeg: bewaart meteen en opent de pop-up met lijsten (besluit Patrick, 3 december 2026, zoals bij een
+ * webwinkel). Vol: opent de pop-up, met daarin "Niet meer bewaren". De pop-up vervangt de melding "Bewaard".
+ */
+function SaveHeart({ slug, name, variant = "icon", onOpen }: { slug: string; name: string; variant?: "icon" | "full" | "plain" | "bar" | "tile"; onOpen: () => void }) {
   const list = useSaved();
   const saved = list.has(slug);
   const toggle = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    list.toggle(slug);
     if (!saved) {
+      list.save(slug);
       track("save", { slug });
-      window.dispatchEvent(new CustomEvent("vrijstaan:bewaard", { detail: { kind: "bewaard" } }));
     }
+    onOpen();
   };
   if (variant === "tile")
     return (
-      <button type="button" onClick={toggle} aria-pressed={saved} className={`${ACTION_TILE} aria-pressed:border-forest aria-pressed:bg-forest-tint aria-pressed:text-forest`}>
+      <button type="button" onClick={toggle} aria-pressed={saved} aria-haspopup="dialog" className={`${ACTION_TILE} aria-pressed:border-forest aria-pressed:bg-forest-tint aria-pressed:text-forest`}>
         <Icon name="heart" size={21} filled={saved} className={saved ? "animate-pop" : ""} />
         {saved ? "Bewaard" : "Bewaren"}
       </button>
@@ -263,6 +294,7 @@ export function SaveButton({ slug, name, variant = "icon" }: { slug: string; nam
   if (variant === "full")
     return (
       <button
+        aria-haspopup="dialog"
         type="button"
         onClick={toggle}
         aria-pressed={saved}
@@ -277,6 +309,7 @@ export function SaveButton({ slug, name, variant = "icon" }: { slug: string; nam
       type="button"
       onClick={toggle}
       aria-pressed={saved}
+      aria-haspopup="dialog"
       aria-label={`${name} bewaren`}
       // "bar": zelfde vierkant met rand als bellen en website in de actiebalk; "icon": op een foto, daar helpt de schaduw
       className={`grid h-11 w-11 place-items-center transition-transform active:scale-90 ${
