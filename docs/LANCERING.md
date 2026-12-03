@@ -130,7 +130,7 @@ Gaat vóór de rest van fase 1 en 2. Volgorde: eerst beheer beschermen en meten,
 | B.1 Wislog, momentopname, `health()` per kanaal (R62, R64) | ✅ | Agent | Inhoud van #155 zit in main, migratie `20261118200000` live |
 | B.2 Gouden set en lezer in CI (R69) | ✅ | Agent | 20 november: 23 echte pagina's in `web/tests/golden/`, stealth-lezer in CI. `test_merge.ts` nog niet (heeft invoerlijsten nodig) |
 | B.3 Extractor met context en prijsetiketten (R63, R60) | ✅ | Agent | Parser 46 (20 november): gouden set van 16/23 vertrek en 11/20 prijs naar 23/23 en 20/20; live als pipeline 68 |
-| B.4 Herlezing in porties (R58, R62) | 🔄 | Agent | 20 november: parser 47 live (pipeline 69, nu 70 met AI-lezer en herlees-rem). Portie 1 (200) 3,5% gewist; portie 2 gepauzeerd bij 6,4%: 25 regels teruggezet uit het veldlog. Migratie `20261120400000`: vertrekregel nooit stil wissen, wissen wordt een voorstel. Daarna verder met de overige 250 (gewone lezer) en de stealth-plekken (200 in de wachtrij). **3 december:** gepauzeerd sinds 20 november; ±2.800 plekken nog op een oudere parser. PR #215 laat ook prijs, seizoen en open hele jaar nooit stil wissen (README 151); daarna verder |
+| B.4 Herlezing in porties (R58, R62) | 🔄 | Agent | 20 november: parser 47 live (pipeline 69, nu 70 met AI-lezer en herlees-rem). Portie 1 (200) 3,5% gewist; portie 2 gepauzeerd bij 6,4%: 25 regels teruggezet uit het veldlog. Migratie `20261120400000`: vertrekregel nooit stil wissen, wissen wordt een voorstel. Daarna verder met de overige 250 (gewone lezer) en de stealth-plekken (200 in de wachtrij). **3 december:** gepauzeerd sinds 20 november; ±2.800 plekken nog op een oudere parser. PR #215 laat ook prijs, seizoen en open hele jaar nooit stil wissen (README 151); live en weer aan sinds 3 december 12:43 UTC (eerste 92 lezingen: 0 kernfeiten gewist). Stealth-plekken na een rustige eerste dag |
 | B.5 Niets stil weggooien (R68, R71, R72, R73) | ✅ | Agent | PR #156 samengevoegd, migratie `20261118300000` live, cron `discover` draait; R72 in #150 |
 | Next.js 16.4.6 tegen twee middelzware cachelekken | ✅ | Agent | PR #154 samengevoegd |
 | C.1 Mijn reis snel en offline (R65) | ⬜ | Agent | Fase 2 |
@@ -169,7 +169,7 @@ Gaat vóór de rest van fase 1 en 2. Volgorde: eerst beheer beschermen en meten,
 
 - Alleen werk voor een lanceervoorwaarde of een Kritiek- of Hoog-punt (R41). Marketingdashboard en Mission Control
   blijven aan, zonder vlag: alleen beheer ziet ze, bezoekers merken er niets van.
-- Elke PR noemt het R-nummer en heeft een test. Sinds #188 gaat alles rechtstreeks naar `main`; `acceptatie` vervalt met
-  #214 (README 150). Migraties pas live na samenvoegen.
+- Elke PR noemt het R-nummer en heeft een test. Sinds #188 gaat alles rechtstreeks naar `main`; `acceptatie` is vervallen
+  met #214 (README 150). Migraties pas live na samenvoegen.
 - Werk dit bord bij in dezelfde commit als het werk. De README splitsen en het implementatieplan inkorten gebeurt pas
   in fase 4 (R42).
