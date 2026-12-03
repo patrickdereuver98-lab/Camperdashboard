@@ -3,7 +3,7 @@
 // Gebruik: node scripts/check-health.mjs <health.json> [vorige-health.json]
 //   Faalt (exit 1) als er te weinig plekken online staan, als het aantal plekken, met vertrekregel of met prijs meer
 //   dan 2% daalde ten opzichte van de vorige run, als meer dan 20% van de pg_net-aanroepen mislukte, of als de
-//   laatste scrape te oud is. Fouten in app_logs geven een waarschuwing.
+//   laatste scrape te oud is. Fouten in app_logs en een bewuste pauze door de herlees-rem geven een waarschuwing.
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
@@ -59,8 +59,18 @@ export function evaluate(prev, cur, opts = {}, now = new Date()) {
   if (typeof cur.last_scrape === "string") {
     const ageH = (now.getTime() - Date.parse(cur.last_scrape)) / 3_600_000;
     lines.push(`laatste scrape: ${cur.last_scrape}`);
-    if (Number.isFinite(ageH) && ageH > o.maxScrapeAgeHours)
-      errors.push(`Laatste scrape is ${Math.round(ageH)} uur oud (meer dan ${o.maxScrapeAgeHours} uur)`);
+    if (Number.isFinite(ageH) && ageH > o.maxScrapeAgeHours) {
+      const msg = `Laatste scrape is ${Math.round(ageH)} uur oud (meer dan ${o.maxScrapeAgeHours} uur)`;
+      // README 153: pauzeerde de herlees-rem de scraper na de laatste lezing, dan is de stilstand bewust (waarschuwing).
+      // Staan de taken uit zonder rem, of draaien ze maar komt er niets binnen, dan blijft het een fout.
+      const remAt = typeof cur.rem_paused_at === "string" ? Date.parse(cur.rem_paused_at) : NaN;
+      const byRem = cur.scrape_paused === true && Number.isFinite(remAt) && remAt >= Date.parse(cur.last_scrape) - 3_600_000;
+      if (byRem)
+        warnings.push(`${msg}: de herlees-rem pauzeerde de scraper op ${cur.rem_paused_at}. Zet scrape en scrape-refresh weer aan na controle (Mission Control → Logboeken, bron herlees-rem)`);
+      else if (cur.scrape_paused === true)
+        errors.push(`${msg}; de taken scrape en scrape-refresh staan uit zonder melding van de herlees-rem`);
+      else errors.push(msg);
+    }
   } else {
     warnings.push("Geen laatste scrape bekend");
   }
