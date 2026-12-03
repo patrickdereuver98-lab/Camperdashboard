@@ -1,4 +1,4 @@
-// Vertrekgroep per provincie: /uitslapers/<provincie> (sinds 1 december 2026 ook geen vaste vertrektijd; README 149).
+// Vertrekgroep per provincie: /uitslapers/<provincie> (sinds 1 december 2026 ook geen vaste vertrektijd; README 152).
 // Server-gerenderde lijst; het volledige zoekscherm (filters, kaart) staat één tik verder op /uitslapers?provincie=…
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";

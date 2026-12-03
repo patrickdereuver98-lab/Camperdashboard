@@ -5,7 +5,7 @@ import { DEFAULT_FILTERS, searchHref } from "../src/lib/search";
 
 const chip = (f = DEFAULT_FILTERS, key: string) => quickChips(f).find((c) => c.key === key)!;
 
-test("drie snelle chips, allemaal uit bij de standaardfilters (UI/UX-plan T13, R49; README 149)", () => {
+test("drie snelle chips, allemaal uit bij de standaardfilters (UI/UX-plan T13, R49; README 152)", () => {
   const chips = quickChips(DEFAULT_FILTERS);
   assert.deepEqual(chips.map((c) => c.label), ["Uitslapen", "Nu open", "Voorzieningen"]);
   assert.ok(chips.every((c) => !c.on));

@@ -156,7 +156,7 @@ scheidingslijn (`divide-y`). Geen kaart in een kaart in een kaart.
   `on-forest` en een vinkje achteraan. Altijd `aria-pressed`. Geen getinte tussenvorm en geen chip met een eigen
   kleur: een chip die uit staat, mag er nooit aan uitzien. In een raster `wide` (vult de cel, tekst links).
   De verwijderbare chips met actieve filters op Zoeken hebben de aan-vorm met een kruisje.
-- **Logo** (set van 26 november 2026 in `public/merk/`, README 152): in de kop en de voet het liggende logo, dus het
+- **Logo** (set van 26 november 2026 in `public/merk/`, README 154): in de kop en de voet het liggende logo, dus het
   beeldmerk (`BrandMark` in `icons.tsx`: camper, den, heuvel en klokzon; kop 51 px, voet 77 px breed) met daarnaast
   het woordmerk VrijStaan in Geist. In de voet staat de ondertitel "Camperplaatsengids van Nederland" eronder in
   gewone letters van 14 px (de kapitalen uit de set zijn kleiner dan de huisregel); in de kop niet (te smal). Het beeldmerk volgt het thema (`--forest`, `--paper`). Het app-icoon (`Logo`, vanaf 33 px) en

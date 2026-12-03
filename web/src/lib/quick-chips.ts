@@ -10,7 +10,7 @@ export type QuickChip = { key: QuickChipKey; label: string; on: boolean; toggle:
  */
 export function quickChips(f: Filters): QuickChip[] {
   return [
-    // Eén vertrekchip (README 149): uitslapen = geen vaste vertrektijd of vertrek om 12:00 of later
+    // Eén vertrekchip (README 152): uitslapen = geen vaste vertrektijd of vertrek om 12:00 of later
     {
       key: "uitslapers",
       label: "Uitslapen",

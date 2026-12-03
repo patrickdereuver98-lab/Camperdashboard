@@ -89,7 +89,7 @@ test("health: veel gewiste kernvelden in 24 uur faalt (R62), wijzigingen alleen 
   assert.ok(r.lines.some((l) => /kernvelden gewijzigd \(24 uur\): 300, gewist: 5/.test(l)), r.lines.join("\n"));
 });
 
-// README 153: de herlees-rem pauzeerde de scraper op 20 november bewust; daarna faalde de bewaking twaalf dagen elk uur
+// README 155: de herlees-rem pauzeerde de scraper op 20 november bewust; daarna faalde de bewaking twaalf dagen elk uur
 test("health: oude scrape is een waarschuwing als de herlees-rem de scraper bewust pauzeerde", () => {
   const oud = { ...healthy, last_scrape: "2026-11-03T12:00:00Z" };
   const rem = { ...oud, scrape_paused: true, rem_paused_at: "2026-11-03T12:20:00Z" };

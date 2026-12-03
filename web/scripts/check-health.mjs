@@ -61,7 +61,7 @@ export function evaluate(prev, cur, opts = {}, now = new Date()) {
     lines.push(`laatste scrape: ${cur.last_scrape}`);
     if (Number.isFinite(ageH) && ageH > o.maxScrapeAgeHours) {
       const msg = `Laatste scrape is ${Math.round(ageH)} uur oud (meer dan ${o.maxScrapeAgeHours} uur)`;
-      // README 153: pauzeerde de herlees-rem de scraper na de laatste lezing, dan is de stilstand bewust (waarschuwing).
+      // README 155: pauzeerde de herlees-rem de scraper na de laatste lezing, dan is de stilstand bewust (waarschuwing).
       // Staan de taken uit zonder rem, of draaien ze maar komt er niets binnen, dan blijft het een fout.
       const remAt = typeof cur.rem_paused_at === "string" ? Date.parse(cur.rem_paused_at) : NaN;
       const byRem = cur.scrape_paused === true && Number.isFinite(remAt) && remAt >= Date.parse(cur.last_scrape) - 3_600_000;

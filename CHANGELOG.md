@@ -9,7 +9,13 @@ Elke versie is een stand van `main` met een tag (bijvoorbeeld `v0.9.1`). Wat liv
 - Oude reviews, de audit van oktober en vervangen plannen staan in `docs/archief/`.
 - Geen zichtbare wijziging op de site.
 
-**Feedback mobiel** (1 december 2026, README 149, 150, 152 en 153)
+**Beveiliging** (audit 24 november 2026)
+- Redirect-allowlist van Supabase Auth zonder wildcard (H1, live); minimale wachtwoordlengte 12 (live).
+- Beheer vraagt een code uit een authenticator-app (TOTP). De database geeft beheerrechten pas bij aal2 met migratie
+  `20261124100000_beheer_alleen_met_tweestap` (nog niet live: eerst app koppelen).
+- Open redirect na het inloggen via `/%09/…` dicht (M1).
+
+**Feedback mobiel** (1 december 2026, README 152 tot en met 155)
 - Zonder vertrektijd is opgegaan in Uitslapers: één groep, één chip **Uitslapen**; oude adressen sturen door.
 - Kop op de telefoon: geen menu ⋯ meer buiten de plekpagina, maar losse knoppen voor Hulp, licht/donker, Bewaard en
   account; op de plekpagina staat Bewaard in het menu. De themaknop zegt "Lichte modus" als het donker is.
@@ -18,9 +24,9 @@ Elke versie is een stand van `main` met een tag (bijvoorbeeld `v0.9.1`). Wat liv
   op Bewaard, Route en Doe mee.
 - Inlogmail: eigen Nederlands sjabloon met de code; wacht op Resend als mailserver in Supabase.
 - Bewaking: een bewuste pauze van de scraper door de herlees-rem geeft een waarschuwing in plaats van elk uur een
-  foutmail; CI bewaart de testbrowser en probeert de installatie drie keer (README 153).
+  foutmail; CI bewaart de testbrowser en probeert de installatie drie keer (README 155).
 - Logo: kop en voet tonen het liggende logo uit de set (beeldmerk met den en klokzon plus woordmerk) in plaats van
-  het kleine app-icoon (README 152).
+  het kleine app-icoon (README 154).
 
 **Ontwerpaudit, Bewaard en snel zoeken** (1 december 2026, README 147)
 - Bewaren en de route zijn twee dingen: het hartje bewaart ("vind ik leuk"), **Aan route toevoegen** zet een plek in de

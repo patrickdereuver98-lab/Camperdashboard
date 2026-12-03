@@ -96,7 +96,7 @@ test("kerncijfers en vertrekgroepen", () => {
     place({ departure: "vast", checkoutUntil: "10:00" }),
   ];
   assert.deepEqual(countsOf(places), { total: 5, free: 1, vrij: 2, uitslapers: 1, unknownDeparture: 1 });
-  // Uitslapers omvat ook geen vaste vertrektijd (README 149): 2 vrij + 1 om 12:00
+  // Uitslapers omvat ook geen vaste vertrektijd (README 152): 2 vrij + 1 om 12:00
   assert.equal(inGroup(places, "uitslapers").length, 3);
 });
 

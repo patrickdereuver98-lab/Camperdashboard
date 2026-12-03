@@ -242,7 +242,7 @@ besluit alleen op tekst die een sessie zelf instuurde, dan wordt het `controle`.
 | `profiles.role` | eigen rij | trigger vanuit `admins` | nooit door de gebruiker (kolomrechten: alleen `display_name`, `avatar_url`) | — |
 | `internal_secrets`, `private.*` | niemand via de API | systeem | systeem | systeem |
 
-"Beheer" = `public.is_admin()`: elke gebruiker in `admins`, ongeacht rol.
+"Beheer" = `public.is_admin()`: elke gebruiker in `admins`, ongeacht rol. Met migratie `20261124100000_beheer_alleen_met_tweestap` (audit H2, nog niet live) geven `is_admin()` en `has_admin_role()` alleen true bij een sessie op niveau aal2 (`aal` in `request.jwt.claims`): wachtwoord plus TOTP-code.
 
 **Functies (RPC):**
 
@@ -336,7 +336,7 @@ Een kernfeit verdwijnt nooit stil: vindt een nieuwe lezing geen vertrekregel (mi
 seizoen of open hele jaar (migratie `20261203100000`, README 151) terwijl de vorige lezing die wel vond, dan blijft de
 waarde staan en zet `apply_scrape` het wissen als voorstel (bron `pipeline`, nieuw = leeg) in `updates_queue`.
 Staat de scraper stil, dan zegt `health()` waarom: `scrape_paused` (taken `scrape` en `scrape-refresh` uit) en
-`rem_paused_at` (laatste pauze door de herlees-rem in `app_logs`), migratie `20261203200000`, README 153.
+`rem_paused_at` (laatste pauze door de herlees-rem in `app_logs`), migratie `20261203200000`, README 155.
 
 Exporteren: `export_snapshot()` geeft alle gepubliceerde plekken, woonplaatsen, FAQ en reviews als JSON.
 

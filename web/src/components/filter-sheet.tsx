@@ -66,7 +66,7 @@ export function FilterSheet({
   const count = useMemo(() => (places ? applyFilters(places, draft).length : null), [places, draft]);
   const set = (patch: Partial<Filters>) => setDraft((d) => ({ ...d, ...patch }));
   // "Overige" omvat ook de deelkeuzes "vóór 12:00" en "onbekend" van die pagina
-  // "vrij" (oude links) valt onder Uitslapers (README 149)
+  // "vrij" (oude links) valt onder Uitslapers (README 152)
   const chosen = (v: DepartureGroup | undefined) =>
     v === "overig" ? pageOf(draft.departure) === "overig" : v === "uitslapers" ? draft.departure === "uitslapers" || draft.departure === "vrij" : draft.departure === v;
   const knownLength = useMemo(() => places?.filter((p) => p.maxLengthM !== undefined).length ?? 0, [places]);

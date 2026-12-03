@@ -95,7 +95,7 @@ function commonest(names: string[]): string {
 
 // ── Provincie per vertrekgroep ──────────────────────────────────────────────
 
-// Eén vertrekgroep met eigen provinciepagina's (README 149): Uitslapers, inclusief geen vaste vertrektijd
+// Eén vertrekgroep met eigen provinciepagina's (README 152): Uitslapers, inclusief geen vaste vertrektijd
 export const DEPARTURE_SEO = {
   uitslapers: {
     base: "/uitslapers",
@@ -343,7 +343,7 @@ export function hubIntro(page: DeparturePage, places: PlaceSummary[]): { lead: s
   const pick = "Kies hieronder een provincie voor een lijst met prijs en vertrektijd per plek, of zoek op een plaats.";
 
   if (page === "vrij" || page === "uitslapers") {
-    // Eén groep sinds 1 december 2026 (README 149): geen vaste vertrektijd of pas om 12:00 of later weg
+    // Eén groep sinds 1 december 2026 (README 152): geen vaste vertrektijd of pas om 12:00 of later weg
     const list = places.filter((p) => inDepartureGroup(p, "uitslapers"));
     const free = list.filter((p) => p.priceEur === 0).length;
     const freeLine = free ? `${cap(plekken(free))} daarvan ${isAre(free)} gratis.` : "";

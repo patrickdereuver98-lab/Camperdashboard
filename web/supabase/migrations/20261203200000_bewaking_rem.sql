@@ -1,4 +1,4 @@
--- Bewaking (README 153): health() meldt of de scrape-taken uitstaan en wanneer de herlees-rem voor het laatst
+-- Bewaking (README 155): health() meldt of de scrape-taken uitstaan en wanneer de herlees-rem voor het laatst
 -- pauzeerde. scripts/check-health.mjs maakt van een oude scrape dan een waarschuwing in plaats van een fout, zolang de
 -- rem de pauze verklaart. Staan de taken uit zonder rem, of draaien ze maar komt er niets binnen, dan blijft het een fout.
 CREATE OR REPLACE FUNCTION public.health()
@@ -31,7 +31,7 @@ AS $function$
     'updates_pending', (select count(*) from public.updates_queue where status = 'pending'),
     'updates_pending_7d', (select count(*) from public.updates_queue where status = 'pending' and created_at < now() - interval '7 days'),
     'vast_zonder_tijd', (select count(*) from public.places where (departure = 'vast') <> (checkout_until is not null)),
-    -- README 153: staat de scraper uit, en zette de herlees-rem hem uit? Dan meldt de bewaking een waarschuwing
+    -- README 155: staat de scraper uit, en zette de herlees-rem hem uit? Dan meldt de bewaking een waarschuwing
     'scrape_paused', not exists (select 1 from cron.job where jobname in ('scrape', 'scrape-refresh') and active),
     'rem_paused_at', (select max(ts) from public.app_logs where source = 'herlees-rem')
   )

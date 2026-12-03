@@ -141,7 +141,7 @@ test.describe("site-sweep", { tag: "@sweep" }, () => {
       expect(problems).toEqual([]);
     });
 
-    test("oude adressen van Zonder vertrektijd sturen door naar Uitslapers (README 149)", async ({ request }) => {
+    test("oude adressen van Zonder vertrektijd sturen door naar Uitslapers (README 152)", async ({ request }) => {
     for (const [from, to] of [["/zonder-vertrektijd", "/uitslapers"], [`/zonder-vertrektijd/${PROVINCE}?gratis=1`, `/uitslapers/${PROVINCE}?gratis=1`]]) {
       const res = await request.get(from, { maxRedirects: 0 });
       expect(res.status(), from).toBe(308);

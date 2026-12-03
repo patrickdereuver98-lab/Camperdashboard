@@ -114,7 +114,7 @@ const data: PlaceSummary[] = [
 ];
 
 test("provinceLinks: altijd twaalf provincies met het aantal uit de hub", () => {
-  // Zonder vertrektijd is opgegaan in Uitslapers (README 149): ook een oude "vrij"-pagina linkt naar /uitslapers
+  // Zonder vertrektijd is opgegaan in Uitslapers (README 152): ook een oude "vrij"-pagina linkt naar /uitslapers
   const late = provinceLinks(data, "uitslapers");
   assert.equal(late.length, PROVINCES.length);
   assert.deepEqual(late.find((l) => l.province === "Zeeland"), { province: "Zeeland", href: "/uitslapers/zeeland", count: 2 });
@@ -127,7 +127,7 @@ test("provinceLinks: altijd twaalf provincies met het aantal uit de hub", () => 
 });
 
 test("hubIntro: alleen echte cijfers, 100 tot 150 woorden, zonder verboden stijl", () => {
-  // Eén groep (README 149): geen vaste vertrektijd (3) en vertrek om 12:00 of later (2)
+  // Eén groep (README 152): geen vaste vertrektijd (3) en vertrek om 12:00 of later (2)
   const late = hubIntro("uitslapers", data);
   assert.match(late.lead, /5 camperplaatsen waar je uit kunt slapen, verspreid over 3 provincies/);
   assert.ok(late.more[0].includes("Bij 3 plekken is er geen vaste vertrektijd") && late.more[0].includes("Bij 2 plekken hoef je pas om 12:00 of later weg"), late.more[0]);
