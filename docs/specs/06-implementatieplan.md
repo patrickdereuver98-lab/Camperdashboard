@@ -389,6 +389,26 @@ functions: alleen presentatie.
 - ✅ Tekstcheck over de hele site (27 november 2026, opdracht Patrick): geen los woord op de laatste regel, namen
   niet meer afgekapt, getal en eenheid bij elkaar, start zonder vertrouwenspunten en met kleinere blokken.
 
+## Opruimronde code en repository (3 december 2026) 🟡
+
+Opdracht Patrick: volledige audit, code en GitHub-repo opschonen, elke verwijdering gereviewd. Twee verkenners
+(Explore, Haiku), daarna per stap een review (`code-reviewer` voor de code, `reviewer` voor het branchplan).
+
+| Taak | Status | Bewijs |
+|---|---|---|
+| Ongebruikte functies weg: `closeEnough`, `readTrip`, `readTripPlaces`, `NO_OPTIONS` | ✅ | Typecheck, 716 tests |
+| Ongebruikte CSS weg: `.lift`, `.grain`, `shadow-low`, `shadow-raised` (stijlgids §7 bijgewerkt) | ✅ | Offline build |
+| Drie gelijke escape-functies samengevoegd in `lib/escape.ts` | ✅ | `tests/escape.test.ts` |
+| `playwright` als devDependency (scripts/marketing importeren het direct) | ✅ | Eén versie 1.65.0 in de lockfile |
+| Vijf vervangen reviews, audit en plannen naar `docs/archief/`; drie kapotte archieflinks | ✅ | Linkcontrole |
+| Regel "AI-lezer: eerste volledige ronde" in `dataplan-2026-11.md` stond alleen op `acceptatie` (#187); nu op main | ✅ | Alle regels van `acceptatie` naast main gelegd: de rest is hernummerd of later herschreven |
+| 26 remote branches weg (PR samengevoegd, of gesloten en vervangen). Deze sessie mag geen branches verwijderen; **Patrick** doet dit (Restore branch op de PR-pagina zet ze terug; `uitvoering-review` heeft geen PR en zit volledig in main). Branch en SHA: `charming-mccarthy-ft91o2` `fb9a793`, `dreamy-faraday-859bki` `a575d50`, `eigenaar-outreach-v2` `0331603`, `gallant-fermat-8dm2je` `b402f75`, `intelligent-mayer-juzsad` `75be036`, `next-16-4-6` `ea9c8a7`, `r58-stealth-lezer` `07134ae`, `r61-beheerslot` `349ec7e`, `r66-beloftes` `245b088`, `r68-niets-weggooien` `1268bbc`, `review-2026-11` `f80d256`, `route-planner-status-uecfx7` `95ccda1`, `routeplanner-uitbreidingen` `5c0a798`, `trusting-babbage-ypzzk3` `f1f412a`, `eigenaar-outreach` `b994a39`, `r62-wislog` `ad32f05`, `uitvoering-review` `f7a4313`, `confident-pasteur-gk7zpe` `2876102`, `determined-brown-9wg1q7` `ae7e0a8`, `kind-galileo-5jpr1p` `6e67916`, `lucid-sagan-2tnpmc` `76d1452`, `practical-gates-hetrq8` `42f73ea`, `sharp-wright-goft4n` `753e31e`, `vigilant-ride-tk2spi` `76c93e5`, `relaxed-einstein-l6mira` `4df8640`, `dazzling-ride-wy4c0t` `7796d9a` | ⬜ Patrick | Review branchplan: SHA gelijk aan de PR-kop |
+| Blijven staan: `main`, `acceptatie` (tot #214, nu zonder gat), `data/snapshot` (workflow), open PR's, en #171, #174, #189, #192 ("De branch blijft staan", sluitcommentaar 3 december) | — | — |
+
+Bewust niet weggehaald: `lib/push.ts` (clientkant van de pushmelding; de drukte is van de plekpagina, maar tabel en RPC
+blijven voor later, besluit 27 november), losse beheerscripts in `web/scripts/` die in de handleiding staan, en
+exports die alleen intern gebruikt worden (alleen het woord `export` weghalen geeft veel conflicten met de open PR's).
+
 ## Mijlpaal 7: VrijStaan 2.0 (na de livegang) ⬜
 
 Leidraad: [README, VrijStaan 2.0](README.md#vrijstaan-20---visie-strategie--toekomstige-roadmap). Geen werk vóór de livegang; open punten 82 tot 86.
