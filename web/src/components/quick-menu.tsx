@@ -80,7 +80,11 @@ export function QuickMenu({ place, open, onClose }: { place: PlaceSummary; open:
           aria-pressed={saved}
           onClick={() => {
             list.toggle(place.slug);
-            if (!saved) track("save", { slug: place.slug });
+            if (!saved) {
+              track("save", { slug: place.slug });
+              // Hier geen pop-up met lijsten (snelmenu); wel de melding "Bewaard" met Bekijk
+              window.dispatchEvent(new CustomEvent("vrijstaan:bewaard", { detail: { kind: "bewaard" } }));
+            }
             onClose();
           }}
         >

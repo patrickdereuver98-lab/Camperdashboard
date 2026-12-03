@@ -78,3 +78,67 @@ test("de tab Bewaard is ook actief op de routepagina", async ({ page, isMobile }
   const tab = page.getByRole("navigation", { name: "Hoofdmenu" }).getByRole("link", { name: /^Bewaard/ });
   await expect(tab).toHaveAttribute("aria-current", "page");
 });
+
+// Lijsten binnen Bewaard (besluit Patrick, 3 december 2026): het hartje opent een pop-up zoals bij een webwinkel
+test("hartje: pop-up met een nieuwe lijst, en op Bewaard de lijst kiezen, hernoemen en weghalen", async ({ page }) => {
+  await page.goto("/zoeken");
+  const row = page.locator("article[data-slug]").first();
+  await expect(row).toBeVisible();
+  const name = (await row.locator("h3").innerText()).trim();
+  const slug = await row.getAttribute("data-slug");
+  await row.getByRole("button", { name: `${name} bewaren` }).click();
+
+  const sheet = page.getByRole("dialog", { name: "Bewaard" });
+  await expect(sheet).toBeVisible();
+  await expect(sheet).toContainText(`${name} staat in Bewaard.`);
+  await sheet.getByRole("button", { name: "Nieuwe map" }).click();
+  await sheet.getByLabel("Naam van de map").fill("Zeeland in mei");
+  await sheet.getByRole("button", { name: "Maken" }).click();
+  await expect(sheet.getByRole("checkbox", { name: /Zeeland in mei/ })).toBeChecked();
+  // Dubbele naam: melding, geen tweede lijst
+  await sheet.getByRole("button", { name: "Nieuwe map" }).click();
+  await sheet.getByLabel("Naam van de map").fill("zeeland in mei");
+  await sheet.getByRole("button", { name: "Maken" }).click();
+  await expect(sheet.getByRole("alert")).toHaveText("Je hebt al een map met deze naam.");
+  await sheet.getByRole("button", { name: "Klaar" }).click();
+  await expect(sheet).toBeHidden();
+  // De pagina is niet weggesprongen naar de plek
+  await expect(page).toHaveURL(/\/zoeken/);
+
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("vrijstaan:bewaard-lijsten") ?? "null"));
+  expect(stored.lists).toHaveLength(1);
+  expect(stored.lists[0]).toMatchObject({ name: "Zeeland in mei", slugs: [slug] });
+
+  await page.goto("/bewaard");
+  const lists = page.getByRole("list", { name: "Mappen" });
+  await lists.getByRole("button", { name: /Zeeland in mei \(1\)/ }).click();
+  await expect(page.getByRole("link", { name, exact: true }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Map aanpassen" }).click();
+  const manage = page.getByRole("dialog", { name: "Map aanpassen" });
+  await manage.getByLabel("Naam").fill("Zeeland");
+  await manage.getByRole("button", { name: "Bewaren" }).click();
+  await expect(lists.getByRole("button", { name: /^Zeeland \(1\)/ })).toBeVisible();
+  await page.getByRole("button", { name: "Map aanpassen" }).click();
+  await manage.getByRole("button", { name: "Map weghalen" }).click();
+  await manage.getByRole("button", { name: "Ja, weghalen" }).click();
+  await expect(lists).toHaveCount(0);
+  // De plek zelf blijft bewaard
+  await expect(page.getByRole("link", { name, exact: true }).first()).toBeVisible();
+});
+
+test("Niet meer bewaren in de pop-up haalt de plek uit Bewaard en uit elke lijst", async ({ page }) => {
+  const place = PLACES[0];
+  await page.goto("/");
+  await page.evaluate((slug) => {
+    localStorage.setItem("vrijstaan:bewaarde-plekken", JSON.stringify([slug]));
+    localStorage.setItem("vrijstaan:bewaard-lijsten", JSON.stringify({ v: 1, lists: [{ id: "l1", name: "Zeeland", slugs: [slug] }] }));
+  }, place.slug);
+  await page.goto("/bewaard");
+  await page.getByRole("button", { name: `${place.name} bewaren` }).first().click();
+  const sheet = page.getByRole("dialog", { name: "Bewaard" });
+  await expect(sheet.getByRole("checkbox", { name: /Zeeland/ })).toBeChecked();
+  await sheet.getByRole("button", { name: "Niet meer bewaren" }).click();
+  await expect(page.getByText("Nog niets bewaard")).toBeVisible();
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("vrijstaan:bewaard-lijsten") ?? "null"));
+  expect(stored.lists[0].slugs).toEqual([]);
+});

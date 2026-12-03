@@ -170,6 +170,9 @@ function kind(t: Tags): string {
   const name = placeName(t) ?? "";
   if (/boerderij|boerencamping|\bboer\b|hoeve|farm/i.test(name)) return "boerderij";
   if (/jachthaven|marina|passantenhaven/i.test(name)) return "jachthaven";
+  // Een camp_site die zich camperplaats of camperpark noemt, is voor de camperaar een camperplaats (plan camperplaatsen,
+  // 3 december 2026): ±13 plekken stonden als camping in de gids
+  if (/\bcamper(plaats|plaatsen|park|stop|parking|haven)\b|stellplatz|wohnmobil/i.test(name)) return "camperplaats";
   if (t.tourism === "camp_site") return "camping";
   if (t.amenity === "parking") return "parkeerplaats";
   return "camperplaats";

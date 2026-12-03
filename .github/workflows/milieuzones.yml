@@ -1,0 +1,25 @@
+# Milieuzones (README 158): elke dag de officiële NDW-data vergelijken met web/src/data/milieuzones.json. Faalt deze
+# workflow, dan mailt GitHub de eigenaar: een grens, een datum of een nieuwe milieuzone voor personenauto's is
+# veranderd. Dan `cd web && node scripts/milieuzones.mjs`, de wijziging tegen milieuzones.nl controleren en committen.
+name: Milieuzones
+
+on:
+  schedule:
+    - cron: "41 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: NDW gelijk aan het bestand
+        working-directory: web
+        run: node scripts/milieuzones.mjs --check

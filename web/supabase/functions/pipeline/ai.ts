@@ -198,18 +198,44 @@ export type Verdict = { proposals: Proposal[]; closed: { quote: string; url: str
 const norm = (s: string) =>
   s.toLowerCase().replace(/[\s ]+/g, " ").replace(/[‘’`´]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-").trim();
 
-/** Het citaat staat letterlijk in één pagina van de tekst; geeft het adres van die pagina, of undefined */
-export function quoteSource(quote: unknown, text: string): string | null | undefined {
+/**
+ * Vergelijkvorm voor citaten: alleen letters en cijfers, met één spatie ertussen. Leestekens en opmaak tellen niet
+ * ("Aankomst; deze" = "Aankomst: deze", "13. 00" = "13.00" = "13:00"); de woorden en getallen moeten wel letterlijk en
+ * in dezelfde volgorde op de pagina staan. Besluit Patrick, 3 december 2026 (README 159).
+ */
+const loose = (s: string) => norm(s).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+/** Een kopje boven een regel: kort en zonder slotteken ("Aankomst", "Vertrek & aankomst:"), geen zin */
+const isHeading = (line: string) => {
+  const t = line.trim();
+  return t.length >= 2 && t.length <= 40 && !/[.!?]$/.test(t);
+};
+
+/**
+ * Waar het citaat staat: het adres van de pagina en het kopje direct boven de regel (of ""). Undefined als het citaat
+ * niet letterlijk op één regel staat. Regel voor regel: een citaat mag niet over twee regels van verschillende plekken
+ * op de pagina lopen. Alleen een kopje direct erboven mag mee ("Aankomst" + "Deze is mogelijk tot 18:00"), want dat
+ * hoort bij dezelfde regel.
+ */
+export function quoteFind(quote: unknown, text: string): { url: string | null; heading: string } | undefined {
   if (typeof quote !== "string") return undefined;
-  const q = norm(quote);
-  if (q.length < 15 || quote.includes("###")) return undefined;
+  const q = loose(quote);
+  if (norm(quote).length < 15 || quote.includes("###")) return undefined;
   for (const block of text.split(PAGE_SPLIT)) {
     const nl = block.indexOf("\n");
     const url = nl > 0 && /^https?:\/\//.test(block) ? block.slice(0, nl).trim() : null;
-    // Regel voor regel: een citaat mag niet over twee regels van verschillende plekken op de pagina lopen
-    if (block.split("\n").some((line) => norm(line).includes(q))) return url;
+    const lines = block.split("\n");
+    for (let i = 0; i < lines.length; i++) {
+      const heading = i > 0 && isHeading(lines[i - 1]) ? lines[i - 1].trim() : "";
+      if (loose(lines[i]).includes(q) || (heading && loose(`${heading} ${lines[i]}`).includes(q))) return { url, heading };
+    }
   }
   return undefined;
+}
+
+/** Het citaat staat letterlijk in één pagina van de tekst; geeft het adres van die pagina, of undefined */
+export function quoteSource(quote: unknown, text: string): string | null | undefined {
+  return quoteFind(quote, text)?.url;
 }
 
 /** Alle bedragen in een tekst als getal: "€ 20,00", "€20", "20,-", "18.50", "€ 1.250" niet (te groot) */
@@ -225,10 +251,10 @@ export function amounts(s: string): number[] {
 
 const same = (a: number, b: number) => Math.abs(a - b) < 0.005;
 
-/** Tijden in een tekst als "HH:MM": 11:00, 11.00, 11 uur, 11u */
+/** Tijden in een tekst als "HH:MM": 11:00, 11.00, 11. 00 (opmaakfout op sites), 11 uur, 11u */
 export function times(s: string): string[] {
   const out: string[] = [];
-  for (const m of s.matchAll(/(?<![\d,.])([01]?\d|2[0-3])(?:[:.]([0-5]\d)|\s*(?:uur|u)\b)/g)) out.push(`${m[1].padStart(2, "0")}:${m[2] ?? "00"}`);
+  for (const m of s.matchAll(/(?<![\d,.])([01]?\d|2[0-3])(?:[:.] ?([0-5]\d)(?!\d)|\s*(?:uur|u)\b)/g)) out.push(`${m[1].padStart(2, "0")}:${m[2] ?? "00"}`);
   return out;
 }
 
@@ -318,19 +344,28 @@ export function verifyAnswer(a: AiAnswer, text: string): Verdict {
   const timeField = (field: string, value: unknown, quote: unknown, key: RegExp, lo: number, hi: number) => {
     if (value == null) return;
     const t = hhmm(value);
-    const url = quoteSource(quote, text);
+    const found = quoteFind(quote, text);
     const q = norm(String(quote ?? ""));
     if (!t) return fail(field, "geen geldige tijd");
-    if (url === undefined) return fail(field, "citaat niet letterlijk in de tekst");
+    if (!found) return fail(field, "citaat niet letterlijk in de tekst");
+    const url = found.url;
     if (!times(q).includes(t)) return fail(field, "tijd staat niet in het citaat");
     const hour = Number(t.slice(0, 2));
     if (hour < lo || hour > hi) return fail(field, "tijd buiten het gebruikelijke bereik");
-    if (!key.test(q)) return fail(field, "citaat gaat niet over aankomst");
+    // Het onderwerp mag ook in het kopje boven de regel staan: "Aankomst" boven "Van 14.00 tot 17.00." (README 159)
+    if (!key.test(q) && !key.test(norm(found.heading))) return fail(field, "citaat gaat niet over aankomst");
     if (CONDITION.test(q)) return fail(field, "tijd geldt alleen onder een voorwaarde");
     if (HIKERS.test(q) && !PITCH.test(q)) return fail(field, "citaat gaat over trekkers");
     // "Verwacht je dat je aankomst later is dan 16.00 uur? Neem contact op" is geen uiterste tijd
     if (field === "checkin_until" && /later (is )?dan|na \d{1,2}[:.]?\d{0,2}\s*(uur)?\s*(\?|bel|neem|graag)/.test(q)) return fail(field, "geen uiterste aankomsttijd");
     if (RENTAL.test(q) && !PITCH.test(q)) return fail(field, "citaat gaat over verhuur of een voorziening");
+    // Ronde 3 december 2026 (README 159): receptie in het Engels, telefonisch bereikbaar, varen, en tijden die alleen
+    // op sommige dagen gelden zijn geen aankomsttijd voor elke dag
+    if (/\breception\b|\bbereikbaar\b|\b(schip|boot|aan boord)\b/.test(q)) return fail(field, "citaat gaat over verhuur of een voorziening");
+    if (
+      /\b(ma(andag)?|di(nsdag)?|wo(ensdag)?|do(nderdag)?)\s*(t\/m|-|tot en met)\s*(vr(ijdag)?|do(nderdag)?|za(terdag)?)\b|\b(zaterdag|zondag)\s+tot\b|\b(behalve|niet) op (zaterdag|zondag)|\b(monday|wednesday|thursday) to\b/.test(q)
+    )
+      return fail(field, "tijd geldt niet op elke dag");
     proposals.push({ field, value: t, quote: String(quote), url, confirmed: false });
   };
   // Alleen met een woord over aankomen of inchecken: "Bar open tot 22:00" of "elektra vanaf 8 uur" is geen aankomsttijd

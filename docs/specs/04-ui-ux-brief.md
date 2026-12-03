@@ -159,7 +159,7 @@ geldt niet meer:
   klein erachter; in het paneel van de gekozen plek ook "er rond 18:40" (nu plus rijtijd, afgerond op 5 minuten, klok
   van de bezoeker). Onder een minuut staat "1 min". Zonder rijtijd de hemelsbrede afstand, zonder schatting.
 - **Filtersheet:** volgorde Vertrekken, Open ("Alleen plekken die nu open zijn"), Prijs per nacht, Voorzieningen,
-  Soort plek, Lengte van je camper, Overig (score, alleen met reviews). Koppen `text-h3`, iconen zonder vlak. De vaste
+  Soort plek, Overig (score, alleen met reviews). Koppen `text-h3`, iconen zonder vlak. De vaste
   balk onderaan met Wis filters en "Toon n plekken" blijft.
 - **Doe mee:** eerst één lijst met Vertrektijd doorgeven en Plek aanmelden, dan "Waar kun je mee helpen?", dan eigenaren.
 - **Niet gevonden:** zie App Flow.

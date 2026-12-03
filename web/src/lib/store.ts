@@ -8,6 +8,18 @@ import { cleanExpenses, type Expense } from "./expenses";
 import { cleanRouteEnds, cleanRoutePrefs, DEFAULT_ROUTE_PREFS, EMPTY_ENDS, type RouteEnds, type RoutePrefs } from "./route-prefs";
 import { createLocalStore, onStorageFailure, storageFailed, type StoreOptions } from "./local-store";
 import { addPoint, newPointSlug, removeNote, saveNote, type Stop, type TripNote, type TripPoint } from "./trip-merge";
+import {
+  createList,
+  decodeLists,
+  deleteList,
+  EMPTY_LISTS,
+  newListId,
+  removeEverywhere,
+  renameList,
+  toggleInList,
+  type ListError,
+  type SavedLists,
+} from "./saved-lists";
 import { addRecent, decodeRecentPlaces, decodeRecentSearches, type RecentPlace, type RecentSearch } from "./recent";
 import {
   activeTrip,
@@ -163,19 +175,62 @@ export function savedFromTrips(list: TripList): string[] {
   return out;
 }
 
+const currentSaved = () => savedStore.read() ?? savedFromTrips(tripsStore.read());
+const saveSlug = (slug: string) => {
+  const now = currentSaved();
+  if (!now.includes(slug)) savedStore.write([slug, ...now].slice(0, 500));
+};
+const unsaveSlug = (slug: string) => {
+  savedStore.write(currentSaved().filter((s) => s !== slug));
+  listsStore.write(removeEverywhere(listsStore.read(), slug));
+};
+
 export function useSaved() {
   const stored = savedStore.use();
   const trips = tripsStore.use();
   const slugs = stored ?? savedFromTrips(trips);
-  const current = () => savedStore.read() ?? savedFromTrips(tripsStore.read());
   return {
     slugs,
     has: (slug: string) => slugs.includes(slug),
-    toggle: (slug: string) => {
-      const now = current();
-      savedStore.write(now.includes(slug) ? now.filter((s) => s !== slug) : [slug, ...now].slice(0, 500));
+    save: saveSlug,
+    toggle: (slug: string) => (currentSaved().includes(slug) ? unsaveSlug(slug) : saveSlug(slug)),
+    /** Niet meer bewaren: ook uit elke eigen lijst */
+    remove: unsaveSlug,
+  };
+}
+
+// ── Eigen lijsten binnen Bewaard (besluit Patrick, 3 december 2026) ──────
+
+const listsStore = createStore<SavedLists>("vrijstaan:bewaard-lijsten", EMPTY_LISTS, (v): v is SavedLists => decodeLists(v) !== undefined, {
+  decode: decodeLists,
+});
+
+export function useSavedLists() {
+  const all = listsStore.use();
+  return {
+    lists: all.lists,
+    /** Nieuwe lijst; met `slug` komt die plek er meteen in (en is dan ook bewaard) */
+    create: (name: string, slug?: string): { id: string } | { error: ListError } => {
+      const r = createList(listsStore.read(), name, newListId(), slug);
+      if ("error" in r) return r;
+      listsStore.write(r.next);
+      if (slug) saveSlug(slug);
+      return { id: r.id };
     },
-    remove: (slug: string) => savedStore.write(current().filter((s) => s !== slug)),
+    rename: (id: string, name: string): { error: ListError } | null => {
+      const r = renameList(listsStore.read(), id, name);
+      if ("error" in r) return r;
+      listsStore.write(r);
+      return null;
+    },
+    remove: (id: string) => listsStore.write(deleteList(listsStore.read(), id)),
+    /** Plek in of uit een lijst; erin zetten bewaart hem ook */
+    toggle: (id: string, slug: string) => {
+      const next = toggleInList(listsStore.read(), id, slug);
+      listsStore.write(next);
+      if (next.lists.some((l) => l.id === id && l.slugs.includes(slug))) saveSlug(slug);
+    },
+    has: (id: string, slug: string) => all.lists.some((l) => l.id === id && l.slugs.includes(slug)),
   };
 }
 

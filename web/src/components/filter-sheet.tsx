@@ -5,14 +5,11 @@ import { pluralize } from "@/lib/format";
 import { useMemo, useState } from "react";
 import { applyFilters, DEFAULT_FILTERS, FACILITIES, pageOf, relaxations, type DepartureGroup, type Filters } from "@/lib/search";
 import { KIND_LABEL, type PlaceKind, type PlaceSummary } from "@/lib/types";
-import Link from "next/link";
-import { useVehicle } from "@/lib/store";
 import { Sheet } from "./sheet";
 import { Chip } from "./chip";
 import { KIND_SIGN, Sign, type SignName } from "./sign";
 
 const PRICES = [10, 15, 20, 25];
-const LENGTHS = [7, 8, 9, 10];
 const SCORES = [7, 8, 9];
 const RADII = [10, 25, 50, 100];
 
@@ -57,7 +54,6 @@ export function FilterSheet({
   showScore?: boolean;
 }) {
   const [draft, setDraft] = useState(filters);
-  const [vehicle] = useVehicle();
   const [lastOpen, setLastOpen] = useState(open);
   if (open !== lastOpen) {
     setLastOpen(open);
@@ -69,7 +65,6 @@ export function FilterSheet({
   // "vrij" (oude links) valt onder Uitslapers (README 152)
   const chosen = (v: DepartureGroup | undefined) =>
     v === "overig" ? pageOf(draft.departure) === "overig" : v === "uitslapers" ? draft.departure === "uitslapers" || draft.departure === "vrij" : draft.departure === v;
-  const knownLength = useMemo(() => places?.filter((p) => p.maxLengthM !== undefined).length ?? 0, [places]);
   // Bij nul resultaten: welke ene verruiming levert het meeste op?
   const suggestion = useMemo(() => (places && count === 0 ? (relaxations(places, draft)[0] ?? null) : null), [places, draft, count]);
   const unknownPriceCount = useMemo(
@@ -210,25 +205,6 @@ export function FilterSheet({
         </div>
       </Section>
 
-      <Section title="Lengte van je camper">
-        <p className="-mt-1 mb-3 text-sm text-muted">
-          Van {knownLength} plekken is de maximale lengte bekend. Plekken met een lagere maximale lengte vallen weg; plekken waarvan we het niet weten blijven staan.
-        </p>
-        <div className="grid grid-cols-4 gap-2">
-          {LENGTHS.map((l) => (
-            <Toggle key={l} pressed={draft.minLength === l} onClick={() => set(draft.minLength === l ? { minLength: undefined, lengthOff: true } : { minLength: l, lengthOff: undefined })}>
-              <span className="w-full text-center">{l} m</span>
-            </Toggle>
-          ))}
-        </div>
-        <p className="mt-3 text-sm text-ink-2">
-          {vehicle.lengthM ? (
-            <>Je camper is {String(vehicle.lengthM).replace(".", ",")} m. Aanpassen kan op <Link href="/mijn-camper" className="font-semibold text-forest underline">Mijn camper</Link>.</>
-          ) : (
-            <>Vul je camper één keer in op <Link href="/mijn-camper" className="font-semibold text-forest underline">Mijn camper</Link>, dan filteren we voortaan vanzelf op lengte.</>
-          )}
-        </p>
-      </Section>
 
 
       {showScore && (

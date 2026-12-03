@@ -112,9 +112,6 @@ export interface Filters {
   maxPrice?: number;
   /** Bij een prijsfilter ook plekken tonen waarvan de prijs onbekend is */
   priceUnknown: boolean;
-  minLength?: number;
-  /** Lengtefilter bewust uitgezet (`lengte=0`): dan zet het camperprofiel het niet automatisch aan */
-  lengthOff?: boolean;
   /** Vertrekgroep; bepaalt ook op welke pagina je zit (zie DEPARTURE_PAGES) */
   departure?: DepartureGroup;
   openNow: boolean;
@@ -160,8 +157,7 @@ export function parseFilters(p: Params): Filters {
     free: p.get("gratis") === "1",
     maxPrice: num("maxprijs"),
     priceUnknown: p.get("onbekend") === "1",
-    minLength: num("lengte"),
-    lengthOff: p.get("lengte") === "0" || undefined,
+    // `lengte` (oud lengtefilter, weg sinds 3 december 2026) negeren we: van te weinig plekken is de lengte bekend
     departure: parseDeparture(p.get("vertrek")) ?? (p.get("vrij") === "1" ? "vrij" : undefined),
     openNow: p.get("open") === "1",
     minScore: num("score"),
@@ -190,8 +186,6 @@ export function filtersToQuery(f: Filters): string {
   if (f.free) p.set("gratis", "1");
   if (f.maxPrice) p.set("maxprijs", String(f.maxPrice));
   if (f.priceUnknown && (f.free || f.maxPrice)) p.set("onbekend", "1");
-  if (f.minLength) p.set("lengte", String(f.minLength));
-  else if (f.lengthOff) p.set("lengte", "0");
   if (f.departure && OTHER.includes(f.departure as DepartureKind)) p.set("vertrek", f.departure);
   if (f.openNow) p.set("open", "1");
   if (f.minScore) p.set("score", String(f.minScore));
@@ -218,7 +212,6 @@ export function refinementCount(f: Filters): number {
     f.kinds.length +
     (f.free ? 1 : 0) +
     (f.maxPrice ? 1 : 0) +
-    (f.minLength ? 1 : 0) +
     (f.openNow ? 1 : 0) +
     (f.minScore ? 1 : 0)
   );
@@ -336,7 +329,6 @@ export function applyFilters(places: PlaceSummary[], f: Filters, now: Date = now
     const unknownPriceOk = f.priceUnknown && p.priceEur === undefined;
     if (f.free && p.priceEur !== 0 && !unknownPriceOk) continue;
     if (f.maxPrice && !unknownPriceOk && (p.priceEur === undefined || p.priceEur > f.maxPrice)) continue;
-    if (f.minLength && p.maxLengthM !== undefined && p.maxLengthM < f.minLength) continue;
     if (f.departure && !inDepartureGroup(p, f.departure)) continue;
     // "Nu open" verbergt alleen plekken die volgens hun seizoen zeker dicht zijn; onbekend blijft staan
     if (f.openNow && isOpenOn(p, now) === false) continue;
@@ -379,7 +371,6 @@ export function relaxations(places: PlaceSummary[], f: Filters): { label: string
     ...(f.free ? [{ label: "Tot € 10 per nacht", next: { ...f, free: false, maxPrice: 10 } }] : []),
     ...(f.free || f.maxPrice ? [{ label: "Ook met onbekende prijs", next: { ...f, priceUnknown: true } }] : []),
     ...(f.maxPrice ? [{ label: "Zonder prijsgrens", next: { ...f, maxPrice: undefined } }] : []),
-    ...(f.minLength ? [{ label: "Zonder lengtefilter", next: { ...f, minLength: undefined, lengthOff: true } }] : []),
     ...(f.departure === "vrij" ? [{ label: "Bekijk uitslapers", next: { ...f, departure: "uitslapers" as const } }] : []),
     ...(f.departure ? [{ label: "Alle vertrektijden", next: { ...f, departure: undefined } }] : []),
     ...(f.openNow ? [{ label: "Ook gesloten plekken", next: { ...f, openNow: false } }] : []),

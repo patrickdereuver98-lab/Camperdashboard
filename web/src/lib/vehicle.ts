@@ -1,8 +1,9 @@
-import type { Filters } from "./search";
-
 export type Fuel = "diesel" | "benzine" | "lpg" | "elektrisch";
 
-/** Camperprofiel. Alleen de lengte gebruiken we bij het zoeken; hoogte en gewicht zijn bij te weinig plekken bekend. */
+/**
+ * Camperprofiel, voor de routeplanner (afmetingen) en de kostentracker. Niet om plekken op te filteren: lengte, hoogte
+ * en gewicht zijn bij te weinig plekken bekend (besluit Patrick, 3 december 2026).
+ */
 export interface Vehicle {
   name?: string;
   lengthM?: number;
@@ -37,12 +38,3 @@ export function cleanVehicle(v: unknown): Vehicle {
 }
 
 export const hasVehicle = (v: Vehicle) => Object.keys(v).length > 0;
-
-/**
- * Lengte uit het camperprofiel als filter, tenzij je zelf een lengte koos of het filter uitzette (`lengte=0`).
- * `lengthFromVehicle` zegt of het filter uit het profiel komt (voor de chip).
- */
-export function applyVehicle<F extends Pick<Filters, "minLength" | "lengthOff">>(f: F, vehicle: Vehicle): F & { lengthFromVehicle?: boolean } {
-  if (f.minLength || f.lengthOff || !vehicle.lengthM) return f;
-  return { ...f, minLength: vehicle.lengthM, lengthFromVehicle: true };
-}
