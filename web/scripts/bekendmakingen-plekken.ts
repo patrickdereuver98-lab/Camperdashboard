@@ -53,6 +53,10 @@ const telling: Record<string, number> = {};
 const tel = (k: string) => (telling[k] = (telling[k] ?? 0) + 1);
 const statements: string[] = [];
 const nieuw: string[] = [];
+// Twee groepen kunnen dezelfde plek opleveren (bv. besluit en rectificatie); alles wordt pas na de controles geschreven
+const gezien: { lat: number; lng: number; host: string | null }[] = [];
+const dichtbij = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) =>
+  Math.hypot((a.lat - b.lat) * 111_000, (a.lng - b.lng) * 68_000) <= DUBBEL_M;
 
 for (const r of resultaten) {
   const g = groepen.get(r.nr);
@@ -77,14 +81,18 @@ for (const r of resultaten) {
       from public.places p
      where p.merged_into is null and p.geom is not null
        and (extensions.st_dwithin(p.geom::extensions.geography, extensions.st_setsrid(extensions.st_makepoint(${p.lng}, ${p.lat}), 4326)::extensions.geography, ${DUBBEL_M})
+            or (extensions.unaccent(lower(p.name)) = extensions.unaccent(lower(${txt(naam)}))
+                and extensions.st_dwithin(p.geom::extensions.geography, extensions.st_setsrid(extensions.st_makepoint(${p.lng}, ${p.lat}), 4326)::extensions.geography, 3000))
             ${host ? `or lower(regexp_replace(p.website, '^https?://(www\\.)?([^/?#]+).*$', '\\2')) = ${txt(host)}` : ""})
      limit 1`);
-  if (dubbel) {
+  const eerder = gezien.find((x) => dichtbij(x, p) || (host && x.host === host));
+  if (dubbel || eerder) {
     tel("al bekend (dubbelcontrole)");
     statements.push(`update public.discovery_candidates set status = 'bekend', decided_at = now() where id in (${g.ids.join(",")}) and status = 'nieuw';`);
     continue;
   }
   const kind = ["camperplaats", "boerderij", "jachthaven", "camping"].includes(r.soort ?? "") ? r.soort! : "camperplaats";
+  gezien.push({ ...p, host });
   tel("nieuwe conceptplek");
   nieuw.push(`${naam} (${r.plaats ?? g.plaats ?? "?"})${website ? ` ${website}` : ""}`);
   statements.push(`

@@ -68,6 +68,22 @@ tellen we bestaande plekken dubbel; (2) daarna pas zoeken, en alleen besluiten, 
 ±1 op 6 à 9 besluiten, dus 15 tot 25 nieuwe plekken uit ±130 besluiten (aanname); (4) veel nieuwe boerderijplekken hebben
 geen eigen site, dus zonder besluit over gidsvermeldingen (README 160) komen ze niet verder dan kandidaat.
 
+### Uitvoering 4 december 2026 (akkoord Patrick)
+
+1. **Adressen via PDOK** (`web/scripts/bekendmakingen-adres.ts`, regels in `src/lib/bekendmaking-adres.ts`): adres uit de
+   titel, PDOK op huisnummer, alleen als straat, nummer, postcode en gemeente kloppen. Van de 498 open kandidaten: 86
+   bleken een plek die we al hebben (de oude locatie lag 0,5 tot 5 km ernaast), 36 negatief (opheffen, verbod, ingetrokken)
+   naar `geen_plek`. Ontdubbeld per adres bleven 105 besluiten en 151 aanvragen over.
+2. **Zoekronde op de 105 besluiten** (twee zoekagenten, hoogstens 2 zoekopdrachten per besluit): 50 "bestaat", 44
+   onzeker (alleen de vergunning, geen vermelding elders), 9 nee (ingetrokken, gesloten, niet gebouwd), 4 al bekend.
+3. **Naar conceptplekken** (`web/scripts/bekendmakingen-plekken.ts`): **27 nieuwe conceptplekken** (19 camperplaats, 6
+   boerderij, 2 jachthaven), allemaal `draft` met `status_locked`, met `sources.bekendmaking` (kandidaten, links naar de
+   bekendmakingen, bewijs-URL's). 11 bleken bij nadere controle al bekend (binnen 150 m, zelfde website, of dezelfde naam
+   binnen 3 km), 12 overgeslagen zonder precieze locatie (alleen de plaats bekend). Kandidaten staan op `toegevoegd`.
+4. **Nog te doen:** alleen 2 van de 27 hebben een eigen website, dus de scraper vult weinig. Vrijgeven in Beheer kan pas
+   met contact en twee kernfeiten; voor de rest is Doe mee of een mail aan de gemeente nodig. De 44 onzekere besluiten en
+   151 aanvragen blijven kandidaat; over een halfjaar opnieuw zoeken (een aanvraag van nu is dan misschien gebouwd).
+
 ## Losse serviceplekken
 
 9. In `service_points` staan 276 loospunten en waterpunten uit OSM. Ze worden nu alleen aan een plek binnen 150 m
