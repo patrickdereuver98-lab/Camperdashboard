@@ -23,6 +23,7 @@ import { pluralize } from "@/lib/format";
 import { DestinationSearch } from "@/components/destination-search";
 import { FilterSheet } from "@/components/filter-sheet";
 import { QuickChips } from "@/components/quick-chips";
+import { onlyCamperplaatsen } from "@/lib/quick-chips";
 import { Legend } from "@/components/legend";
 import { CardSkeleton, MapPick, PlaceCard, RESULT_LIST } from "@/components/place-ui";
 import { PlaceMap } from "@/components/place-map";
@@ -48,7 +49,8 @@ function activeChips(f: Filters): { label: string; without: Filters }[] {
   for (const fac of FACILITIES)
     if (f.facilities.includes(fac.key)) chips.push({ label: fac.label, without: { ...f, facilities: f.facilities.filter((x) => x !== fac.key) } });
   if (f.free) chips.push({ label: "Gratis", without: { ...f, free: false } });
-  for (const k of f.kinds) chips.push({ label: KIND_LABEL[k], without: { ...f, kinds: f.kinds.filter((x) => x !== k) } });
+  // Alleen camperplaatsen staat al als snelle chip aan; niet dubbel tonen
+  if (!onlyCamperplaatsen(f)) for (const k of f.kinds) chips.push({ label: KIND_LABEL[k], without: { ...f, kinds: f.kinds.filter((x) => x !== k) } });
   if (f.maxPrice) chips.push({ label: `Tot € ${f.maxPrice}`, without: { ...f, maxPrice: undefined } });
   if (f.priceUnknown && (f.free || f.maxPrice)) chips.push({ label: "Ook onbekende prijs", without: { ...f, priceUnknown: false } });
   if (f.minScore) chips.push({ label: `Score ${f.minScore}+`, without: { ...f, minScore: undefined } });
