@@ -34,3 +34,13 @@ test("feit: formaat, kort citaat en bron", () => {
   assert.deepEqual(schoonFeit({ field: "season", value: "1 april – 31 oktober", quote: "Geopend van 1 april tot 31 oktober", url }), { field: "season", value: "1 april – 31 oktober" });
   assert.equal(schoonFeit({ field: "onzin", value: 1, quote: "een lange zin met inhoud", url }), null);
 });
+
+test("feit: getallen voluit, uren als nachten en korte gidsregels als voorstel", () => {
+  const u = "https://www.campercontact.com/nl/md/1";
+  assert.deepEqual(schoonFeit({ field: "capacity", value: 2, quote: "wijst twee parkeervakken aan voor campers", url }), { field: "capacity", value: 2 });
+  assert.deepEqual(schoonFeit({ field: "max_stay_nights", value: 3, quote: "Maximale verblijfsduur: 72 uur", url }), { field: "max_stay_nights", value: 3 });
+  assert.equal(schoonFeit({ field: "capacity", value: 2, quote: "plaats voor 12 campers hier", url }), null);
+  assert.equal(schoonFeit({ field: "dogs", value: true, quote: "Dogs allowed", url: u }), null);
+  assert.deepEqual(schoonFeit({ field: "dogs", value: true, quote: "Dogs allowed", url: u }, { kort: true }), { field: "dogs", value: true });
+  assert.deepEqual(schoonFeit({ field: "price_eur", value: 19.5, quote: "EUR 19.5", url: u }, { kort: true }), { field: "price_eur", value: 19.5 });
+});

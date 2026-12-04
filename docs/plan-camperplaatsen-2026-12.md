@@ -132,6 +132,25 @@ Stellplatz De Ritte staat niet in het aanwijzingsbesluit van Nissewaard (alleen 
 eigendom en status onzeker, Beheer kijkt vóór vrijgeven. Stand: 9 met website, 11 met telefoon, 5 met e-mail, 31 zonder
 contact.
 
+### Aanvullen en online (4 december 2026, opdracht Patrick: "doe 1 en 2, daarna alle 46 live")
+
+Twee agenten lazen per plek de bekendmaking en één gidspagina (Campercontact, soms promobil of Campertunity; geen
+blokkades). Verwerkt met `web/scripts/conceptplekken-feiten.ts` en de controles in `src/lib/feit-schoon.ts` (getal in het
+citaat, ook voluit of in uren; formaat per kolom):
+
+- **Direct (bekendmaking, tier 1):** aantal plekken bij 7, maximale verblijfsduur bij 2. De meeste bekendmakingen zijn
+  vergunningsmeldingen zonder aantallen of regels.
+- **Direct (contact):** 4 eigen websites (De Dwaze Herder, De Kleine Heibloem, Camperplaats Leudal, Ooldershoeve), 7
+  telefoonnummers, 7 e-mailadressen. Plekken met een nieuwe website staan in de scrape-wachtrij.
+- **Voorstel in de Triage Inbox (gids, tier 3): 235**, waarvan stroom 33, honden 35, water 34, loospunt 30, aantal plekken
+  37, prijs 26 (Campercontact-schatting voor 2 personen), maximale verblijfsduur 16, seizoen 7. Vertrektijd: nergens.
+- Stellplatz De Ritte: website en e-mail van de gemeente Nissewaard (homepage) niet overgenomen.
+
+Stand van de 46: 29 met contact, 10 met aantal plekken, 9 halen de publicatieregel. **45 online** (besluit Patrick,
+README 161, `status_locked`); **Jachthaven bij Van Assema blijft concept** (Campercontact: permanent gesloten).
+Slugs van 30 plekken gelijkgetrokken met de juiste woonplaats (oude slug in `sources.oude_slug`; ze stonden pas minuten
+online). Camperplaatsen online: 389 → 421.
+
 ## Losse serviceplekken
 
 9. In `service_points` staan 276 loospunten en waterpunten uit OSM. Ze worden nu alleen aan een plek binnen 150 m

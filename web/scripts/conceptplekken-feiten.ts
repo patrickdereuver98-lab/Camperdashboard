@@ -59,7 +59,7 @@ for (const u of uit) {
       continue;
     }
     if (!(KERNVELDEN as readonly string[]).includes(f.field)) { tel(`onbekend veld ${f.field}`); continue; }
-    const s = schoonFeit(f);
+    const s = schoonFeit(f, { kort: !officieel });
     if (!s) { tel(`${f.field}: geweigerd (formaat of citaat)`); continue; }
     if (p[s.field] != null && !(s.field === "checkout_until" && p.departure == null)) { tel(`${s.field}: al bekend`); continue; }
     if (officieel) {

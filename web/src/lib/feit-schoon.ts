@@ -33,18 +33,29 @@ export const KERNVELDEN = [...BOOL, ...INT, "departure", "checkout_until", "pric
 
 export type Feit = { field: string; value: unknown; quote: string; url: string };
 
+const WOORD = ["nul", "een", "twee", "drie", "vier", "vijf", "zes", "zeven", "acht", "negen", "tien", "elf", "twaalf"];
+/** Staat het getal in het citaat: als cijfer, voluit ("twee") of als uren (72 uur = 3 nachten) */
+function getalInCitaat(n: number, quote: string, uren = false): boolean {
+  const q = quote.toLowerCase();
+  if (new RegExp(`(^|\\D)${n}(\\D|$)`).test(q)) return true;
+  if (WOORD[n] && new RegExp(`\\b${WOORD[n]}\\b`).test(q)) return true;
+  return uren && new RegExp(`(^|\\D)${n * 24}\\s*(uur|hour|hours|stunden|h)\\b`).test(q);
+}
+
 /**
  * Waarde in het formaat van de kolom, of null als hij niet klopt. Het citaat moet het feit onderbouwen: minstens 15
  * tekens, en bij tijden, bedragen en aantallen staat het getal in het citaat (bronnenbeleid §2).
+ * kort: voorstel voor de Triage Inbox (Beheer beslist); dan mag het citaat een tabelregel uit een gids zijn ("Dogs
+ * allowed", "EUR 19.5"), minstens 6 tekens. Zonder kort (direct op de plek) geldt de regel van 15 tekens.
  */
-export function schoonFeit(f: Feit): { field: string; value: string | number | boolean } | null {
+export function schoonFeit(f: Feit, opties: { kort?: boolean } = {}): { field: string; value: string | number | boolean } | null {
   const quote = (f.quote ?? "").trim();
-  if (quote.length < 15 || quote.length > 500 || !/^https:\/\//.test(f.url ?? "")) return null;
+  if (quote.length < (opties.kort ? 6 : 15) || quote.length > 500 || !/^https:\/\//.test(f.url ?? "")) return null;
   const v = f.value;
   if ((BOOL as readonly string[]).includes(f.field)) return typeof v === "boolean" ? { field: f.field, value: v } : null;
   if ((INT as readonly string[]).includes(f.field)) {
     const n = typeof v === "number" ? v : Number(v);
-    return Number.isInteger(n) && n > 0 && n < 1000 && quote.includes(String(n)) ? { field: f.field, value: n } : null;
+    return Number.isInteger(n) && n > 0 && n < 1000 && getalInCitaat(n, quote, f.field === "max_stay_nights") ? { field: f.field, value: n } : null;
   }
   if (f.field === "price_eur") {
     const n = typeof v === "number" ? v : Number(String(v).replace(",", "."));
