@@ -32,22 +32,53 @@ async function pdok(adres: string, plaats: string): Promise<{ lat: number; lng: 
   const url = new URL("https://api.pdok.nl/bzk/locatieserver/search/v3_1/free");
   url.searchParams.set("q", `${adres} ${plaats}`);
   url.searchParams.set("fq", "type:adres");
-  url.searchParams.set("rows", "1");
-  url.searchParams.set("fl", "straatnaam,huisnummer,woonplaatsnaam,centroide_ll");
+  url.searchParams.set("rows", "5");
+  url.searchParams.set("fl", "straatnaam,huisnummer,huisletter,woonplaatsnaam,gemeentenaam,centroide_ll");
   const res = await fetch(url);
   if (!res.ok) return null;
-  const d = ((await res.json()) as { response: { docs: PdokAdres[] } }).response.docs[0];
-  // Alleen als straat, huisnummer en plaats overeenkomen; anders liever geen punt dan een verkeerd punt
-  const n = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
-  if (!d || !n(adres).includes(n(d.straatnaam) + String(d.huisnummer)) || n(d.woonplaatsnaam) !== n(plaats)) return null;
-  return punt(d.centroide_ll);
+  const docs = ((await res.json()) as { response: { docs: PdokAdres[] } }).response.docs;
+  // Alleen als straat en huisnummer precies kloppen en de plaats de woonplaats of de gemeente is (ook "Oosterwolde Gld");
+  // anders liever geen punt dan een verkeerd punt
+  const n = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const d = docs.find((d) => {
+    const kern = n(d.straatnaam) + String(d.huisnummer);
+    const i = n(adres).indexOf(kern);
+    if (i < 0 || /\d/.test(n(adres)[i + kern.length] ?? "")) return false;
+    const pl = n(plaats);
+    return pl === n(d.woonplaatsnaam) || pl === n(d.gemeentenaam) || pl.startsWith(n(d.woonplaatsnaam));
+  });
+  return d ? punt(d.centroide_ll) : null;
+}
+
+/** Straat zonder huisnummer: het punt uit de bekendmaking telt alleen als het binnen 400 m van die straat (PDOK) ligt */
+async function straatPunt(straat: string, plaats: string, g: { lat: number | null; lng: number | null }): Promise<{ lat: number; lng: number } | null> {
+  if (g.lat == null || g.lng == null || /\d/.test(straat)) return null;
+  const url = new URL("https://api.pdok.nl/bzk/locatieserver/search/v3_1/free");
+  url.searchParams.set("q", `${straat} ${plaats}`);
+  url.searchParams.set("fq", "type:weg");
+  url.searchParams.set("rows", "3");
+  url.searchParams.set("fl", "straatnaam,woonplaatsnaam,gemeentenaam,centroide_ll");
+  const res = await fetch(url);
+  if (!res.ok) return null;
+  const n = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  for (const d of ((await res.json()) as { response: { docs: PdokAdres[] } }).response.docs) {
+    const c = punt(d.centroide_ll);
+    if (!c || n(d.straatnaam) !== n(straat) || ![n(d.woonplaatsnaam), n(d.gemeentenaam)].includes(n(plaats))) continue;
+    if (Math.hypot((c.lat - g.lat) * 111_000, (c.lng - g.lng) * 68_000) <= 400) return { lat: g.lat, lng: g.lng };
+  }
+  return null;
 }
 
 type Groep = { nr: number; adres: string | null; plaats: string | null; ids: number[]; lat: number | null; lng: number | null };
-type Resultaat = { nr: number; bestaat: string; naam: string | null; soort: string | null; adres: string | null; plaats: string | null; website: string | null; bewijs: string[]; toelichting: string };
+type Resultaat = { nr: number; bestaat?: string; besluit?: string; reden?: string | null; naam: string | null; soort: string | null; adres: string | null; plaats: string | null; website: string | null; bewijs: string[]; toelichting: string };
 
 const groepen = new Map<number, Groep>((JSON.parse(readFileSync(groepenPad, "utf8")) as Groep[]).map((g) => [g.nr, g]));
-const resultaten = resultaatPaden.flatMap((p) => JSON.parse(readFileSync(p, "utf8")) as Resultaat[]);
+// Twee formaten: ronde 1 ("bestaat": ja/nee/onzeker/bekend) en ronde 2 ("besluit": goedgekeurd/afgekeurd/bekend, met reden)
+const resultaten = resultaatPaden.flatMap((p) => JSON.parse(readFileSync(p, "utf8")) as Resultaat[]).map((r) => ({
+  ...r, bestaat: r.bestaat ?? ({ goedgekeurd: "ja", bekend: "bekend", afgekeurd: "afgekeurd" } as Record<string, string>)[r.besluit ?? ""] ?? "onzeker",
+}));
+// Een groep met één goedgekeurde of bekende regel wordt niet ook afgekeurd (aanwijzingsbesluit met meerdere plekken)
+const positief = new Set(resultaten.filter((r) => r.bestaat === "ja" || r.bestaat === "bekend").map((r) => r.nr));
 
 const telling: Record<string, number> = {};
 const tel = (k: string) => (telling[k] = (telling[k] ?? 0) + 1);
@@ -66,13 +97,20 @@ for (const r of resultaten) {
     statements.push(`update public.discovery_candidates set status = 'bekend', decided_at = now() where id in (${g.ids.join(",")}) and status = 'nieuw';`);
     continue;
   }
+  if (r.bestaat === "afgekeurd") {
+    if (positief.has(r.nr)) continue;
+    tel(`afgekeurd: ${r.reden ?? "zonder reden"}`);
+    statements.push(`update public.discovery_candidates set status = 'geen_plek', decided_at = now() where id in (${g.ids.join(",")}) and status = 'nieuw';`);
+    continue;
+  }
   if (r.bestaat !== "ja") { tel(`blijft kandidaat (${r.bestaat})`); continue; }
   const naam = r.naam?.trim();
   if (!naam || naam.length < 3 || naam.length > 120) { tel("overgeslagen: geen bruikbare naam"); continue; }
   if (!r.bewijs?.some((u) => /^https:\/\//.test(u))) { tel("overgeslagen: geen bewijs"); continue; }
   // Locatie: het adres van de zoekagent via PDOK, anders het PDOK-adres van de bekendmaking; alleen de plaats is te grof
-  const p = (r.adres && r.plaats ? await pdok(r.adres, r.plaats) : null) ?? (g.adres && g.lat != null && g.lng != null ? { lat: g.lat, lng: g.lng } : null);
-  if (!p) { tel("overgeslagen: geen precieze locatie"); continue; }
+  const p0 = (r.adres && r.plaats ? await pdok(r.adres, r.plaats) : null) ?? (g.adres && g.lat != null && g.lng != null ? { lat: g.lat, lng: g.lng } : null);
+  const p = p0 ?? (r.adres && r.plaats ? await straatPunt(r.adres, r.plaats, g) : null);
+  if (!p) { tel("overgeslagen: geen precieze locatie"); nieuw.push(`? geen locatie: ${r.naam} (${r.adres ?? "-"}, ${r.plaats ?? "-"})`); continue; }
   const website = r.website && /^https?:\/\/[^/\s]+\.[a-z]{2,}/i.test(r.website) && !GIDS.test(r.website) ? r.website.trim() : null;
   const host = website ? website.replace(/^https?:\/\/(www\.)?([^/?#]+).*$/i, "$2").toLowerCase() : null;
   const [dubbel] = await sql<{ name: string; m: number }>(`
