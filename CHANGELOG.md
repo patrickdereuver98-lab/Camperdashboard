@@ -4,6 +4,10 @@ Elke versie is een stand van `main` met een tag (bijvoorbeeld `v0.9.1`). Wat liv
 
 ## Volgende versie (in de maak)
 
+**Overpass-servers** (3 december 2026, README 160)
+- OSM-ophalen per provincie wisselt tussen overpass-api.de en maps.mail.ru; twee andere servers gaven alleen nog een
+  foutpagina. Geen zichtbare wijziging op de site.
+
 **Opruimronde** (3 december 2026)
 - Ongebruikte functies en CSS weg, één escape-functie in plaats van drie, `playwright` vastgelegd als devDependency.
 - Oude reviews, de audit van oktober en vervangen plannen staan in `docs/archief/`.
