@@ -110,6 +110,21 @@ Kanttekeningen voor Beheer: Parking Bemmel (status twijfelachtig volgens een rev
 negatieve reviews), Camperplaats Heijen (tijdelijk of definitief onbekend), Jachthaven De Bijland (naast onze Camping De
 Bijland). Afgekeurd als "nog niet gerealiseerd" over een halfjaar opnieuw bekijken.
 
+### Websites en contact voor de conceptplekken (4 december 2026)
+
+Opdracht Patrick: eigen websites en contactgegevens zoeken. Twee zoekagenten over de 47 conceptplekken, daarna
+`web/scripts/conceptplekken-contact.ts` (alleen lege velden, nooit een gids of sociaal netwerk als website, een website
+die al bij een andere plek hoort wordt niet ingevuld; herkomst in `sources.contact_zoek`; plek met nieuwe website in de
+scrape-wachtrij). Resultaat: 17 plekken aangevuld (2 nieuwe websites, 7 telefoonnummers, 2 e-mailadressen, 9
+beheerders). Camperplaats bij Camping De Plagge bleek onze Camping De Plagge en is samengevoegd (46 actieve
+conceptplekken). Daarnaast de woonplaats van 30 plekken via PDOK goedgezet (de buurplaats stond erin, bv. Yerseke in plaats
+van Kruiningen); de slug houdt de oude plaatsnaam.
+
+Stand: 8 met website, 10 met telefoon, 4 met e-mail; **32 zonder enig contact**. Bij die 32 gaven de zoekresultaten
+alleen gidsen: het zijn vooral gemeentelijke parkeerplaatsen en kleine boerderijplekken zonder eigen site. Telefoonnummers
+komen deels alleen uit gidsen (Campercontact, Campertunity, havengidsen). Volgende stap: per gemeente de pagina over
+camperplaatsen zoeken (VVV of gemeente), of de plekken als opdracht in Doe mee zetten.
+
 ## Losse serviceplekken
 
 9. In `service_points` staan 276 loospunten en waterpunten uit OSM. Ze worden nu alleen aan een plek binnen 150 m
