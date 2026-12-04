@@ -103,7 +103,7 @@ locatie, 151 aanvragen), vier zoekagenten met een vaste goed/af-regel; volledige
 Daarnaast de 9 "nee"-uitkomsten uit ronde 1 afgekeurd, de dubbele Parking Varkensweide samengevoegd (`merged_into`) en
 Familie Abma (Nijhuzumerdyk 3, Workum) alsnog geplaatst. **Stand bekendmakingen:** 402 bekend, 274 geen plek, 81
 toegevoegd, 1 open (Parking Oude Bibliotheek, Wijchen: goedgekeurd, maar parkeerterrein zonder adres; pin in Beheer
-zetten). **48 nieuwe conceptplekken uit bekendmakingen in totaal** (33 camperplaats, 9 boerderij, 5 jachthaven, 1
+zetten). **47 nieuwe conceptplekken uit bekendmakingen in totaal** (32 camperplaats, 9 boerderij, 5 jachthaven, 1
 camping), allemaal vastgezet tot Beheer ze vrijgeeft.
 
 Kanttekeningen voor Beheer: Parking Bemmel (status twijfelachtig volgens een reviewer), Stellplatz De Ritte (één gids,
