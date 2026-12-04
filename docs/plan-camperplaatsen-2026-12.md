@@ -84,6 +84,32 @@ geen eigen site, dus zonder besluit over gidsvermeldingen (README 160) komen ze 
    met contact en twee kernfeiten; voor de rest is Doe mee of een mail aan de gemeente nodig. De 44 onzekere besluiten en
    151 aanvragen blijven kandidaat; over een halfjaar opnieuw zoeken (een aanvraag van nu is dan misschien gebouwd).
 
+### Ronde 2: alle onzekere besluiten en aanvragen beoordeeld (4 december 2026)
+
+Opdracht Patrick: "check alle onzeker en aanvragen, keur ze goed of af". 195 items (42 onzekere besluiten, 2 zonder
+locatie, 151 aanvragen), vier zoekagenten met een vaste goed/af-regel; volledige lijst met reden per item in
+[beoordeling bekendmakingen](bekendmakingen-beoordeling-2026-12.md).
+
+| Uitkomst | Aantal |
+|---|---|
+| Afgekeurd: nog niet gerealiseerd | 103 |
+| Afgekeurd: locatie onvindbaar (beleidsstuk zonder plek) | 17 |
+| Afgekeurd: ingetrokken of geweigerd | 9 |
+| Afgekeurd: geen overnachtingsplek (stalling, alleen overdag, alleen met saunapakket) | 9 |
+| Afgekeurd: gesloten | 4 |
+| Goedgekeurd, al bekend (zelfde plek onder een andere naam of locatie) | 25, plus 12 kandidaten bij de handcontrole |
+| Goedgekeurd, nieuwe conceptplek | 18 |
+
+Daarnaast de 9 "nee"-uitkomsten uit ronde 1 afgekeurd, de dubbele Parking Varkensweide samengevoegd (`merged_into`) en
+Familie Abma (Nijhuzumerdyk 3, Workum) alsnog geplaatst. **Stand bekendmakingen:** 402 bekend, 274 geen plek, 81
+toegevoegd, 1 open (Parking Oude Bibliotheek, Wijchen: goedgekeurd, maar parkeerterrein zonder adres; pin in Beheer
+zetten). **48 nieuwe conceptplekken uit bekendmakingen in totaal** (33 camperplaats, 9 boerderij, 5 jachthaven, 1
+camping), allemaal vastgezet tot Beheer ze vrijgeeft.
+
+Kanttekeningen voor Beheer: Parking Bemmel (status twijfelachtig volgens een reviewer), Stellplatz De Ritte (één gids,
+negatieve reviews), Camperplaats Heijen (tijdelijk of definitief onbekend), Jachthaven De Bijland (naast onze Camping De
+Bijland). Afgekeurd als "nog niet gerealiseerd" over een halfjaar opnieuw bekijken.
+
 ## Losse serviceplekken
 
 9. In `service_points` staan 276 loospunten en waterpunten uit OSM. Ze worden nu alleen aan een plek binnen 150 m
