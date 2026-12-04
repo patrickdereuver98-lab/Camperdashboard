@@ -125,6 +125,13 @@ alleen gidsen: het zijn vooral gemeentelijke parkeerplaatsen en kleine boerderij
 komen deels alleen uit gidsen (Campercontact, Campertunity, havengidsen). Volgende stap: per gemeente de pagina over
 camperplaatsen zoeken (VVV of gemeente), of de plekken als opdracht in Doe mee zetten.
 
+Gemeentepagina's (opdracht Patrick, zelfde dag): voor de 11 gemeentelijke plekken alleen bij 't Groentje Kolhorn een
+passende pagina (visitkopvanholland.nl, met telefoon en e-mail van het havenbeheer). Voor de andere tien vonden we alleen
+besluiten in het Gemeenteblad, geen gemeente- of VVV-pagina over de plek; daaruit wel de beheerder (6 gemeenten).
+Stellplatz De Ritte staat niet in het aanwijzingsbesluit van Nissewaard (alleen Hongerlandsedijk en Stompaardsedijk):
+eigendom en status onzeker, Beheer kijkt vóór vrijgeven. Stand: 9 met website, 11 met telefoon, 5 met e-mail, 31 zonder
+contact.
+
 ## Losse serviceplekken
 
 9. In `service_points` staan 276 loospunten en waterpunten uit OSM. Ze worden nu alleen aan een plek binnen 150 m
