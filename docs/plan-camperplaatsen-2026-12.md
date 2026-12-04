@@ -49,6 +49,25 @@ jachthavens en bij restaurants. Dat is het grootste gat met Campercontact en par
 8. **Archie's, SVR en partnerexports blijven dicht** zolang er geen schriftelijke toestemming is (README 74,
    bronnenbeleid §3a).
 
+## Stap 4b: bekendmakingen afwerken (proef 4 december 2026)
+
+Live stand 4 december: camperplaats 389 online (was 340), 85 concept. In `discovery_candidates` staan 498 open
+bekendmakingen. Grove indeling op de titel: ±130 besluiten (verleend, toestemming, verkeersbesluit), ±330 aanvragen of
+procedurestappen (verlenging, ontwerp), ±36 negatief (opheffen, verbod, geweigerd).
+
+Proef op 9 recente besluiten (zoekopdracht op adres):
+
+| Uitkomst | Aantal | Voorbeelden |
+|---|---|---|
+| Hebben we al, maar de kandidaat ligt 0,7 tot 1,2 km verderop (locatie is de plaats, niet het adres) | 2 | Het Lindepad (Lunteren/Kootwijkerbroek), Molenheide (Wanroij/Wilbertoord) |
+| Bestaat, nieuw voor ons, alleen in gidsen te vinden (geen eigen website gevonden) | 1 | Smit's Boer & Goed, Noordervaart 188, Stompetoren |
+| Niets gevonden (nog niet gebouwd, of anders genoemd) | 6 | Bakel, Vorden, Meppel, Breda |
+
+Lessen: (1) eerst elk adres via PDOK op huisnummer plaatsen en opnieuw vergelijken met `places` (binnen 150 m), anders
+tellen we bestaande plekken dubbel; (2) daarna pas zoeken, en alleen besluiten, geen aanvragen; (3) verwachte opbrengst
+±1 op 6 à 9 besluiten, dus 15 tot 25 nieuwe plekken uit ±130 besluiten (aanname); (4) veel nieuwe boerderijplekken hebben
+geen eigen site, dus zonder besluit over gidsvermeldingen (README 160) komen ze niet verder dan kandidaat.
+
 ## Losse serviceplekken
 
 9. In `service_points` staan 276 loospunten en waterpunten uit OSM. Ze worden nu alleen aan een plek binnen 150 m
