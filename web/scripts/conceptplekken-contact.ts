@@ -64,12 +64,19 @@ for (const u of uit) {
   if (u.website && !schoneWebsite(u.website)) tel("website geweigerd (gids of ongeldig)");
   // Dezelfde website bij een andere plek: niet invullen, dat is een dubbele plek of een koepelsite (Beheer kijkt)
   if (website) {
-    const host = new URL(website).hostname.replace(/^www\./, "");
-    const [ander] = await sql<{ name: string }>(`select name from public.places where id <> '${u.id}' and merged_into is null
-      and lower(regexp_replace(website, '^https?://(www\\.)?([^/?#]+).*$', '\\2')) = ${txt(host)} limit 1`);
-    if (ander) { tel("website al bij een andere plek"); console.log(`! ${u.name}: ${host} hoort ook bij ${ander.name}`); }
-    else tel("website ingevuld");
-    if (ander) continue;
+    // Een pagina met een pad (gemeente of VVV over deze plek) vergelijken we op de hele URL: het domein van een gemeente
+    // hoort bij meer plekken. Een kale domeinnaam vergelijken we op het domein.
+    const url = new URL(website);
+    const host = url.hostname.replace(/^www\./, "");
+    const metPad = url.pathname.replace(/\/+$/, "") !== "";
+    const kern = (host + url.pathname).replace(/\/+$/, "").toLowerCase();
+    const [ander] = await sql<{ name: string }>(metPad
+      ? `select name from public.places where id <> '${u.id}' and merged_into is null
+          and lower(regexp_replace(regexp_replace(website, '^https?://(www\\.)?', ''), '[/?#]+$', '')) = ${txt(kern)} limit 1`
+      : `select name from public.places where id <> '${u.id}' and merged_into is null
+          and lower(regexp_replace(website, '^https?://(www\\.)?([^/?#]+).*$', '\\2')) = ${txt(host)} limit 1`);
+    if (ander) { tel("website al bij een andere plek"); console.log(`! ${u.name}: ${kern} hoort ook bij ${ander.name}`); continue; }
+    tel("website ingevuld");
   }
   const phone = h.phone ? null : schoonNummer(u.phone);
   const email = h.email ? null : schoneMail(u.email);
