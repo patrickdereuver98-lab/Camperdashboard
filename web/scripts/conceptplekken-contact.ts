@@ -6,15 +6,13 @@
 //   SUPABASE_ACCESS_TOKEN=… node --import ./tests/register.mjs scripts/conceptplekken-contact.ts resultaat.json…           (proef)
 //   SUPABASE_ACCESS_TOKEN=… node --import ./tests/register.mjs scripts/conceptplekken-contact.ts resultaat.json… --write
 import { readFileSync } from "node:fs";
+import { schoneMail, schoneWebsite, schoonNummer } from "../src/lib/feit-schoon.ts";
 
 const PROJECT = "qkrmthrhwmmmwswmfgwc";
 const token = process.env.SUPABASE_ACCESS_TOKEN;
 if (!token) throw new Error("SUPABASE_ACCESS_TOKEN ontbreekt");
 const write = process.argv.includes("--write");
 const paden = process.argv.slice(2).filter((a) => !a.startsWith("--"));
-
-const GIDS =
-  /(park4night|campercontact|camperplaatsen\.|camping\.info|stellplatz|promobil|anwb|acsi|eurocampings|booking\.com|tripadvisor|campspace|pitchup|camperstop|farmcamps|hipcamp|nomady|campertunity|meinwomo|openvan|facebook|instagram|wa\.me|linktr\.ee|google\.|goo\.gl|youtube|tiktok|linkedin|telefoonboek|detelefoongids|kvk\.nl|bedrijvenpagina|opendi|cylex|zoek\.officielebekendmakingen)/i;
 
 async function sql<T>(query: string): Promise<T[]> {
   const res = await fetch(`https://api.supabase.com/v1/projects/${PROJECT}/database/query`, {
@@ -27,24 +25,6 @@ async function sql<T>(query: string): Promise<T[]> {
 }
 const txt = (t: string | null | undefined) =>
   t == null ? "null" : `convert_from(decode('${Buffer.from(t, "utf8").toString("base64")}', 'base64'), 'UTF8')`;
-
-function schoneWebsite(u: string | null | undefined): string | null {
-  if (!u) return null;
-  let url: URL;
-  try { url = new URL(u.trim().startsWith("http") ? u.trim() : `https://${u.trim()}`); } catch { return null; }
-  if (!/^https?:$/.test(url.protocol) || !/\.[a-z]{2,}$/i.test(url.hostname) || GIDS.test(url.hostname + url.pathname)) return null;
-  return url.toString();
-}
-function schoonNummer(t: string | null | undefined): string | null {
-  if (!t) return null;
-  const cijfers = t.replace(/[^\d+]/g, "").replace(/^\+31/, "0").replace(/^0031/, "0");
-  if (!/^0\d{9}$/.test(cijfers) || /^014\d/.test(cijfers)) return null; // 14 0xx is het algemene nummer van een gemeente
-  return t.trim();
-}
-function schoneMail(t: string | null | undefined): string | null {
-  const m = t?.trim().toLowerCase();
-  return m && /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(m) ? m : null;
-}
 
 type Uit = { id: string; name: string; website: string | null; phone: string | null; email: string | null; operator: string | null; bron: string[]; toelichting: string };
 const uit = paden.flatMap((p) => JSON.parse(readFileSync(p, "utf8")) as Uit[]).filter((u) => /^[0-9a-f-]{36}$/.test(u.id));
