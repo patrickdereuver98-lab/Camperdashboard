@@ -19,7 +19,7 @@ verandert. Geen schema- of datawijzigingen nodig voor fase 1 en 2.
 | 1 | Menu in vier groepen met live tellers, gedeelde overzichtsdata (één verzoek, elke 2 minuten), overzicht begint met "Vandaag" (wat aandacht nodig heeft) | ✅ 7 dec (PR hieronder) |
 | 2 | Gedeelde bouwstenen in `ui.tsx` (paginakop met uitleg `intro`, `Empty` met titel, `Loading`, `Segmented` als knoppengroep met `aria-pressed` en 44 px hoog, tellers op de tabbladen) toegepast op Inzendingen, Reviews, Support, Foto's | ✅ 7 dec (op Plekken, Vertrektijden, Dubbelen volgen in fase 3 en 4) |
 | 3 | Plekken: drie weergaven met tellers (Alle plekken, Handmatig nakijken, Verdachte prijzen) in plaats van gestapelde blokken boven de lijst; filter op vertrekregel bekend of onbekend; rij toont "vertrekregel onbekend". Het bewerken blijft het bestaande zijpaneel met geschiedenis. Conflictenlijst volgt met Dataplan W4.1 | ✅ 7 dec |
-| 4 | Vertrektijden en Dubbelen: één wachtrij met sneltoetsen (goedkeuren, afwijzen, volgende) | ⬜ |
+| 4 | Vertrektijden (tellers per tabblad, uitleg inklapbaar) en Dubbelen (kop met uitleg, lege staat). Geen sneltoetsen: de kernbelofte bevestig je met een bewuste klik | ✅ 7 dec |
 | 5 | Mission Control, Logs, Instellingen: gezondheidsbord per kanaal, instellingen in groepen | ⬜ |
 | 6 | Marketing en Statistieken: dezelfde kop en bouwstenen; grafieken volgens de dataviz-regels | ⬜ |
 | 7 | Rollen: support ziet alleen Werk-groep (hangt aan besluit rol support, README #1) | ⬜ |
