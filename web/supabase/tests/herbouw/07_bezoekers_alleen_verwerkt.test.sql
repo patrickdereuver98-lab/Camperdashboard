@@ -7,8 +7,8 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000c2', 'bezoeker2-r77@example.nl'),
   ('00000000-0000-0000-0000-0000000000c3', 'bezoeker3-r77@example.nl');
 
-insert into public.places (name, slug, lat, lng, status, departure, checkout_until)
-values ('Herbouw bezoekers', 'herbouw-bezoekers', 52.5, 5.5, 'published', 'vast', '11:00');
+insert into public.places (name, slug, lat, lng, status, status_locked, departure, checkout_until)
+values ('Herbouw bezoekers', 'herbouw-bezoekers', 52.5, 5.5, 'published', true, 'vast', '11:00');
 
 insert into public.submissions (kind, place_id, user_id, status, payload)
 select 'correctie', p.id, u.id, u.st, '{"onderwerp":"vertrektijd","vertrek":"vast","vertrek_uiterlijk":"11:00"}'::jsonb
