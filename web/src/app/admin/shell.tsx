@@ -7,28 +7,91 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Icon, Logo, type IconName } from "@/components/icons";
 import { errorMessage } from "@/lib/supabase-browser";
 import { supabaseClient as supabase } from "@/lib/supabase-client";
-import { ErrorNote, input, primary } from "./ui";
+import { ErrorNote, OverviewProvider, input, primary, useOverview, type Overview } from "./ui";
 
-const NAV: { href: string; label: string; icon: IconName }[] = [
-  { href: "/admin", label: "Overzicht", icon: "chart" },
-  { href: "/admin/mission-control", label: "Mission Control", icon: "shield" },
-  { href: "/admin/marketing", label: "Marketing", icon: "share" },
-  { href: "/admin/statistieken", label: "Statistieken", icon: "eye" },
-  { href: "/admin/plekken", label: "Plekken", icon: "pin" },
-  { href: "/admin/vertrektijden", label: "Vertrektijden", icon: "clock" },
-  { href: "/admin/dubbelen", label: "Dubbelen", icon: "map" },
-  { href: "/admin/support", label: "Support", icon: "inbox" },
-  { href: "/admin/inzendingen", label: "Inzendingen", icon: "plus" },
-  { href: "/admin/reviews", label: "Reviews", icon: "star" },
-  { href: "/admin/fotos", label: "Foto's", icon: "eye" },
-  { href: "/admin/faq", label: "FAQ", icon: "help" },
-  { href: "/admin/logs", label: "Logs", icon: "log" },
-  { href: "/admin/instellingen", label: "Instellingen", icon: "settings" },
+type NavItem = { href: string; label: string; icon: IconName; count?: (c: Overview["support"]) => number };
+
+const GROUPS: { title: string; items: NavItem[] }[] = [
+  {
+    title: "Werk",
+    items: [
+      { href: "/admin", label: "Overzicht", icon: "chart" },
+      { href: "/admin/inzendingen", label: "Inzendingen", icon: "plus", count: (c) => c.new_submissions },
+      { href: "/admin/reviews", label: "Reviews", icon: "star", count: (c) => c.pending_reviews },
+      { href: "/admin/support", label: "Support", icon: "inbox", count: (c) => c.open_tickets },
+      { href: "/admin/fotos", label: "Foto's", icon: "eye" },
+      { href: "/admin/vertrektijden", label: "Vertrektijden", icon: "clock" },
+    ],
+  },
+  {
+    title: "Data",
+    items: [
+      { href: "/admin/plekken", label: "Plekken", icon: "pin" },
+      { href: "/admin/dubbelen", label: "Dubbelen", icon: "map" },
+      { href: "/admin/faq", label: "FAQ", icon: "help" },
+    ],
+  },
+  {
+    title: "Groei",
+    items: [
+      { href: "/admin/marketing", label: "Marketing", icon: "share" },
+      { href: "/admin/statistieken", label: "Statistieken", icon: "eye" },
+    ],
+  },
+  {
+    title: "Systeem",
+    items: [
+      { href: "/admin/mission-control", label: "Mission Control", icon: "shield" },
+      { href: "/admin/logs", label: "Logs", icon: "log", count: (c) => c.errors_24h },
+      { href: "/admin/instellingen", label: "Instellingen", icon: "settings" },
+    ],
+  },
 ];
 
 type State = "laden" | "uit" | "geen-admin" | "admin" | "herstel" | "fout";
 
 export function AdminShell({ children }: { children: ReactNode }) {
+  return <AdminGate>{children}</AdminGate>;
+}
+
+function NavList({ isActive, onNavigate }: { isActive: (href: string) => boolean; onNavigate: () => void }) {
+  const { overview } = useOverview();
+  return (
+    <div className="space-y-5">
+      {GROUPS.map((g) => (
+        <div key={g.title}>
+          <p className="mb-1 px-3 text-sm font-semibold text-muted" id={`nav-${g.title}`}>{g.title}</p>
+          <ul aria-labelledby={`nav-${g.title}`} className="space-y-0.5">
+            {g.items.map((n) => {
+              const count = overview && n.count ? n.count(overview.support) : 0;
+              return (
+                <li key={n.href}>
+                  <Link
+                    href={n.href}
+                    onClick={onNavigate}
+                    aria-current={isActive(n.href) ? "page" : undefined}
+                    className="flex h-11 items-center gap-3 rounded-lg px-3 font-semibold text-ink-2 hover:bg-sunken aria-[current=page]:bg-forest-tint aria-[current=page]:text-forest"
+                  >
+                    <Icon name={n.icon} size={20} />
+                    <span className="flex-1">{n.label}</span>
+                    {count > 0 && (
+                      <span className="min-w-6 rounded-full bg-forest px-1.5 text-center text-sm font-semibold tabular-nums text-on-forest">
+                        <span className="sr-only">{count} open: </span>
+                        <span aria-hidden="true">{count > 99 ? "99+" : count}</span>
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function AdminGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>("laden");
   const [session, setSession] = useState<Session | null>(null);
   const [menu, setMenu] = useState(false);
@@ -97,23 +160,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   const isActive = (href: string) => (href === "/admin" ? pathname === href : pathname.startsWith(href));
   const nav = (
-    <ul className="space-y-1">
-      {NAV.map((n) => (
-        <li key={n.href}>
-          <Link
-            href={n.href}
-            onClick={() => setMenu(false)}
-            aria-current={isActive(n.href) ? "page" : undefined}
-            className="flex h-11 items-center gap-3 rounded-lg px-3 font-semibold text-ink-2 hover:bg-sunken aria-[current=page]:bg-forest-tint aria-[current=page]:text-forest"
-          >
-            <Icon name={n.icon} size={20} /> {n.label}
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <NavList isActive={isActive} onNavigate={() => setMenu(false)} />
   );
 
   return (
+    <OverviewProvider>
     <div className="flex min-h-dvh flex-col lg:flex-row">
       <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-surface px-4 lg:hidden">
         <button onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-label="Menu" className="-ml-2 grid h-11 w-11 place-items-center rounded-lg hover:bg-sunken">
@@ -123,14 +174,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <span className="font-display font-semibold text-forest">Beheer</span>
         <Link href="/" className="ml-auto text-sm font-semibold text-forest">Naar de site</Link>
       </header>
-      {menu && <nav className="border-b border-line bg-surface p-3 lg:hidden" aria-label="Beheermenu">{nav}</nav>}
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-surface p-4 lg:flex">
+      {menu && <nav className="max-h-[70dvh] overflow-y-auto border-b border-line bg-surface p-3 lg:hidden" aria-label="Beheermenu">{nav}</nav>}
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col overflow-y-auto border-r border-line bg-surface p-4 lg:flex">
         <Link href="/admin" className="mb-6 flex items-center gap-2.5 px-2">
           <Logo size={30} />
           <span className="font-display text-lg font-semibold text-forest">Beheer</span>
         </Link>
         <nav aria-label="Beheermenu">{nav}</nav>
-        <div className="mt-auto space-y-2 border-t border-line pt-4 text-sm">
+        <div className="mt-auto pt-6 space-y-2 border-t border-line pt-4 text-sm">
           <p className="truncate px-2 text-muted">{session?.user.email}</p>
           <Link href="/" className="flex h-10 items-center gap-2 rounded-lg px-2 font-semibold hover:bg-sunken">
             <Icon name="external" size={18} /> Naar de site
@@ -142,6 +193,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       </aside>
       <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-10">{children}</main>
     </div>
+    </OverviewProvider>
   );
 }
 

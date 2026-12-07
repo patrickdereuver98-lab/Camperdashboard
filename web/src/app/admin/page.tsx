@@ -1,32 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Badge, Card, ErrorNote, PageTitle, db, secondary, useQuery, when } from "./ui";
-
-type Overview = {
-  places: {
-    total: number;
-    published: number;
-    draft: number;
-    hidden: number;
-    locked: number;
-    near: number;
-    with_website: number;
-    blocked_contact: number;
-    blocked_facts: number;
-    blocked_score: number;
-  };
-  buckets: { from: number; count: number }[];
-  coverage: Record<string, number>;
-  kinds: Record<string, number> | null;
-  provinces: Record<string, number> | null;
-  scrape: { queued: number; done: number; failed: number; last: string | null };
-  osm: { code: string; name: string; last_run_at: string | null; busy: boolean }[];
-  support: { open_tickets: number; pending_reviews: number; new_submissions: number; errors_24h: number };
-  traffic: { day: string; views: number; sessions: number; searches: number; outbound: number }[];
-  top_pages: { path: string; views: number }[];
-  consent: { total: number; analytics: number; marketing: number; last_30d: number };
-};
+import { Badge, Card, ErrorNote, PageTitle, secondary, useOverview, when, type Overview } from "./ui";
 
 const FIELDS: Record<string, string> = {
   price: "Prijs",
@@ -45,12 +20,11 @@ const FIELDS: Record<string, string> = {
 };
 
 export default function Dashboard() {
-  const { data, error, reload } = useQuery(() => db().rpc("admin_overview"), []);
-  const o = data as Overview | null;
+  const { overview: o, error, reload } = useOverview();
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <PageTitle title="Overzicht">
+      <PageTitle title="Overzicht" intro="Eerst wat aandacht nodig heeft, daarna de stand van de data en het bezoek.">
         <button onClick={reload} className={secondary}>Vernieuwen</button>
       </PageTitle>
       <ErrorNote message={error} />
@@ -58,13 +32,10 @@ export default function Dashboard() {
         !error && <p className="text-muted">Cijfers laden…</p>
       ) : (
         <>
+          <Today o={o} />
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat label="Gepubliceerd" value={o.places.published} sub={`van ${o.places.total.toLocaleString("nl-NL")} in de database`} />
             <Stat label="Bijna online" value={o.places.near} sub="score 60%+, nog niet gepubliceerd" />
-            <Stat label="Open tickets" value={o.support.open_tickets} href="/admin/support" alert={o.support.open_tickets > 0} />
-            <Stat label="Reviews te keuren" value={o.support.pending_reviews} href="/admin/reviews" alert={o.support.pending_reviews > 0} />
-            <Stat label="Nieuwe inzendingen" value={o.support.new_submissions} href="/admin/inzendingen" alert={o.support.new_submissions > 0} />
-            <Stat label="Fouten (24 uur)" value={o.support.errors_24h} href="/admin/logs" alert={o.support.errors_24h > 0} />
             <Stat label="Websites in wachtrij" value={o.scrape.queued} sub={o.scrape.last ? `laatst ${when(o.scrape.last)}` : undefined} />
             <Stat label="Toestemmingen" value={o.consent.total} sub={`${o.consent.analytics} analytisch, ${o.consent.marketing} marketing`} />
           </div>
@@ -188,5 +159,38 @@ function Bar({ label, value, max, tone = "road", percent }: { label: string; val
       </span>
       <span className="text-right tabular-nums text-muted">{percent ? `${Math.round(pct)}%` : value.toLocaleString("nl-NL")}</span>
     </li>
+  );
+}
+
+function Today({ o }: { o: Overview }) {
+  const items = [
+    { href: "/admin/support", label: "Open tickets", n: o.support.open_tickets, hint: "Beantwoord vragen en meldingen van bezoekers." },
+    { href: "/admin/inzendingen", label: "Nieuwe inzendingen", n: o.support.new_submissions, hint: "Plekken en correcties die op beoordeling wachten." },
+    { href: "/admin/reviews", label: "Reviews te keuren", n: o.support.pending_reviews, hint: "Reviews gaan pas online na goedkeuring." },
+    { href: "/admin/logs", label: "Fouten in 24 uur", n: o.support.errors_24h, hint: "Fouten van de site en de achtergrondtaken." },
+  ].filter((i) => i.n > 0);
+  return (
+    <section aria-labelledby="vandaag">
+      <h2 id="vandaag" className="font-display text-h2 font-semibold">Vandaag</h2>
+      {items.length === 0 ? (
+        <p role="status" className="mt-2 rounded-xl bg-forest-tint px-4 py-3 font-semibold text-forest">
+          Alles is bijgewerkt: geen tickets, inzendingen, reviews of fouten die wachten.
+        </p>
+      ) : (
+        <ul className="mt-2 divide-y divide-line overflow-hidden rounded-xl bg-surface outline-1 outline-line outline">
+          {items.map((i) => (
+            <li key={i.href}>
+              <Link href={i.href} className="flex min-h-14 items-center gap-4 px-4 py-2 hover:bg-sunken">
+                <span className="grid h-9 min-w-9 place-items-center rounded-full bg-forest px-2 font-semibold tabular-nums text-on-forest">{i.n.toLocaleString("nl-NL")}</span>
+                <span className="min-w-0">
+                  <span className="block font-semibold">{i.label}</span>
+                  <span className="block text-sm text-muted">{i.hint}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
