@@ -51,13 +51,13 @@ export default function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <PageTitle title="Instellingen" />
+      <PageTitle title="Instellingen" intro="Contactgegevens, mededeling, publicatiedrempel en foto-instellingen." />
       <ErrorNote message={error ?? err} />
       {msg && <p role="status" className="rounded-lg bg-forest-tint px-4 py-3 font-semibold text-forest">{msg}</p>}
       {s && (
         <form onSubmit={save} className="space-y-6">
           <Card className="space-y-3">
-            <h2 className="font-display text-lg font-semibold">Contact</h2>
+            <h2 className="font-display text-h3 font-semibold">Contact</h2>
             <label className="block">
               <span className="mb-1 block text-sm font-semibold">E-mailadres op de site</span>
               <input type="email" className={input} value={s.contact.email} onChange={(e) => setS({ ...s, contact: { ...s.contact, email: e.target.value } })} />
@@ -68,7 +68,7 @@ export default function SettingsPage() {
             </label>
           </Card>
           <Card className="space-y-3">
-            <h2 className="font-display text-lg font-semibold">Mededeling bovenaan de site</h2>
+            <h2 className="font-display text-h3 font-semibold">Mededeling bovenaan de site</h2>
             <textarea rows={2} maxLength={200} className={textarea} value={s.announcement.text} onChange={(e) => setS({ ...s, announcement: { ...s.announcement, text: e.target.value } })} />
             <label className="flex items-center gap-2">
               <input type="checkbox" className="h-5 w-5 accent-[var(--forest)]" checked={s.announcement.enabled} onChange={(e) => setS({ ...s, announcement: { ...s.announcement, enabled: e.target.checked } })} />
@@ -76,7 +76,7 @@ export default function SettingsPage() {
             </label>
           </Card>
           <Card className="space-y-3">
-            <h2 className="font-display text-lg font-semibold">Wanneer staat een plek online</h2>
+            <h2 className="font-display text-h3 font-semibold">Wanneer staat een plek online</h2>
             <p className="text-sm text-muted">
               Een plek gaat vanzelf online als er een contact is (website, telefoon, e-mail of beheerder) en minstens twee
               punten uit vertrekregel (telt dubbel), openingsperiode, stroom en prijs. Met een vertrekregel staat hij er
@@ -87,7 +87,7 @@ export default function SettingsPage() {
             <p className="text-sm text-muted">Na een wijziging in de regels: klik op &quot;Regels opnieuw toepassen&quot; hieronder.</p>
           </Card>
           <Card className="space-y-3">
-            <h2 className="font-display text-lg font-semibold">Foto&apos;s van websites</h2>
+            <h2 className="font-display text-h3 font-semibold">Foto&apos;s van websites</h2>
             <p className="text-sm text-muted">
               Aan (standaard): foto&apos;s van de website van de plek worden getoond, met bronvermelding. Ze zijn
               auteursrechtelijk beschermd; vraagt een rechthebbende om verwijdering (via Meld inhoud), haal de foto dan weg bij
@@ -103,7 +103,7 @@ export default function SettingsPage() {
         </form>
       )}
       <Card className="space-y-3">
-        <h2 className="font-display text-lg font-semibold">Data-pipeline</h2>
+        <h2 className="font-display text-h3 font-semibold">Data-pipeline</h2>
         <p className="text-sm text-muted">
           De pipeline draait automatisch: OpenStreetMap wordt per provincie wekelijks ververst, nieuwe websites worden elk half uur ingepland en continu gelezen. Gebruik deze knoppen alleen als je niet wilt wachten.
         </p>

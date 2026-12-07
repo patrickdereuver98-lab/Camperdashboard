@@ -42,12 +42,12 @@ export default function Dashboard() {
 
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
-              <h2 className="font-display text-lg font-semibold">Volledigheid van de data</h2>
+              <h2 className="font-display text-h3 font-semibold">Volledigheid van de data</h2>
               <p className="text-sm text-muted">Gewogen score; een plek gaat online vanaf de drempel in Instellingen en als de harde eisen kloppen.</p>
               <dl className="mt-3 grid grid-cols-3 gap-2 text-center text-sm">
-                <div className="rounded-lg bg-sunken p-2"><dt className="text-muted">Geen contact</dt><dd className="font-display text-lg font-semibold">{o.places.blocked_contact}</dd></div>
-                <div className="rounded-lg bg-sunken p-2"><dt className="text-muted">Mist beslisfeiten</dt><dd className="font-display text-lg font-semibold">{o.places.blocked_facts}</dd></div>
-                <div className="rounded-lg bg-sunken p-2"><dt className="text-muted">Score te laag</dt><dd className="font-display text-lg font-semibold">{o.places.blocked_score}</dd></div>
+                <div className="rounded-lg bg-sunken p-2"><dt className="text-muted">Geen contact</dt><dd className="font-display text-h3 font-semibold">{o.places.blocked_contact}</dd></div>
+                <div className="rounded-lg bg-sunken p-2"><dt className="text-muted">Mist beslisfeiten</dt><dd className="font-display text-h3 font-semibold">{o.places.blocked_facts}</dd></div>
+                <div className="rounded-lg bg-sunken p-2"><dt className="text-muted">Score te laag</dt><dd className="font-display text-h3 font-semibold">{o.places.blocked_score}</dd></div>
               </dl>
               <ul className="mt-4 space-y-2">
                 {[...o.buckets].reverse().map((b) => (
@@ -56,7 +56,7 @@ export default function Dashboard() {
               </ul>
             </Card>
             <Card>
-              <h2 className="font-display text-lg font-semibold">Welke velden zijn bekend</h2>
+              <h2 className="font-display text-h3 font-semibold">Welke velden zijn bekend</h2>
               <p className="text-sm text-muted">Over alle {o.coverage.total.toLocaleString("nl-NL")} plekken, alleen uit echte bronnen.</p>
               <ul className="mt-4 space-y-2">
                 {Object.entries(FIELDS).map(([k, label]) => (
@@ -69,7 +69,7 @@ export default function Dashboard() {
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <h2 className="font-display text-lg font-semibold">Bezoek, laatste 14 dagen</h2>
+                <h2 className="font-display text-h3 font-semibold">Bezoek, laatste 14 dagen</h2>
                 <Link href="/admin/statistieken" className="text-sm font-semibold text-forest hover:underline">Alle statistieken</Link>
               </div>
               <p className="text-sm text-muted">Alleen bezoekers die analytische cookies accepteerden.</p>
@@ -92,7 +92,7 @@ export default function Dashboard() {
               )}
             </Card>
             <Card>
-              <h2 className="font-display text-lg font-semibold">Meest bekeken pagina&apos;s (30 dagen)</h2>
+              <h2 className="font-display text-h3 font-semibold">Meest bekeken pagina&apos;s (30 dagen)</h2>
               {o.top_pages.length === 0 ? (
                 <p className="mt-4 text-muted">Nog geen metingen.</p>
               ) : (
@@ -110,7 +110,7 @@ export default function Dashboard() {
 
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
-              <h2 className="font-display text-lg font-semibold">Gepubliceerd per provincie</h2>
+              <h2 className="font-display text-h3 font-semibold">Gepubliceerd per provincie</h2>
               <ul className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
                 {Object.entries(o.provinces ?? {}).sort((a, b) => b[1] - a[1]).map(([p, c]) => (
                   <li key={p} className="flex justify-between"><span>{p}</span><span className="tabular-nums text-muted">{c}</span></li>
@@ -118,7 +118,7 @@ export default function Dashboard() {
               </ul>
             </Card>
             <Card>
-              <h2 className="font-display text-lg font-semibold">OpenStreetMap-import per provincie</h2>
+              <h2 className="font-display text-h3 font-semibold">OpenStreetMap-import per provincie</h2>
               <p className="text-sm text-muted">Elke provincie wordt wekelijks automatisch ververst.</p>
               <ul className="mt-3 space-y-1.5 text-sm">
                 {o.osm.map((r) => (
