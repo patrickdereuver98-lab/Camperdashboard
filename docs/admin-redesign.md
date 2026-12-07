@@ -17,7 +17,7 @@ verandert. Geen schema- of datawijzigingen nodig voor fase 1 en 2.
 | Fase | Inhoud | Status |
 |---|---|---|
 | 1 | Menu in vier groepen met live tellers, gedeelde overzichtsdata (één verzoek, elke 2 minuten), overzicht begint met "Vandaag" (wat aandacht nodig heeft) | ✅ 7 dec (PR hieronder) |
-| 2 | Gedeelde bouwstenen in `ui.tsx` (paginakop met uitleg, lege staat met actie, tabel, filterbalk) en toepassen op Inzendingen, Reviews, Support, Foto's | ⬜ |
+| 2 | Gedeelde bouwstenen in `ui.tsx` (paginakop met uitleg `intro`, `Empty` met titel, `Loading`, `Segmented` als knoppengroep met `aria-pressed` en 44 px hoog, tellers op de tabbladen) toegepast op Inzendingen, Reviews, Support, Foto's | ✅ 7 dec (op Plekken, Vertrektijden, Dubbelen volgen in fase 3 en 4) |
 | 3 | Plekken: lijst met filterbalk en zijpaneel in plaats van uitklappen; geschiedenis en conflicten daarin | ⬜ |
 | 4 | Vertrektijden en Dubbelen: één wachtrij met sneltoetsen (goedkeuren, afwijzen, volgende) | ⬜ |
 | 5 | Mission Control, Logs, Instellingen: gezondheidsbord per kanaal, instellingen in groepen | ⬜ |

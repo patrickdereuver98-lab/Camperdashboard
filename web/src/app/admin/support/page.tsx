@@ -57,7 +57,7 @@ export default function SupportAdmin() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      <PageTitle title="Support" />
+      <PageTitle title="Support" intro="Vragen en meldingen van bezoekers. Privacyverzoeken handel je af binnen 30 dagen (AVG)." />
       <Segmented
         label="Filter"
         value={filter}

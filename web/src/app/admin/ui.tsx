@@ -84,8 +84,17 @@ export function ErrorNote({ message }: { message: string | null }) {
   );
 }
 
-export function Empty({ children }: { children: ReactNode }) {
-  return <p className="rounded-xl border border-dashed border-line px-4 py-10 text-center text-muted">{children}</p>;
+export function Empty({ children, title }: { children: ReactNode; title?: string }) {
+  return (
+    <div className="rounded-xl border border-dashed border-line px-4 py-10 text-center text-muted">
+      {title && <p className="font-display text-h3 font-semibold text-ink">{title}</p>}
+      <p className={title ? "mt-1" : ""}>{children}</p>
+    </div>
+  );
+}
+
+export function Loading({ children = "Laden…" }: { children?: ReactNode }) {
+  return <p role="status" className="text-muted">{children}</p>;
 }
 
 export const input =
@@ -108,17 +117,17 @@ export function Segmented<T extends string>({
   label: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
+    <div role="group" aria-label={label} className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
       {options.map((o) => (
         <button
           key={o.value}
-          role="radio"
-          aria-checked={value === o.value}
+          type="button"
+          aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
-          className="flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-sm font-semibold aria-checked:border-forest aria-checked:bg-forest aria-checked:text-on-forest"
+          className="flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-sm font-semibold aria-pressed:border-forest aria-pressed:bg-forest aria-pressed:text-on-forest"
         >
           {o.label}
-          {o.count !== undefined && <span className="opacity-75">{o.count}</span>}
+          {o.count !== undefined && <span className="tabular-nums opacity-75">{o.count}</span>}
         </button>
       ))}
     </div>
