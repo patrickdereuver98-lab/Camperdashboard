@@ -16,7 +16,8 @@ begin
   end loop;
 end $$;
 
--- Werkt ook met een vreemde search_path van de aanroeper (de functies leunen alleen op pg_catalog)
+-- Regressie op de uitkomst (gelijk aan live). Het bewijs voor het zoekpad zit in de proconfig-controle hierboven:
+-- pg_catalog wordt altijd eerst doorzocht, dus een andere search_path van de aanroeper verandert hier niets.
 set local search_path = private;
 do $$
 declare

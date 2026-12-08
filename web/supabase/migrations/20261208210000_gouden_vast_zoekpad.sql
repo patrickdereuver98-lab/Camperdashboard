@@ -11,7 +11,8 @@
 -- authenticated (geen usage), dit haalt alleen het standaardrecht van PUBLIC weg.
 --
 -- Achterwaarts compatibel en idempotent (create or replace, zelfde signatuur en zelfde uitkomst). Los van de code uit
--- te rollen.
+-- te rollen. Let op: een SQL-functie met een SET-clausule wordt niet meer ingelijnd door de planner; voor handmatig
+-- gebruik maakt dat niets uit.
 
 create or replace function private.gouden_tekst(h text)
 returns text
