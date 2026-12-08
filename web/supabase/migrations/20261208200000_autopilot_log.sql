@@ -3,7 +3,8 @@
 -- web/scripts/autopilot-log.mjs (via web/scripts/sql.sh, als postgres). Beheer leest het met public.admin_autopilot().
 --
 -- Geen persoonsgegevens en geen geheimen: alleen rol, taak, branch, PR-nummer en een korte zin. Een check weigert
--- e-mailadressen en de bekende vormen van sleutels (Supabase, GitHub, JWT, sk-). Bewaartermijn 90 dagen: elke nieuwe
+-- e-mailadressen (ook `git@github.com`, bewust streng) en de bekende vormen van sleutels (Supabase, GitHub, GitLab,
+-- AWS, JWT, sk-), in run, branch, taak en bericht. Bewaartermijn 90 dagen: elke nieuwe
 -- melding ruimt de oude op, zodat er geen extra cron nodig is.
 --
 -- Achterwaarts compatibel: alleen een nieuwe tabel en nieuwe functies. Los van de site uit te rollen.
@@ -19,21 +20,22 @@ create table if not exists private.autopilot_log (
   pr integer check (pr > 0),
   bericht text check (char_length(bericht) <= 500),
   constraint autopilot_log_geen_geheimen check (
-    concat_ws(' ', taak, bericht) !~* '[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}'
-    and concat_ws(' ', taak, bericht) !~ '(sbp_|ghp_|gho_|ghs_|github_pat_|sk-[A-Za-z0-9]{16}|eyJ[A-Za-z0-9_-]{16})')
+    concat_ws(' ', run, branch, taak, bericht) !~* '[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}'
+    and concat_ws(' ', run, branch, taak, bericht)
+        !~ '(sbp_|sb_secret_|sb_publishable_|ghp_|gho_|ghs_|ghu_|ghr_|github_pat_|glpat-|AKIA[0-9A-Z]{16}|(^|[^A-Za-z0-9])sk-[A-Za-z0-9_-]{16,}|eyJ[A-Za-z0-9_-]{16})')
 );
 create index if not exists autopilot_log_run_ts on private.autopilot_log (run, ts);
 create index if not exists autopilot_log_ts on private.autopilot_log (ts);
 alter table private.autopilot_log enable row level security;
 revoke all on table private.autopilot_log from public, anon, authenticated, service_role;
 
--- Melding wegschrijven; geeft het id terug. Ruimt meldingen ouder dan 90 dagen op.
+-- Melding wegschrijven; geeft het id terug. Ruimt meldingen ouder dan 90 dagen op. Alleen de eigenaar (postgres) mag
+-- hem aanroepen, dus geen security definer nodig.
 create or replace function private.autopilot_meld(
   p_run text, p_rol text, p_stap text, p_bericht text default null,
   p_taak text default null, p_branch text default null, p_pr integer default null)
 returns bigint
 language plpgsql
-security definer
 set search_path to ''
 as $$
 declare
@@ -47,7 +49,7 @@ begin
 end $$;
 revoke all on function private.autopilot_meld(text, text, text, text, text, text, integer) from public, anon, authenticated, service_role;
 
--- Voor het dashboard: de runs van de laatste 7 dagen (hoogstens 40), nieuwste activiteit eerst. Per run de laatst
+-- Voor het dashboard: de runs met een melding in de laatste 7 dagen (hoogstens 40), nieuwste activiteit eerst. Per run de laatst
 -- bekende taak, branch en PR, start, laatste stap en uitkomst, en de laatste 12 stappen. Alleen beheerders.
 create or replace function public.admin_autopilot()
 returns jsonb
@@ -88,11 +90,14 @@ begin
                  max(l.ts) last_at,
                  (array_agg(l.stap order by l.ts desc, l.id desc))[1] last_stap,
                  (array_agg(l.bericht order by l.ts desc, l.id desc))[1] last_bericht,
-                 (array_agg(l.stap order by l.ts desc, l.id desc) filter (where l.stap in ('klaar', 'vastgelopen')))[1] uitkomst,
+                 -- een uitkomst telt alleen als hij na de laatste start van dezelfde run kwam
+                 (array_agg(l.stap order by l.ts desc, l.id desc)
+                    filter (where l.stap in ('klaar', 'vastgelopen') and l.id > coalesce(l.laatste_start, 0)))[1] uitkomst,
                  (select coalesce(jsonb_agg(jsonb_build_object('at', s.ts, 'stap', s.stap, 'bericht', s.bericht) order by s.ts, s.id), '[]'::jsonb)
                     from (select x.id, x.ts, x.stap, x.bericht from private.autopilot_log x
                            where x.run = l.run order by x.ts desc, x.id desc limit 12) s) stappen
-            from private.autopilot_log l
+            from (select y.*, max(y.id) filter (where y.stap = 'start') over (partition by y.run) laatste_start
+                    from private.autopilot_log y) l
            where l.run in (select run from private.autopilot_log where ts > now() - interval '7 days')
            group by l.run
            order by max(l.ts) desc

@@ -24,6 +24,10 @@ begin
     array['r', 'bouwer', 'start', 'ghp_abcdefghijklmnopqrstuvwxyz0123456789'],
     array['r', 'bouwer', 'start', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.x'],
     array['r', 'bouwer', 'start', 'sk-ABCDEFGHIJKLMNOPQRSTUV'],
+    array['r', 'bouwer', 'start', 'sleutel sk-ant-api03-abcdefghijklmnop'],
+    array['r', 'bouwer', 'start', 'sb_secret_abcdefghijklmnop'],
+    array['r', 'bouwer', 'start', 'AKIAABCDEFGHIJKLMNOP'],
+    array['sbp_0123456789abcdef', 'bouwer', 'start', 'geheim in de runnaam'],
     array['a b''; drop', 'bouwer', 'start', 'x'],
     array['r', 'bouwer', 'start', repeat('x', 501)]]
   loop
@@ -41,8 +45,15 @@ begin
   exception when check_violation then fout := 'check';
   end;
   assert fout = 'check', 'e-mailadres in de taak hoorde geweigerd te worden';
-  -- een gewone zin met een PR-nummer en tijd mag wel
-  perform private.autopilot_meld('r', 'bouwer', 'mijlpaal', 'npm run check groen, 747 tests, PR #245 om 20:31', null, null, null);
+  -- ook in de branch geen sleutel
+  fout := null;
+  begin
+    perform private.autopilot_meld('r', 'bouwer', 'start', null, null, 'claude/ghp_abcdefghijklmnop', null);
+  exception when check_violation then fout := 'check';
+  end;
+  assert fout = 'check', 'sleutel in de branch hoorde geweigerd te worden';
+  -- een gewone zin met een PR-nummer en tijd mag wel, net als woorden als desk-research
+  perform private.autopilot_meld('r', 'bouwer', 'mijlpaal', 'npm run check groen, 747 tests, PR #245 om 20:31', 'desk-research-bronnenonderzoek', null, null);
   delete from private.autopilot_log where run = 'r';
 end $$;
 
@@ -55,7 +66,25 @@ do $$ begin
   assert exists (select 1 from private.autopilot_log where run = 'vorige-week'), 'melding van 8 dagen hoort te blijven';
 end $$;
 
--- 4. Bezoekers en ingelogde gebruikers kunnen het logboek niet lezen of schrijven
+-- 3b. Dezelfde run die na een uitkomst opnieuw start, is weer bezig: de oude uitkomst telt niet meer
+select private.autopilot_meld('herstart-run', 'planner', 'start', 'eerste keer', null, null, null);
+select private.autopilot_meld('herstart-run', 'planner', 'klaar', 'klaar', null, null, null);
+select private.autopilot_meld('herstart-run', 'planner', 'start', 'tweede keer', null, null, null);
+
+-- 4. Bezoekers en ingelogde gebruikers kunnen het logboek niet lezen of schrijven. Eerst de rechten zelf (los van het
+-- ontbrekende usage op schema private), dan de aanroepen.
+do $$
+declare r text;
+begin
+  foreach r in array array['anon', 'authenticated', 'service_role'] loop
+    assert not has_table_privilege(r, 'private.autopilot_log', 'select, insert, update, delete'), format('%s heeft rechten op het logboek', r);
+    assert not has_function_privilege(r, 'private.autopilot_meld(text, text, text, text, text, text, integer)', 'execute'),
+      format('%s mag autopilot_meld aanroepen', r);
+  end loop;
+  assert not has_function_privilege('anon', 'public.admin_autopilot()', 'execute'), 'anon mag admin_autopilot aanroepen';
+  assert not has_function_privilege('service_role', 'public.admin_autopilot()', 'execute'), 'service_role mag admin_autopilot aanroepen';
+  assert has_function_privilege('authenticated', 'public.admin_autopilot()', 'execute'), 'authenticated hoort admin_autopilot te mogen aanroepen (de functie toetst zelf)';
+end $$;
 set local role anon;
 do $$ begin
   begin
@@ -107,7 +136,9 @@ declare
 begin
   select r into a from jsonb_array_elements(d -> 'runs') r where r ->> 'run' = 'claude/bouwer-test-a';
   select r into b from jsonb_array_elements(d -> 'runs') r where r ->> 'run' = 'bewaker-test-b';
-  assert jsonb_array_length(d -> 'runs') = 2, format('verwacht 2 runs, kreeg %s', d -> 'runs');
+  assert jsonb_array_length(d -> 'runs') = 3, format('verwacht 3 runs, kreeg %s', d -> 'runs');
+  assert (select r ->> 'uitkomst' from jsonb_array_elements(d -> 'runs') r where r ->> 'run' = 'herstart-run') is null,
+    'een run die opnieuw startte, hoort geen oude uitkomst te tonen';
   assert a ->> 'taak' = 'A10 autopilot' and a ->> 'branch' = 'claude/bouwer-test-a' and (a ->> 'pr')::int = 245,
     format('taak, branch of PR van run a klopt niet: %s', a);
   assert a ->> 'uitkomst' is null and a ->> 'last_stap' = 'mijlpaal' and a ->> 'last_bericht' = 'Tests groen',

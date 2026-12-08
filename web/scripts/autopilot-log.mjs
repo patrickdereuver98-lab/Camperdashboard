@@ -52,8 +52,8 @@ export function parseArgs(argv, fallbackBranch = null) {
   const run = opt.run ?? opt.branch;
   if (!run || !NAAM.test(run)) throw new Error("Geen geldige --run (of --branch): alleen letters, cijfers en . _ / -");
   if (opt.branch && !NAAM.test(opt.branch)) throw new Error(`Geen geldige branch: ${opt.branch}`);
-  if ((bericht ?? "").length > 500) throw new Error("Bericht langer dan 500 tekens");
-  if ((opt.taak ?? "").length > 200) throw new Error("Taak langer dan 200 tekens");
+  if ([...(bericht ?? "")].length > 500) throw new Error("Bericht langer dan 500 tekens");
+  if ([...(opt.taak ?? "")].length > 200) throw new Error("Taak langer dan 200 tekens");
   return { run, rol, stap, bericht: bericht || null, taak: opt.taak, branch: opt.branch, pr };
 }
 
@@ -82,6 +82,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     console.log(sql);
   } else {
     const sh = path.join(path.dirname(fileURLToPath(import.meta.url)), "sql.sh");
-    execFileSync(sh, [sql], { stdio: "inherit" });
+    try {
+      execFileSync(sh, [sql], { stdio: "inherit" });
+    } catch (e) {
+      // sql.sh heeft de fout van de database al getoond; geen stacktrace erachteraan
+      process.exit(/** @type {{ status?: number }} */ (e).status || 1);
+    }
   }
 }
