@@ -34,12 +34,13 @@
 | 10 | Admin-redesign fase 6 (kop, lege staten en h2 klaar op 8 dec; rest: grafieken volgens dataviz): Marketing en Statistieken met dezelfde kop en bouwstenen; grafieken volgens de dataviz-regels | [`admin-redesign.md`](admin-redesign.md) | `web/src/app/admin/marketing/`, `statistieken/` | Zelfde `PageTitle intro`, lege staten en `Loading`; axe 0 | M |
 | 11 | 0.5 (R84): 13 stock-foto's nog in de data opruimen | Foute foto's bij plekken | live data via `web/scripts/sql.sh`, pipeline | Telling vóór en na vastgelegd; alleen verwijderen wat aantoonbaar stock is | S |
 | 12 | D.1: tweede steekproef van 30 plekken (vertrekregel ≥ 90% juist, Zonder vertrektijd 100%) | Voorwaarde voor de livegang | `docs/data/` | Verslag met per plek bron, uitkomst en afwijking | M |
-| 13 | R39: SEO-06 tot en met 15 per punt afmaken | 2.6 staat op deels | `web/src/app/(site)/camperplaatsen/`, `docs/review/` | Per punt afgevinkt met bewijs | M |
 | 14 | 3.1 (vanaf 19 december): alleen fixes. Draai de volledige e2e en `sweep` op `main` en herstel wat rood is | Bevriezing voor de livegang | `web/e2e/` | Alles groen op de publieke site | M |
 | 15 | Zoek zelf de kleinste zinvolle verbetering (snelheid, toegankelijkheid, SEO, UX, tests) met bewijs uit de code of een meting | Vult de uurslots als 1 t/m 14 geblokkeerd zijn | n.v.t. | Bewijs in de PR-beschrijving | S |
 
 ## Opgemerkt (nog niet ingepland)
 
+- Gedaan op 8 december (bouwer 16:00): taak 13, R39. Alle vijf punten bleken al gebouwd en getest; per punt nagelopen
+  met bewijs in [`review/seo-r39-controle.md`](review/seo-r39-controle.md), LANCERING 2.6 op ✅. Geen codewijziging.
 - Gedaan op 8 december (bouwer 14:00): taak C.2, crons als migratie en versies gelijkgetrokken (PR in `acceptatie`). De
   herbouwtest in CI is de eerste echte controle van het cron-rooster: lokaal kon dat niet draaien (geen Docker, pg_cron of PostGIS).
   Is de CI-job `herbouw` rood op de cronvergelijking, pas dan migratie `20261208100000` of `baseline/cron-live.txt` aan.
