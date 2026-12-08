@@ -1,0 +1,27 @@
+ai-lezer	* * * * *	70e26ff26731920ba9db383ecc23ee4b
+ai-tekst	* * * * *	bb94a9904e56ac3ee29cb73755be5e1e
+bekendmakingen	47 4 * * 1	e3fe7ec25d57d9cc138ffd8f02ca0246
+crowd-retention	17 3 * * *	b51feb13a489f5cca30ae4b31ffceb70
+departure-recheck	41 3 * * *	9cce1965c0c4b470631c4788f78ae046
+discover	*/10 * * * *	cf090499fef0aaa57e8e2940e7c64372
+google-reviews-retention	43 3 * * *	c0c6351f32daa8701871366551dc812b
+handmatig-markeren	23 6 * * *	eb758b0202440364f66b4119e1221700
+herlees-rem	19 * * * *	720345c9c24017a707bf3fc2799d2b32
+marketing-opruimen	41 3 * * *	0ada4762d58c48d0fc0a720f299573aa
+onbereikbaar-opruimen	13 6 * * *	3bcb3a9507cd2a2d5cab3782f011af24
+ops-probe	*/10 * * * *	4293ebab1197a4d898ab320b0079e0aa
+osm-collect	*/5 * * * *	c27a74a2680496e515f8d6efc318d074
+osm-regions	*/3 * * * *	168ba32820d0e2b6c21f4a897a9c7582
+osm-staging	*/5 * * * *	659ff08628dcaeef9d5bbd07632b59ba
+outreach-retention	33 3 * * *	6d44f3926d22bb9d9a84853c71418fa5
+owner-replies-retention	23 3 * * *	1342c1f09288288c5aad5351d431b102
+pdok-adres	*/10 * * * *	8c88364486bbe0cc8aab1ff33543ed0d
+plekgeschiedenis-opschonen	29 3 * * *	5587b68c71f2416c87c5f687bcd6a37c
+retention	17 3 * * *	228ca832cc9bcfaf506f01b5facdbf5f
+review-lezer	*/10 * * * *	904385d9b0421e44c2aa963a36af4bae
+scrape	15 seconds	0ebb6e8fd8d1e5d17aebead06c49907b
+scrape-enqueue	*/30 * * * *	c439b52468df826b04fef6d4f043c720
+scrape-refresh	7,37 * * * *	2b1982905f506f94b5ce577aa5beb2e9
+servicepunten-opruimen	41 3 * * *	d44d0ccf4a4fc9d18f214bcbaae38bb5
+stealth-enqueue	23 5 * * *	ebb14e053aaaf499eeb6043c01732207
+veldlog-opschonen	29 3 * * *	5a9ecc939215415cc9fe0c27fa4e65fa

@@ -332,7 +332,7 @@ inbox) een slot op `departure`, `checkout_until` en `times_note`, en hebben de 4
 een slot op `price_eur`. Zegt een nieuwe lezing iets anders bij een vastgezet kernfeit (prijs, vertrekregel, tijd,
 seizoen, jaarrond, bronzin), dan zet `apply_scrape` dat als voorstel met bron `pipeline` in `updates_queue` (één open
 voorstel per plek, veld en waarde). Het slot zelf zetten gebeurt via `private.lock_fields` (alleen voor functies).
-Een kernfeit verdwijnt nooit stil: vindt een nieuwe lezing geen vertrekregel (migratie `20261120400000`) of geen prijs,
+Een kernfeit verdwijnt nooit stil: vindt een nieuwe lezing geen vertrekregel (migratie `20261120500000`) of geen prijs,
 seizoen of open hele jaar (migratie `20261203100000`, README 151) terwijl de vorige lezing die wel vond, dan blijft de
 waarde staan en zet `apply_scrape` het wissen als voorstel (bron `pipeline`, nieuw = leeg) in `updates_queue`.
 Staat de scraper stil, dan zegt `health()` waarom: `scrape_paused` (taken `scrape` en `scrape-refresh` uit) en
@@ -348,7 +348,7 @@ Exporteren: `export_snapshot()` geeft alle gepubliceerde plekken, woonplaatsen, 
   migratiebestand maken de repo onvolledig: de herbouwtest vangt dat pas bij een nieuwe nulmigratie.
 - Startdata: `web/supabase/seed.sql` (instellingen, FAQ, woonplaatsen, OSM-queries en provincies).
 - Nieuw project opzetten: alle bestanden in `web/supabase/migrations/` op volgorde (nulmigratie eerst) → `seed.sql`
-  → `web/supabase/baseline/cron.sql` → edge function `pipeline` deployen (zonder JWT) → sleutel in
+  → edge function `pipeline` deployen (zonder JWT) → sleutel in
   `public.internal_secrets` (`pipeline_key`) → projectnaam aanpassen in `private.call_pipeline`.
 
 ### Herbouwen (review november 2026, R5)
@@ -362,7 +362,7 @@ migraties opnieuw afspelen geeft dus niet het live schema. Daarom:
 | Nulmigratie (baseline): het live schema van 8 november 2026, tot en met live migratie `20261102132558` plus wat via SQL is gezet. Extensies, schema `private`, 63 tabellen, 117 functies, standaardwaarden, 246 constraints, indexen, 21 triggers (ook op `auth.users`), RLS, 59 policies (ook op `storage.objects`), rechten op tabellen, kolommen, reeksen, functies en schema's, standaardrechten van `postgres`, de realtime-publicatie en de drie buckets. Geen rijen, geen geheimen, geen eigenaren | `web/supabase/migrations/20261102132558_baseline.sql` |
 | Maker (alleen lezen, via de Management API met `SUPABASE_ACCESS_TOKEN` of via `SUPABASE_DB_URL`) | `web/scripts/baseline/maak-baseline.py`, `ddl.sql`, `vingerafdruk.sql` |
 | Vingerafdruk van live (één regel per object, 1.512 regels) | `web/supabase/baseline/vingerafdruk.txt` |
-| Cron-taken (18), los: niet in een testdatabase laten lopen | `web/supabase/baseline/cron.sql` |
+| Cron-taken: sinds 8 december 2026 een migratie (`20261208100000_cron_gelijk_aan_live`, 27 taken, op live een no-op). De herbouwtest vergelijkt het rooster met `baseline/cron-live.txt` (naam, ritme, opdracht); `cron.sql` is een leesbaar overzicht. Verversen: `web/scripts/baseline/cron-live.sh` | `web/supabase/migrations/`, `web/supabase/baseline/cron-live.txt`, `cron.sql` |
 | Live migratieversies op het moment van de nulmigratie (77) | `web/supabase/baseline/migraties.txt` |
 | Geschiedenis: de 77 live migraties (45 bestaande bestanden, 32 letterlijk uit `supabase_migrations.schema_migrations.statements`, waarvan 2 live zonder statements) en `20261019070000_contact_beheerder` (live via SQL gezet), plus het oude `schema.sql` | `web/supabase/archief/` |
 | Herbouwtest | `web/supabase/tests/herbouw.sh`, CI-job `herbouw` |

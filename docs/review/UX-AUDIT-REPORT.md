@@ -77,7 +77,7 @@ De ronden van 26 november hadden veel van beide plannen al gedaan. Nagekeken in 
 
 ## 5. Open en voor Patrick
 
-- Migratie `20261127100000_faq_nieuwe_knoppen.sql` live zetten zodra PR #202 live staat (FAQ verwijst dan naar de
+- Migratie `20261127104847_faq_nieuwe_knoppen.sql` live zetten zodra PR #202 live staat (FAQ verwijst dan naar de
   nieuwe knoppen).
 - Zes begeleide gebruikerstests in de testweek (plan.md spoor P1).
 - Kaartpaneel op een kleine telefoon valt deels achter de tabbalk in de kaartweergave van Zoeken (melding van de

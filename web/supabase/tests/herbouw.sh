@@ -69,6 +69,22 @@ if ! uit="$(psql_run "$DATABASE_URL" -f "$supa/seed.sql" 2>&1)"; then
 fi
 echo "seed.sql toegepast"
 
+# Cron-rooster na alle migraties gelijk aan live (C.2, R67): naam, ritme en opdracht (witruimte samengevoegd).
+# bron-opschonen komt uit 20261108100000_bronnen_en_claims, die bewust niet live staat (R41).
+cron_db="$(mktemp)"; cron_live="$(mktemp)"
+psql "$DATABASE_URL" -X -q -t -A -F $'\t' -v ON_ERROR_STOP=1 -c \
+  "select jobname, schedule, md5(btrim(regexp_replace(command, '\s+', ' ', 'g'))) from cron.job where jobname <> 'bron-opschonen'" \
+  | LC_ALL=C sort > "$cron_db"
+LC_ALL=C sort "$supa/baseline/cron-live.txt" > "$cron_live"
+if ! diff -u "$cron_live" "$cron_db" > "$cron_db.diff"; then
+  echo "FOUT: cron-rooster na de migraties wijkt af van live (- live, + herbouw):" >&2
+  grep -E '^[-+][^-+]' "$cron_db.diff" >&2
+  echo "Ververs web/supabase/baseline/cron-live.txt (web/scripts/baseline/cron-live.sh) of pas migratie 20261208100000 aan." >&2
+  exit 1
+fi
+echo "Cron-rooster gelijk aan live ($(wc -l < "$cron_db") taken)"
+rm -f "$cron_db" "$cron_db.diff" "$cron_live"
+
 for t in $(ls "$here"/herbouw/*.test.sql 2>/dev/null | sort); do
   if ! uit="$(psql_run "$DATABASE_URL" -f "$t" 2>&1)"; then
     echo "FOUT in test $(basename "$t"):" >&2; echo "$uit" >&2; exit 1
