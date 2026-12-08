@@ -6,7 +6,7 @@ import { departureLong } from "@/lib/format";
 import { departureFromSubmission, type DepartureChange } from "@/lib/submissions";
 import { facilitiesFromSubmission, facilityLabel, type FacilityChange, type FacilityColumn } from "@/lib/facility-update";
 import { errorMessage } from "@/lib/supabase-browser";
-import { Badge, Card, Empty, ErrorNote, PageTitle, Segmented, db, primary, secondary, textarea, useQuery, when } from "../ui";
+import { Badge, Card, Empty, ErrorNote, Loading, PageTitle, Segmented, db, primary, secondary, textarea, useOverview, useQuery, when } from "../ui";
 
 type Submission = {
   id: string;
@@ -48,25 +48,29 @@ export default function Submissions() {
   );
   // `kind` en `status` zijn in de database tekst met een CHECK; hier als vaste keuzes
   const rows = (data ?? []) as Submission[];
+  const { overview, reload: reloadOverview } = useOverview();
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <PageTitle title="Inzendingen" />
-      <p className="text-ink-2">
-        Nieuwe plekken, correcties en eigenaarsclaims van bezoekers. Controleer elke inzending tegen een betrouwbare bron (website van de plek, eigen bezoek) voordat je iets aanpast in Plekken.
-      </p>
+      <PageTitle
+        title="Inzendingen"
+        intro="Nieuwe plekken, correcties en eigenaarsclaims van bezoekers. Controleer elke inzending tegen een betrouwbare bron (website van de plek, eigen bezoek) voordat je iets aanpast in Plekken."
+      />
       <Segmented
         label="Status"
         value={status}
         onChange={setStatus}
         options={[
-          { value: "nieuw", label: "Te behandelen" },
+          { value: "nieuw", label: "Te behandelen", count: overview?.support.new_submissions },
           { value: "verwerkt", label: "Verwerkt" },
           { value: "afgewezen", label: "Afgewezen" },
         ]}
       />
       <ErrorNote message={error} />
-      {loading && rows.length === 0 ? <p className="text-muted">Laden…</p> : rows.length === 0 ? <Empty>Niets in deze lijst.</Empty> : rows.map((s) => <Item key={s.id} s={s} onChange={reload} />)}
+      {loading && rows.length === 0 ? <Loading /> : rows.length === 0 ? <Empty title={status === "nieuw" ? "Niets te behandelen" : "Niets in deze lijst"}>{status === "nieuw" ? "Alle inzendingen zijn beoordeeld." : "Er staan geen inzendingen met deze status."}</Empty> : rows.map((s) => <Item key={s.id} s={s} onChange={() => {
+                reload();
+                reloadOverview();
+              }} />)}
     </div>
   );
 }

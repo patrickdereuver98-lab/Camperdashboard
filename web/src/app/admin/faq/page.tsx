@@ -36,7 +36,7 @@ export default function FaqAdmin() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <PageTitle title="Veelgestelde vragen">
+      <PageTitle title="Veelgestelde vragen" intro="De vragen en antwoorden op de pagina Veelgestelde vragen, per rubriek.">
         <button className={primary} onClick={() => setEditing({ ...EMPTY })}>Nieuwe vraag</button>
       </PageTitle>
       <ErrorNote message={error ?? err} />
@@ -75,7 +75,7 @@ export default function FaqAdmin() {
       )}
       {categories.map((c) => (
         <section key={c} className="space-y-2">
-          <h2 className="font-display text-lg font-semibold">{c}</h2>
+          <h2 className="font-display text-h3 font-semibold">{c}</h2>
           <ul className="divide-y divide-line overflow-hidden rounded-xl bg-surface outline-1 outline-line outline">
             {rows.filter((r) => r.category === c).map((r) => (
               <li key={r.id} className="flex items-start gap-3 px-4 py-3">

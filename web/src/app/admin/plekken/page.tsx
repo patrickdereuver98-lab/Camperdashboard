@@ -7,7 +7,7 @@ import { eur } from "@/lib/format";
 import { FIELD_LABEL, SOURCE_LABEL, formatHistoryValue, revertableIds, type HistoryRow } from "@/lib/place-history";
 import { KIND_LABEL, PROVINCES } from "@/lib/types";
 import { errorMessage, type Database } from "@/lib/supabase-browser";
-import { Badge, Empty, ErrorNote, PageTitle, Segmented, db, input, primary, secondary, textarea, useQuery, when } from "../ui";
+import { Badge, Empty, ErrorNote, Loading, PageTitle, Segmented, db, input, primary, secondary, textarea, useQuery, when } from "../ui";
 import { revalidatePlaces, SUSPICIOUS_PREFILTER, suspiciousRows, type PriceRow } from "./price-review";
 
 type Row = {
@@ -21,6 +21,7 @@ type Row = {
   status: "draft" | "published" | "hidden";
   status_locked: boolean;
   website: string | null;
+  departure: string | null;
   updated_at: string;
 };
 
@@ -47,6 +48,8 @@ export default function PlacesAdmin() {
   const [term, setTerm] = useState("");
   const [status, setStatus] = useState<"alle" | Row["status"]>("alle");
   const [province, setProvince] = useState("");
+  const [departure, setDeparture] = useState<"alle" | "onbekend" | "bekend">("alle");
+  const [view, setView] = useState<"plekken" | "nakijken" | "prijzen">("plekken");
   const [page, setPage] = useState(0);
   const [editing, setEditing] = useState<string | null>(null);
 
@@ -61,15 +64,17 @@ export default function PlacesAdmin() {
   const { data, error, loading, reload } = useQuery(() => {
     let query = db()
       .from("places")
-      .select("id,slug,name,town,province,kind,completeness,status,status_locked,website,updated_at", { count: "exact" })
+      .select("id,slug,name,town,province,kind,completeness,status,status_locked,website,departure,updated_at", { count: "exact" })
       .order("completeness", { ascending: false })
       .order("name")
       .range(page * PAGE, page * PAGE + PAGE - 1);
     if (term) query = query.or(`name.ilike.%${term.replace(/[%,()]/g, " ")}%,town.ilike.%${term.replace(/[%,()]/g, " ")}%`);
     if (status !== "alle") query = query.eq("status", status);
     if (province) query = query.eq("province", province);
+    if (departure === "onbekend") query = query.is("departure", null);
+    if (departure === "bekend") query = query.not("departure", "is", null);
     return query.then((r) => ({ data: { rows: r.data as Row[] | null, count: r.count ?? 0 }, error: r.error }));
-  }, [term, status, province, page]);
+  }, [term, status, province, departure, page]);
 
   const rows = data?.rows ?? [];
   const count = data?.count ?? 0;
@@ -103,8 +108,19 @@ export default function PlacesAdmin() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      <PageTitle title="Plekken" />
-      <div className="grid gap-3 sm:grid-cols-[1fr_14rem]">
+      <PageTitle title="Plekken" intro="Zoek een plek en pas gegevens aan. Het kernfeit is de vertrektijd: plekken zonder bekende vertrekregel staan hier te filteren." />
+      <Segmented
+        label="Weergave"
+        value={view}
+        onChange={setView}
+        options={[
+          { value: "plekken", label: "Alle plekken" },
+          { value: "nakijken", label: "Handmatig nakijken", count: review.data?.length ?? 0 },
+          { value: "prijzen", label: "Verdachte prijzen", count: prices.data?.length ?? 0 },
+        ]}
+      />
+      {view === "plekken" && (
+      <div className="grid gap-3 sm:grid-cols-[1fr_14rem_12rem]">
         <label className="flex h-12 items-center gap-2 rounded-lg border border-field bg-surface px-3 focus-within:border-forest focus-within:ring-2 focus-within:ring-forest">
           <Icon name="search" size={20} className="text-muted" />
           <span className="sr-only">Zoek op naam of plaats</span>
@@ -114,8 +130,14 @@ export default function PlacesAdmin() {
           <option value="">Alle provincies</option>
           {PROVINCES.map((p) => <option key={p}>{p}</option>)}
         </select>
+        <select value={departure} onChange={(e) => (setDeparture(e.target.value as typeof departure), setPage(0))} className={input} aria-label="Vertrekregel">
+          <option value="alle">Elke vertrekregel</option>
+          <option value="onbekend">Vertrekregel onbekend</option>
+          <option value="bekend">Vertrekregel bekend</option>
+        </select>
       </div>
-      <Segmented
+      )}
+      {view === "plekken" && <Segmented
         label="Status"
         value={status}
         onChange={(v) => (setStatus(v), setPage(0))}
@@ -125,9 +147,9 @@ export default function PlacesAdmin() {
           { value: "draft", label: "Concept" },
           { value: "hidden", label: "Verborgen" },
         ]}
-      />
+      />}
       <ErrorNote message={error ?? review.error ?? prices.error} />
-      {!!review.data?.length && (
+      {view === "nakijken" && (review.data?.length ? (
         <section aria-labelledby="nakijken" className="rounded-lg border border-alert/40">
           <h2 id="nakijken" className="border-b border-line px-4 py-2 font-semibold">
             Handmatig nakijken ({review.data.length})
@@ -147,16 +169,16 @@ export default function PlacesAdmin() {
             ))}
           </ul>
         </section>
-      )}
-      {!!prices.data?.length && (
-        <details className="rounded-lg border border-line" data-testid="suspicious-prices">
-          <summary className="flex min-h-11 cursor-pointer items-center px-4 py-2 font-semibold">
-            <span>
-              Verdachte prijzen ({prices.data.length})
-              <span className="block text-sm font-normal text-muted">Vaak een toeslag of prijs per persoon. Kijk de prijs na in de bron.</span>
-            </span>
-          </summary>
-          <ul className="max-h-80 divide-y divide-line overflow-y-auto border-t border-line">
+      ) : (
+        <Empty title="Niets na te kijken">{review.loading ? "Laden…" : "Geen plekken waarvan de website onleesbaar is."}</Empty>
+      ))}
+      {view === "prijzen" && (prices.data?.length ? (
+        <section className="rounded-lg border border-line" data-testid="suspicious-prices" aria-labelledby="prijzen">
+          <h2 id="prijzen" className="border-b border-line px-4 py-2 font-semibold">
+            Verdachte prijzen ({prices.data.length})
+            <span className="block text-sm font-normal text-muted">Vaak een toeslag of prijs per persoon. Kijk de prijs na in de bron.</span>
+          </h2>
+          <ul className="divide-y divide-line">
             {prices.data.map((r) => (
               <li key={r.id}>
                 <button onClick={() => setEditing(r.id)} className="flex min-h-11 w-full items-center gap-3 px-4 py-2 text-left hover:bg-sunken">
@@ -169,12 +191,14 @@ export default function PlacesAdmin() {
               </li>
             ))}
           </ul>
-        </details>
-      )}
-      <p className="text-sm text-muted">{loading ? "Laden…" : `${count.toLocaleString("nl-NL")} plekken`}</p>
-      {!loading && rows.length === 0 ? (
-        <Empty>Geen plekken gevonden.</Empty>
+        </section>
       ) : (
+        <Empty title="Geen verdachte prijzen">{prices.loading ? "Laden…" : "Alle nachtprijzen lijken te kloppen."}</Empty>
+      ))}
+      {view === "plekken" && (loading ? <Loading /> : <p className="text-sm text-muted">{count.toLocaleString("nl-NL")} plekken</p>)}
+      {view === "plekken" && !loading && rows.length === 0 ? (
+        <Empty title="Geen plekken gevonden">Pas de zoekterm of de filters aan.</Empty>
+      ) : view === "plekken" && (
         <ul className="divide-y divide-line overflow-hidden rounded-xl bg-surface outline-1 outline-line outline">
           {rows.map((r) => (
             <li key={r.id}>
@@ -185,6 +209,7 @@ export default function PlacesAdmin() {
                   <span className="block truncate text-sm text-muted">
                     {KIND_LABEL[r.kind as keyof typeof KIND_LABEL] ?? r.kind}, {r.town ?? "plaats onbekend"}
                     {r.province ? ` (${r.province})` : ""}
+                    {r.departure ? "" : ", vertrekregel onbekend"}
                   </span>
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-1">
@@ -196,11 +221,11 @@ export default function PlacesAdmin() {
           ))}
         </ul>
       )}
-      <div className="flex items-center justify-between">
+      {view === "plekken" && <div className="flex items-center justify-between">
         <button className={secondary} disabled={page === 0} onClick={() => setPage((p) => p - 1)}>Vorige</button>
         <span className="text-sm text-muted">Pagina {page + 1} van {Math.max(1, Math.ceil(count / PAGE))}</span>
         <button className={secondary} disabled={(page + 1) * PAGE >= count} onClick={() => setPage((p) => p + 1)}>Volgende</button>
-      </div>
+      </div>}
       {editing && <Editor id={editing} onClose={() => setEditing(null)} onSaved={() => (reload(), review.reload(), prices.reload())} />}
     </div>
   );

@@ -51,7 +51,7 @@ export default function Statistieken() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <PageTitle title="Statistieken">
+      <PageTitle title="Statistieken" intro="Alleen bezoekers die analytische cookies accepteerden worden geteld.">
         <button onClick={reload} className={secondary}>Vernieuwen</button>
       </PageTitle>
       <div className="space-y-1 text-sm text-muted">
@@ -82,23 +82,23 @@ export default function Statistieken() {
           </div>
 
           <Card>
-            <h2 className="font-display text-lg font-semibold">Bezoek per dag</h2>
+            <h2 className="font-display text-h3 font-semibold">Bezoek per dag</h2>
             <DayChart rows={s.per_day ?? []} days={s.days || days} />
           </Card>
 
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
-              <h2 className="font-display text-lg font-semibold">Populairste pagina&apos;s</h2>
+              <h2 className="font-display text-h3 font-semibold">Populairste pagina&apos;s</h2>
               <Ranked rows={(s.top_pages ?? []).map((p) => ({ key: p.path, label: p.path, n: p.n }))} unit="Weergaven" />
             </Card>
             <Card>
-              <h2 className="font-display text-lg font-semibold">Meest gezochte plaatsen</h2>
+              <h2 className="font-display text-h3 font-semibold">Meest gezochte plaatsen</h2>
               <Ranked rows={(s.top_searches ?? []).map((q) => ({ key: q.q, label: q.q, n: q.n }))} unit="Keer" />
             </Card>
           </div>
 
           <Card>
-            <h2 className="font-display text-lg font-semibold">Populairste plekken</h2>
+            <h2 className="font-display text-h3 font-semibold">Populairste plekken</h2>
             {(s.top_places ?? []).length === 0 ? (
               <p className="mt-3 text-muted">Nog geen plekken bekeken in deze periode.</p>
             ) : (

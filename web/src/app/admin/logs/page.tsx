@@ -34,7 +34,7 @@ export default function Logs() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      <PageTitle title="Logs">
+      <PageTitle title="Logs" intro="Fouten en gebeurtenissen van de site en de achtergrondtaken. Kijk hier als het overzicht fouten meldt.">
         <button className={secondary} onClick={reload}>Vernieuwen</button>
       </PageTitle>
       <Segmented

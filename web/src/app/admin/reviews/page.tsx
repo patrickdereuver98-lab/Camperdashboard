@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { errorMessage } from "@/lib/supabase-browser";
-import { Badge, Card, Empty, ErrorNote, PageTitle, Segmented, db, danger, primary, secondary, useQuery, when } from "../ui";
+import { Badge, Card, Empty, ErrorNote, Loading, PageTitle, Segmented, db, danger, primary, secondary, useOverview, useQuery, when } from "../ui";
 
 /** Rij uit public.admin_reviews(): het e-mailadres van de schrijver is alleen via die functie te lezen (R9) */
 type Review = {
@@ -31,11 +31,15 @@ export default function Reviews() {
   // `status` is in de database tekst met een CHECK; hier als vaste keuze
   const rows = (data ?? []) as Review[];
   const [err, setErr] = useState<string | null>(null);
+  const { overview, reload: reloadOverview } = useOverview();
 
   async function set(id: string, next: Review["status"]) {
     const { error } = await db().from("reviews").update({ status: next }).eq("id", id);
     if (error) setErr(errorMessage(error));
-    else reload();
+    else {
+      reload();
+      reloadOverview();
+    }
   }
   async function remove(id: string) {
     if (!confirm("Deze review definitief verwijderen?")) return;
@@ -46,23 +50,22 @@ export default function Reviews() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <PageTitle title="Reviews" />
-      <p className="text-ink-2">Reviews verschijnen pas na goedkeuring. Keur alleen ervaringen goed die over de plek zelf gaan; persoonsgegevens en beledigingen weiger je.</p>
+      <PageTitle title="Reviews" intro="Reviews verschijnen pas na goedkeuring. Keur alleen ervaringen goed die over de plek zelf gaan; persoonsgegevens en beledigingen weiger je." />
       <Segmented
         label="Status"
         value={status}
         onChange={setStatus}
         options={[
-          { value: "pending", label: "Te keuren" },
+          { value: "pending", label: "Te keuren", count: overview?.support.pending_reviews },
           { value: "approved", label: "Goedgekeurd" },
           { value: "rejected", label: "Afgewezen" },
         ]}
       />
       <ErrorNote message={error ?? err} />
       {loading && rows.length === 0 ? (
-        <p className="text-muted">Laden…</p>
+        <Loading />
       ) : rows.length === 0 ? (
-        <Empty>Geen reviews in deze lijst.</Empty>
+        <Empty title={status === "pending" ? "Niets te keuren" : "Geen reviews"}>{status === "pending" ? "Alle reviews zijn beoordeeld." : "Er staan geen reviews met deze status."}</Empty>
       ) : (
         rows.map((r) => (
           <Card key={r.id} className="space-y-2">
