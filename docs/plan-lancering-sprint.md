@@ -51,6 +51,7 @@ fouten, activiteit en updates. Het wordt niet vervangen maar tot een volwaardig 
 | A7 | **Groei-zone**: bezoek (alleen met toestemming), zoekopdrachten, Search Console (zodra het domein er is), campagnes | Zonder data een eerlijke lege staat, geen nepcijfers |
 | A8 | **Snel en mobiel**: één RPC, skeletten, geen waterval van aanroepen, werkt op 390 px zonder zijwaarts scrollen | LCP/TBT-meting van het beheer vastgelegd |
 | A9 | **Overige beheerschermen** gelijktrekken: Support (rol, README 1), Instellingen, Logs, Mission Control in dezelfde bouwstenen | `admin-redesign.md` fase 7 af |
+| A10 | **Autopilot live in het dashboard** (verzoek Patrick 8 december): zone "Wat doen de bouwers" met per bouwer/bewaker/planner: wat hij nu doet, sinds wanneer, welke branch en PR, laatste stap, uitkomst en wat er nog openstaat. Bron: tabel `private.autopilot_log` (start, mijlpaal, klaar, vastgelopen) die elke sub-sessie zelf vult via `web/scripts/sql.sh`, plus GitHub voor de PR-stand; alleen lezen voor beheerders via een RPC. Geen persoonsgegevens, geen geheimen | Een bouwer-run is binnen 1 minuut zichtbaar en blijft met uitkomst in de lijst; herbouwtest en rechten (alleen beheerders) |
 
 ## Werkstroom B: data zoeken, websites aflezen, data verbeteren (doorlopend, Sprint 1 en 2)
 
