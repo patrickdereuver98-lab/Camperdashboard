@@ -345,6 +345,11 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
 - Nieuw Overzicht in beheer met werkvoorraad, binnenkomend, diensten en API's, geplande taken, fouten, updates en
   besluiten; menu in groepen met aantallen; oud overzicht naar `/admin/datakwaliteit`. Eén RPC `admin_dashboard()`
   (migratie `20261126100000_admin_dashboard.sql`, droog getest op live, toepassen na samenvoegen).
+- A10 Autopilot live (sprintplan, verzoek Patrick 8 december): zone "Wat doen de bouwers" op het Overzicht, met per run
+  rol, taak, branch, PR, stand (bezig, geen melding na 90 min, klaar, vastgelopen) en de stappen; ververst elke minuut.
+  Tabel `private.autopilot_log`, `private.autopilot_meld` en RPC `admin_autopilot()` (migratie
+  `20261208200000_autopilot_log.sql`, herbouwtest `09_autopilot_log`); melden met `web/scripts/autopilot-log.mjs`.
+  Live toepassen na samenvoegen. 🟡
 - Gevonden en hersteld: de prijscontrole in Plekken ververste de site-cache via `/api/revalidate`, die niet bestaat
   (nu `/api/admin/revalidate`); de cookiebalk verscheen in beheer.
 
@@ -387,8 +392,11 @@ functions: alleen presentatie.
   woordenboek doorgevoerd, laadscherm plekpagina in de nieuwe maten.
 - ✅ Fase H en I: volledige e2e groen, screenshots 320 tot 1440 px licht en donker, rapporten in `docs/review/`
   (`UX-AUDIT-REPORT.md`, `DESIGN-DECISIONS.md`, `SCREENSHOT-QA.md`).
-- ✅ Migratie `20261127100000_faq_nieuwe_knoppen.sql` live gezet op 27 november 2026, na de merge van PR #202
+- ✅ Migratie `20261127104847_faq_nieuwe_knoppen.sql` live gezet op 27 november 2026, na de merge van PR #202
   (FAQ: 0 verwijzingen naar "Klopt er iets niet?", 3 naar de nieuwe knoppen).
+- ✅ Crons als migratie (8 december 2026, LANCERING C.2): `20261208100000_cron_gelijk_aan_live.sql` (27 taken, op live een no-op),
+  herbouwtest vergelijkt het cron-rooster met `baseline/cron-live.txt`, migratieversies live en bestanden gelijk
+  (`web/scripts/baseline/migraties-vergelijk.sh`: 0 afwijkingen).
 - ✅ Tekstcheck over de hele site (27 november 2026, opdracht Patrick): geen los woord op de laatste regel, namen
   niet meer afgekapt, getal en eenheid bij elkaar, start zonder vertrouwenspunten en met kleinere blokken.
 
@@ -431,6 +439,7 @@ Besluiten van Patrick na de marktanalyse (README 156 tot 158).
 | Kaartlaag "Lozen en water": 276 losse loospunten en waterpunten op de kaart van Zoeken en Dichtbij (README 157) | ✅ | `lib/service-points.ts`, `/api/service-points`, `tests/service-points.test.ts`, `e2e/lozen-en-water.spec.ts` |
 | Citaatcontrole van de AI-lezer verruimd en herbeoordeling op aankomsttijden en conceptplekken (README 159). Pipeline uitgerold als **versie 81** (3 december 2026, commit `2a2053e`, ook de label-regel voor camperplaatsen); `scripts/ai-recheck.ts --write`: 28 voorstellen voor 25 plekken in de Triage Inbox | ✅ | `tests/ai-lezer.test.ts` |
 | Meer camperplaatsen, stap 2: opnieuw scrapen helpt niet (alle 116 concept-camperplaatsen met een website zijn gelezen, 104 ook door de AI-lezer; bij 109 staat de vertrektijd niet op de eigen site). Wel: 81 van de 134 komen uit de Google-kandidaten en staan bewust vastgezet tot beheer ze publiceert (bronnenbeleid); 50 daarvan halen de publicatieregel. Proefmail aan eigenaren klaargezet (`scripts/outreach-preview.ts`); tekst goedgekeurd door Patrick (4 december). **Op pauze** tot het domein geregeld is (besluit Patrick, 4 december 2026): de live route meldt "Uitgaande mail niet ingesteld" (sleutels van Resend ontbreken op Vercel) en de afmeldlink wijst naar vrijstaan.nl. Daarna eerst alleen de concept-camperplaatsen mailen (doelgroep in `outreach_config` nog te bouwen). **49 Google-kandidaten gepubliceerd** (4 december, bron beheer): camperplaatsen die de publicatieregel halen en waarvan de eigen website gelezen is; 340 → 389 camperplaatsen online. Recreatiepark Hossebosch bleef concept (website nooit gelezen) | 🔄 | Plan camperplaatsen |
+| R76: limieten per afzender (gehasht IP met dagzout, IPv6 per /56) vóór de globale grens voor `submit_place`, `create_ticket` en `track`; migratie `20261208150000_limieten_per_afzender` gebouwd, nog niet live (na samenvoegen toepassen en controleren dat `cf-connecting-ip` aankomt) | 🔄 | `tests/herbouw/08_limieten_per_afzender.test.sql` |
 | Betaalwijze (pin, contant, app) en ondergrond (gras, verhard): eerst meten hoeveel de scraper oplevert; onder de drempel niet tonen | ⬜ | — |
 
 ## Mijlpaal 7: VrijStaan 2.0 (na de livegang) ⬜

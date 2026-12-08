@@ -1,6 +1,6 @@
 # Beheer: redesign (opdracht Patrick, 7 december 2026)
 
-> **Stand 8 december:** `main` had sinds 26 november al een eigen vernieuwd beheerdashboard (`admin_dashboard`, menu met wachtrijtellers, Datakwaliteit, tweestapsverificatie). Fase 1 hieronder (menu en overzicht) is daarom vervallen: dat van `main` geldt. Fase 2 tot en met 5 (uitleg, lege staten, `Loading`, `Segmented`, weergaven op Plekken, tellers op Vertrektijden) zijn wel overgenomen. De tellers op de tabbladen Reviews en Inzendingen verschijnen pas als er een `OverviewProvider` is; nu is er geen, dus ze blijven weg. De probleemlijst hieronder dateert van vóór de samenvoeging.
+> **Stand 8 december:** `main` had sinds 26 november al een eigen vernieuwd beheerdashboard (`admin_dashboard`, menu met wachtrijtellers, Datakwaliteit, tweestapsverificatie). Fase 1 hieronder (menu en overzicht) is daarom vervallen: dat van `main` geldt. Fase 2 tot en met 5 (uitleg, lege staten, `Loading`, `Segmented`, weergaven op Plekken, tellers op Vertrektijden) zijn wel overgenomen. De tellers op de tabbladen Reviews en Inzendingen komen sinds 8 december uit `admin_dashboard()` (`useQueueCounts` in `ui.tsx`). De probleemlijst hieronder dateert van vóór de samenvoeging.
 
 Doel: beheer voelt als één rustig werkblad. Eerst zie je wat aandacht nodig heeft, daarna de cijfers, daarna de
 details. Het uiterlijk volgt de [stijlgids](stijlgids.md) (geen nieuwe kleuren of lettertypen); alleen de opbouw
@@ -23,7 +23,7 @@ verandert. Geen schema- of datawijzigingen nodig voor fase 1 en 2.
 | 3 | Plekken: drie weergaven met tellers (Alle plekken, Handmatig nakijken, Verdachte prijzen) in plaats van gestapelde blokken boven de lijst; filter op vertrekregel bekend of onbekend; rij toont "vertrekregel onbekend". Het bewerken blijft het bestaande zijpaneel met geschiedenis. Conflictenlijst volgt met Dataplan W4.1 | ✅ 7 dec |
 | 4 | Vertrektijden (tellers per tabblad, uitleg inklapbaar) en Dubbelen (kop met uitleg, lege staat). Geen sneltoetsen: de kernbelofte bevestig je met een bewuste klik | ✅ 7 dec |
 | 5 | Mission Control, Logs, Instellingen, FAQ, Statistieken: kop met uitleg, `Loading`, kaartkoppen op de stijlgidsstap `text-h3`. Het gezondheidsbord per kanaal (R64) en instellingen in groepen volgen met de back-up- en monitoringtaken | 🔄 deels 7 dec |
-| 6 | Marketing en Statistieken: dezelfde kop en bouwstenen; grafieken volgens de dataviz-regels | ⬜ |
+| 6 | Marketing en Statistieken: dezelfde kop en bouwstenen; grafieken volgens de dataviz-regels | ✅ 8 dec: kop met uitleg, lege staten met titel, h2 op `text-h3`, navigatie h-11 op alle marketingpagina's (ochtend); `Loading` op Statistieken; beide dagdiagrammen (Statistieken en Marketing > Vindbaarheid) hebben een leesregel bij aanwijzen, pijltjestoetsen (de waarden waren alleen met een muis te lezen) en "Als tabel"; reeks-logica in `lib/admin-stats.ts` met test |
 | 7 | Rollen: support ziet alleen Werk-groep (hangt aan besluit rol support, README #1) | ⬜ |
 
 ## Menu (fase 1)

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { errorMessage } from "@/lib/supabase-browser";
 import { supabaseClient as supabase } from "@/lib/supabase-client";
 
@@ -138,49 +138,13 @@ export function when(ts: string) {
   return new Date(ts).toLocaleString("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
-export type Overview = {
-  places: {
-    total: number;
-    published: number;
-    draft: number;
-    hidden: number;
-    locked: number;
-    near: number;
-    with_website: number;
-    blocked_contact: number;
-    blocked_facts: number;
-    blocked_score: number;
-  };
-  buckets: { from: number; count: number }[];
-  coverage: Record<string, number>;
-  kinds: Record<string, number> | null;
-  provinces: Record<string, number> | null;
-  scrape: { queued: number; done: number; failed: number; last: string | null };
-  osm: { code: string; name: string; last_run_at: string | null; busy: boolean }[];
-  support: { open_tickets: number; pending_reviews: number; new_submissions: number; errors_24h: number };
-  traffic: { day: string; views: number; sessions: number; searches: number; outbound: number }[];
-  top_pages: { path: string; views: number }[];
-  consent: { total: number; analytics: number; marketing: number; last_30d: number };
-};
-
-type OverviewState = { overview: Overview | null; error: string | null; reload: () => void };
-const OverviewContext = createContext<OverviewState | null>(null);
-
-/** Eén `admin_overview`-verzoek voor het hele beheer (menu-tellers en overzicht), elke twee minuten ververst. */
-export function OverviewProvider({ children }: { children: ReactNode }) {
-  const { data, error, reload } = useQuery(() => db().rpc("admin_overview"), []);
-  useEffect(() => {
-    const id = setInterval(() => {
-      if (document.visibilityState === "visible") reload();
-    }, 120_000);
-    return () => clearInterval(id);
-  }, [reload]);
-  return <OverviewContext.Provider value={{ overview: data as Overview | null, error, reload }}>{children}</OverviewContext.Provider>;
-}
-
-const NO_OVERVIEW: OverviewState = { overview: null, error: null, reload: () => {} };
-
-/** Zonder OverviewProvider (het menu haalt zijn tellers zelf op) is er geen overzicht: tellers op tabbladen blijven dan weg. */
-export function useOverview(): OverviewState {
-  return useContext(OverviewContext) ?? NO_OVERVIEW;
+/**
+ * Aantallen per wachtrij uit `admin_dashboard()` (sleutels als `reviews` en `inzendingen`), voor de tellers op
+ * tabbladen. Eén verzoek per pagina; `reload` na een beoordeling. Bij een storing blijft de teller weg.
+ */
+export function useQueueCounts() {
+  const { data, reload } = useQuery(() => db().rpc("admin_dashboard"), []);
+  const queues = (data as { queues?: { key: string; count: number }[] } | null)?.queues;
+  const counts: Record<string, number | undefined> = Object.fromEntries((queues ?? []).map((q) => [q.key, q.count]));
+  return { counts, reload };
 }

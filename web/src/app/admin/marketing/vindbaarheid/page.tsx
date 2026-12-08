@@ -49,7 +49,7 @@ export default function Vindbaarheid() {
 
   return (
     <div className="space-y-6">
-      <PageTitle title="Vindbaarheid">
+      <PageTitle title="Vindbaarheid" intro="Hoe Google ons ziet: zoekvragen, pagina's en wat er beter kan.">
         <Segmented label="Periode" value={range} onChange={setRange} options={[{ value: "28", label: "28 dagen" }, { value: "90", label: "3 maanden" }]} />
       </PageTitle>
       <p className="text-sm text-muted">
@@ -59,7 +59,7 @@ export default function Vindbaarheid() {
       <ErrorNote message={notLive(totals.error ?? queries.error ?? pages.error ?? status.error)} />
 
       {g.current.days === 0 ? (
-        <Empty>Nog geen gegevens uit Search Console.</Empty>
+        <Empty title="Nog geen Google-cijfers">Ze komen binnen na de eerste nachtelijke run.</Empty>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

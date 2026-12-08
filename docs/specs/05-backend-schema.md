@@ -21,6 +21,7 @@
 | `audit_log` | Wie heeft wat veranderd in beheer |
 | `place_history` | Geschiedenis per plek per kernveld: oud, nieuw, bron, wanneer (ook wat de pipeline veranderde) |
 | `app_logs` | Systeem- en pipelinemeldingen, clientfouten |
+| `private.autopilot_log` | Wat de autopilot (bouwer, bewaker, planner, kwaliteitscontrole, briefing) doet: run, rol, stap (`start`, `mijlpaal`, `klaar`, `vastgelopen`), taak, branch, PR-nummer, korte zin. Geen persoonsgegevens of geheimen (check weigert e-mailadressen en sleutelvormen). Schrijven alleen als `postgres` via `private.autopilot_meld` (`web/scripts/autopilot-log.mjs`), lezen via `admin_autopilot()`. Migratie `20261208200000_autopilot_log` (A10) |
 | `private.field_log` | Elke wijziging van een kernfeit door `apply_scrape`: plek, veld, oude en nieuwe waarde, parser, tijd. 180 dagen bewaard (cron `veldlog-opschonen`). Migratie `20261118200000_wislog_en_kanalen` (review 16 november 2026, R62) |
 | `ingest_runs` | Verloop van data-imports |
 | `nl_towns` | Woonplaatsen met coördinaten (zoeken en dichtstbijzijnde plaats) |
@@ -89,7 +90,7 @@
 | `access_hours` | text | | | slagboom of poort, bv. `07:30–23:00` |
 | `access_24h` | boolean | | | |
 | `times_note` | text | | | letterlijke zin(nen) van de bron, of "Volgens OpenStreetMap" |
-| `website`, `phone`, `email` | text | | | |
+| `website`, `phone`, `email` | text | | | `phone` en `email` (en `sources`) zijn sinds R75 niet meer leesbaar voor `anon` en `authenticated` (kolomrechten, migratie `20261208170100`). De plekpagina haalt ze per plek via `place_contact(slug)`; beheer leest ze via de view `places_beheer`; `service_role` ongewijzigd |
 | `operator` | text | | | Beheerder uit OSM (gemeente, ondernemer); telt als contact voor publicatie (besluit 19 oktober 2026) |
 | `image_url`, `image_credit`, `photos` | text, text, jsonb | | `[]` | foto's: `[{url, credit, permission?, license?, source?}]` |
 | `rating_avg`, `rating_count` | numeric, integer | | `0` | bijgewerkt bij goedgekeurde reviews |
@@ -255,6 +256,7 @@ besluit alleen op tekst die een sessie zelf instuurde, dan wordt het `controle`.
 | `cache_route` | server | Routecache vullen |
 | `admin_revert_place_change(p_id)` | beheer | Eén wijziging uit `place_history` terugzetten (weigert als het veld sindsdien veranderde) |
 | `admin_overview`, `admin_stats(p_days)`, `admin_pipeline(p_action)` | beheer | Dashboard, statistieken, pipeline-knoppen (`scrape-missing`, `scrape-all`, `osm-refresh`, `apply-threshold`) |
+| `admin_autopilot()` | beheer | Runs van de autopilot van de laatste 7 dagen (hoogstens 40, nieuwste eerst) uit `private.autopilot_log`: rol, laatst bekende taak, branch en PR, start, laatste stap en bericht, uitkomst en de laatste 12 stappen. Migratie `20261208200000` (A10). Alleen lezen |
 | `admin_dashboard()` | beheer | Beheerdashboard (migratie `20261126100000`): werkvoorraad per wachtrij met de oudste, binnenkomende items, kernbelofte, laatste API-meting van `ops_probe` per bron, geplande taken uit `cron.job` en `cron.job_run_details`, fouten van 24 uur, besluiten uit `audit_log` (zonder de automatische update-regels) en open `dependency_updates`. Alleen lezen |
 | `apply_scrape`, `next_scrape_batch`, `enqueue_scrape`, `ingest_osm`, `ingest_osm_points`, `process_osm_staging`, `osm_response`, `export_snapshot` | pipeline/systeem | Data-import |
 | `place_completeness(p)`, `place_meets_must_haves(p)` | trigger | Score en harde eisen voor publicatie |
@@ -262,6 +264,9 @@ besluit alleen op tekst die een sessie zelf instuurde, dan wordt het `controle`.
 | `outreach_next`, `outreach_sent`, `outreach_failed`, `outreach_event` | route met `OUTREACH_KEY` (anon + geheim, `internal_secrets.outreach_key`) | Uitgaande mail naar eigenaren (README 135): volgende plekken claimen (met dagquotum, verzendvenster en noodrem), uitkomst melden, bounce/klacht/bezorgd van Resend verwerken |
 | `outreach_unsubscribe(token)` | iedereen | Afmelden met het token uit de mail; antwoordt altijd hetzelfde |
 | `admin_outreach_overview()`, `admin_outreach_set(bool)` | `role = 'admin'` | Aantallen per status, afmeldlijst, wachtenden; campagne aan- of uitzetten |
+| `place_contact(slug)` | iedereen | Telefoon en e-mail van één gepubliceerde plek (R75, migratie `20261208170000`); geen lijst. Concepten geven niets terug |
+| `places_beheer` (view) | beheerder, `service_role` | Alle plekkolommen, ook concepten en contactvelden; leeg voor wie geen beheerder is. Bewust een view met eigenaarsrechten (`is_admin()` zit in de view). Nieuwe kolommen op `places` komen niet vanzelf mee |
+| `places_in_bbox(…)` | iedereen | Sinds R75 met eigenaarsrechten en zonder `email`, `phone` en `sources` in het antwoord |
 | `admin_manual_review()` | beheerder | Plekken voor handmatig nakijken (B3), bovenaan in Beheer, Plekken |
 | `admin_concept_redenen()` | beheerder, `service_role` | Concepten per hoofdreden (C1): geen contact, te weinig kernfeiten (met of zonder vertrekregel), onder de drempel, vastgezet. Regel in `private.concept_reden(p)`, gelijk aan `places_before_write` |
 | `next_scrape_batch(n)`, `next_stealth_batch(…)` | `service_role` | Geven sinds 31 okt ook `focus` (= geen vertrekregel): de scraper leest dan eerst huisregels, FAQ, reglement, praktisch en voorwaarden, en tot 4 PDF's (B1, B2). `enqueue_stale_scrape` en `enqueue_stealth` lezen plekken zonder vertrekregel na 14 in plaats van 30 dagen, en eerst. `private.forceer_kernfeit_scrape()` zet concepten met website en zonder regel eenmalig in de wachtrij (C2). `ingest_osm_points` koppelt een servicepunt alleen aan de dichtstbijzijnde plek binnen 150 m (D3) |
@@ -293,8 +298,9 @@ Constraints op `places` sinds migratie `20261120100000` (R79, dataplan november 
 | Afgewezen `reviews` | 3 maanden | Idem |
 | `tickets` (met berichten) | 12 maanden na `opgelost` of `gesloten` | Idem |
 | Naam en e-mail bij inzendingen | 12 maanden na verwerking, daarna leeggemaakt | Idem |
-| `private.rate_counter` | 2 dagen | Idem |
+| `private.rate_counter` | 2 dagen | Idem; bevat per afzender alleen een dagelijks wisselende hash (R76), nooit een adres |
 | `cron.job_run_details` | 7 dagen | Idem |
+| `private.autopilot_log` | 90 dagen | Ja: elke nieuwe melding (`private.autopilot_meld`) ruimt de oude op, geen eigen cron (migratie `20261208200000`) |
 | `osm_staging` (verwerkt) | 14 dagen | Ja, na migratie `20261106200100` (live na samenvoegen PR #143, review R7) |
 | `places` | Zolang relevant; verwijderen op verzoek van de eigenaar | Handmatig |
 | `place_history` | 24 maanden; weg met de plek | Ja: `private.place_history_prune()`, cron `plekgeschiedenis-opschonen` (03:29), na migratie `20261118100000` |
@@ -309,16 +315,26 @@ de cron `retention` slaagde op 8 november 2026 (README 103).
 
 ## Misbruik beperken
 
-Publieke functies tellen per tijdvak in `private.rate_counter` via `private.rate_take(emmer, limiet, tijdvak)`, zonder
-IP-adres of sessie. Bij de eerste overschrijding komt één waarschuwing in `app_logs` (bron `limiet`).
+Publieke functies tellen per tijdvak in `private.rate_counter` via `private.rate_take(emmer, limiet, tijdvak)` (globaal,
+voor de hele site) en, sinds migratie `20261208150000_limieten_per_afzender` (R76), eerst per afzender via
+`private.rate_take_client(emmer, limiet, tijdvak)`. De afzender is het adres uit de header `cf-connecting-ip`
+(Cloudflare overschrijft die; `x-forwarded-for` en `x-real-ip` tellen niet, die zijn te vervalsen), IPv6 per /56.
+Opgeslagen wordt nooit het adres: alleen de eerste 24 tekens van een sha256 over een zout van de dag
+(`private.rate_salt`, één rij per dag; het zout van gisteren wordt bij de eerste hash van de dag gewist) en het adres, in
+de emmernaam (`submit:uur:ip:<hash>`). Een hash van een eerdere dag is daarmee niet meer terug te rekenen of aan een
+andere dag te koppelen; de teller verdwijnt na 2 dagen met de rest van `rate_counter`. Ontbreekt de header, dan geldt
+alleen de globale grens. Een afzender die over zijn eigen grens is, verbruikt niets van de globale ruimte, en bij `track`
+maakt een aanroep geen rij per afzender aan als de globale emmer al vol is (`private.rate_full`). Een waarschuwing in
+`app_logs` (bron `limiet`, zonder hash) komt alleen bij `track`: bij `submit_place` en `create_ticket` draait de
+fout de schrijfactie terug.
 
 | Functie | Limiet | Bij overschrijding |
 |---|---|---|
-| `track` | 300 per minuut, 20.000 per dag; `p_props` maximaal 600 bytes | Stil overslaan |
+| `track` | Per afzender 120 per minuut en 5.000 per dag; globaal 300 per minuut, 20.000 per dag; `p_props` maximaal 600 bytes | Stil overslaan |
 | `log_consent` | 60 per minuut, 3.000 per dag | Stil overslaan |
 | `report_client_error` | 30 per minuut, 1.000 per dag | Stil overslaan |
-| `submit_place` | 60 per uur, 300 per dag (plus 10 per uur per e-mailadres) | Melding "even erg druk" |
-| `create_ticket` | 30 per uur, 150 per dag (plus 5 per uur per e-mailadres); bericht maximaal 5.000 tekens | Idem |
+| `submit_place` | Per afzender 10 per uur en 30 per dag (vertrektijden 30 en 100); globaal 60 per uur, 300 per dag (vertrektijden 200 en 1.000); plus 10 per uur per e-mailadres | Eigen grens: "Je hebt veel ingestuurd"; globaal: "even erg druk" |
+| `create_ticket` | Per afzender 5 per uur en 15 per dag; globaal 30 per uur, 150 per dag; plus 5 per uur per e-mailadres; bericht maximaal 5.000 tekens | Idem |
 | `submit_review` | 5 per uur per plek, 400 per dag (plus 5 per uur per account) | Idem |
 
 Paden onder `/support/` gaan via `private.safe_path()` als `/support/[token]` de database in, in `track` en
@@ -332,7 +348,7 @@ inbox) een slot op `departure`, `checkout_until` en `times_note`, en hebben de 4
 een slot op `price_eur`. Zegt een nieuwe lezing iets anders bij een vastgezet kernfeit (prijs, vertrekregel, tijd,
 seizoen, jaarrond, bronzin), dan zet `apply_scrape` dat als voorstel met bron `pipeline` in `updates_queue` (één open
 voorstel per plek, veld en waarde). Het slot zelf zetten gebeurt via `private.lock_fields` (alleen voor functies).
-Een kernfeit verdwijnt nooit stil: vindt een nieuwe lezing geen vertrekregel (migratie `20261120400000`) of geen prijs,
+Een kernfeit verdwijnt nooit stil: vindt een nieuwe lezing geen vertrekregel (migratie `20261120500000`) of geen prijs,
 seizoen of open hele jaar (migratie `20261203100000`, README 151) terwijl de vorige lezing die wel vond, dan blijft de
 waarde staan en zet `apply_scrape` het wissen als voorstel (bron `pipeline`, nieuw = leeg) in `updates_queue`.
 Staat de scraper stil, dan zegt `health()` waarom: `scrape_paused` (taken `scrape` en `scrape-refresh` uit) en
@@ -348,7 +364,7 @@ Exporteren: `export_snapshot()` geeft alle gepubliceerde plekken, woonplaatsen, 
   migratiebestand maken de repo onvolledig: de herbouwtest vangt dat pas bij een nieuwe nulmigratie.
 - Startdata: `web/supabase/seed.sql` (instellingen, FAQ, woonplaatsen, OSM-queries en provincies).
 - Nieuw project opzetten: alle bestanden in `web/supabase/migrations/` op volgorde (nulmigratie eerst) → `seed.sql`
-  → `web/supabase/baseline/cron.sql` → edge function `pipeline` deployen (zonder JWT) → sleutel in
+  → edge function `pipeline` deployen (zonder JWT) → sleutel in
   `public.internal_secrets` (`pipeline_key`) → projectnaam aanpassen in `private.call_pipeline`.
 
 ### Herbouwen (review november 2026, R5)
@@ -362,7 +378,7 @@ migraties opnieuw afspelen geeft dus niet het live schema. Daarom:
 | Nulmigratie (baseline): het live schema van 8 november 2026, tot en met live migratie `20261102132558` plus wat via SQL is gezet. Extensies, schema `private`, 63 tabellen, 117 functies, standaardwaarden, 246 constraints, indexen, 21 triggers (ook op `auth.users`), RLS, 59 policies (ook op `storage.objects`), rechten op tabellen, kolommen, reeksen, functies en schema's, standaardrechten van `postgres`, de realtime-publicatie en de drie buckets. Geen rijen, geen geheimen, geen eigenaren | `web/supabase/migrations/20261102132558_baseline.sql` |
 | Maker (alleen lezen, via de Management API met `SUPABASE_ACCESS_TOKEN` of via `SUPABASE_DB_URL`) | `web/scripts/baseline/maak-baseline.py`, `ddl.sql`, `vingerafdruk.sql` |
 | Vingerafdruk van live (één regel per object, 1.512 regels) | `web/supabase/baseline/vingerafdruk.txt` |
-| Cron-taken (18), los: niet in een testdatabase laten lopen | `web/supabase/baseline/cron.sql` |
+| Cron-taken: sinds 8 december 2026 een migratie (`20261208100000_cron_gelijk_aan_live`, 27 taken, op live een no-op). De herbouwtest vergelijkt het rooster met `baseline/cron-live.txt` (naam, ritme, opdracht); `cron.sql` is een leesbaar overzicht. Verversen: `web/scripts/baseline/cron-live.sh` | `web/supabase/migrations/`, `web/supabase/baseline/cron-live.txt`, `cron.sql` |
 | Live migratieversies op het moment van de nulmigratie (77) | `web/supabase/baseline/migraties.txt` |
 | Geschiedenis: de 77 live migraties (45 bestaande bestanden, 32 letterlijk uit `supabase_migrations.schema_migrations.statements`, waarvan 2 live zonder statements) en `20261019070000_contact_beheerder` (live via SQL gezet), plus het oude `schema.sql` | `web/supabase/archief/` |
 | Herbouwtest | `web/supabase/tests/herbouw.sh`, CI-job `herbouw` |

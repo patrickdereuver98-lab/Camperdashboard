@@ -36,12 +36,12 @@ export default function MarketingOverview() {
 
   return (
     <div className="space-y-8">
-      <PageTitle title="Marketing" />
+      <PageTitle title="Marketing" intro="Hoe goed we gevonden worden, waar bezoekers vandaan komen en wat er deze week gepland staat." />
       <ErrorNote message={notLive(totals.error ?? traffic.error ?? week.error ?? campaigns.error)} />
 
       <Section title="Google, laatste 28 dagen" action={<Link href="/admin/marketing/vindbaarheid" className="font-semibold text-forest underline">Vindbaarheid</Link>}>
         {g.current.days === 0 ? (
-          <Empty>Nog geen gegevens uit Search Console. Ze komen binnen na de eerste nachtelijke run (zie Vindbaarheid).</Empty>
+          <Empty title="Nog geen Google-cijfers">Ze komen binnen na de eerste nachtelijke run (zie Vindbaarheid).</Empty>
         ) : (
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat label="Klikken" value={nl(g.current.clicks)} {...subOf(delta(g.current.clicks, g.previous.clicks))} />
@@ -57,7 +57,7 @@ export default function MarketingOverview() {
           Alleen bezoekers die statistieken toestaan. De bron komt uit links met <code>?bron=</code> (Campagnes → Linkmaker); &quot;app&quot; = geopend vanaf het beginscherm.
         </p>
         {!t || t.sessions === 0 ? (
-          <Empty>Nog geen bezoeken met toestemming in deze periode.</Empty>
+          <Empty title="Nog geen bezoeken">Alleen bezoekers met toestemming worden geteld, en er zijn er in deze periode nog geen.</Empty>
         ) : (
           <div className="grid gap-3 lg:grid-cols-[1fr_2fr]">
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
@@ -82,7 +82,7 @@ export default function MarketingOverview() {
       <div className="grid gap-8 lg:grid-cols-2">
         <Section title="Content deze week" action={<Link href="/admin/marketing/kalender" className="font-semibold text-forest underline">Kalender</Link>}>
           {items.length === 0 ? (
-            <Empty>Niets gepland voor de komende 7 dagen.</Empty>
+            <Empty title="Niets gepland">Er staat niets op de kalender voor de komende 7 dagen.</Empty>
           ) : (
             <ul className="divide-y divide-line rounded-lg bg-surface outline outline-1 outline-line">
               {items.map((c) => (
@@ -99,7 +99,7 @@ export default function MarketingOverview() {
 
         <Section title="Budget" action={<Link href="/admin/marketing/campagnes" className="font-semibold text-forest underline">Campagnes</Link>}>
           {camp.length === 0 ? (
-            <Empty>Nog geen campagnes. Het plan gaat uit van € 50 tot € 100.</Empty>
+            <Empty title="Nog geen campagnes">Het plan gaat uit van € 50 tot € 100.</Empty>
           ) : (
             <div className="space-y-2 rounded-lg bg-surface p-4 outline outline-1 outline-line">
               <p className="font-display text-2xl font-semibold tabular-nums">

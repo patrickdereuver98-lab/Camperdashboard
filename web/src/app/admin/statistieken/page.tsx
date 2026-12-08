@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { Card, Empty, ErrorNote, PageTitle, Segmented, db, secondary, useQuery } from "../ui";
+import { useState, type KeyboardEvent } from "react";
+import { daySeries } from "@/lib/admin-stats";
+import { Card, Empty, ErrorNote, Loading, PageTitle, Segmented, db, secondary, useQuery } from "../ui";
 
 type Stats = {
   days: number;
@@ -67,7 +68,7 @@ export default function Statistieken() {
       <Segmented label="Periode" value={period} onChange={setPeriod} options={PERIODS} />
       <ErrorNote message={error} />
       {!s ? (
-        <p className="text-muted">Cijfers laden…</p>
+        <Loading>Cijfers laden…</Loading>
       ) : !hasData ? (
         <Empty>Nog geen statistieken. Die verschijnen zodra bezoekers statistieken toestaan.</Empty>
       ) : (
@@ -165,12 +166,6 @@ function today() {
   return new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Amsterdam" });
 }
 
-function shift(day: string, delta: number) {
-  const d = new Date(`${day}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + delta);
-  return d.toISOString().slice(0, 10);
-}
-
 function label(day: string, withYear: boolean) {
   return new Date(`${day}T00:00:00Z`).toLocaleDateString("nl-NL", {
     timeZone: "UTC",
@@ -182,24 +177,32 @@ function label(day: string, withYear: boolean) {
 
 /** Staafdiagram van paginaweergaven per dag, met bezoeken als dunne lijn; ontbrekende dagen tellen als 0 */
 function DayChart({ rows, days }: { rows: NonNullable<Stats["per_day"]>; days: number }) {
-  const byDay = new Map(rows.map((r) => [r.day.slice(0, 10), r]));
-  const last = rows.reduce((m, r) => (r.day.slice(0, 10) > m ? r.day.slice(0, 10) : m), today());
-  const series = Array.from({ length: days }, (_, i) => {
-    const day = shift(last, i - days + 1);
-    const r = byDay.get(day);
-    return { day, views: Number(r?.page_views ?? 0), sessions: Number(r?.sessions ?? 0) };
-  });
+  const series = daySeries(rows, days, today());
   const max = Math.max(1, ...series.map((d) => Math.max(d.views, d.sessions)));
+  const [hover, setHover] = useState<number | null>(null);
   const H = 100;
   const n = series.length;
   const gap = n > 60 ? 0 : 0.2;
   const line = series.map((d, i) => `${i + 0.5},${H - (d.sessions / max) * H}`).join(" ");
   const ticks = Array.from(new Set([0, Math.round((n - 1) / 3), Math.round(((n - 1) * 2) / 3), n - 1]));
   const withYear = days > 90;
+  const active = hover !== null ? series[hover] : undefined;
+  const move = (e: KeyboardEvent<SVGSVGElement>) => {
+    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (e.key === "Escape") setHover(null);
+    if (!step) return;
+    e.preventDefault();
+    setHover((h) => Math.min(n - 1, Math.max(0, (h ?? (step > 0 ? -1 : n)) + step)));
+  };
 
   return (
     <figure className="mt-3">
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
+      <p className="text-sm text-muted tabular-nums" aria-live="polite">
+        {active
+          ? `${label(active.day, true)}: ${nf(active.views)} weergaven, ${nf(active.sessions)} bezoeken`
+          : `Hoogste dag ${nf(max)}. Wijs een dag aan, of gebruik de pijltjestoetsen.`}
+      </p>
+      <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
         <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm bg-forest" aria-hidden /> Paginaweergaven</span>
         <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-4 rounded bg-lake" aria-hidden /> Bezoeken</span>
       </div>
@@ -215,14 +218,20 @@ function DayChart({ rows, days }: { rows: NonNullable<Stats["per_day"]>; days: n
           <svg
             viewBox={`0 0 ${n} ${H}`}
             preserveAspectRatio="none"
-            className="absolute inset-0 h-full w-full"
             role="img"
-            aria-label={`Paginaweergaven en bezoeken per dag, laatste ${days} dagen`}
+            tabIndex={0}
+            aria-label={`Paginaweergaven en bezoeken per dag, laatste ${days} dagen. Pijltjestoetsen lezen een dag voor.`}
+            onKeyDown={move}
+            onBlur={() => setHover(null)}
+            onMouseLeave={() => setHover(null)}
+            className="absolute inset-0 h-full w-full rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
           >
             {series.map((d, i) => (
-              <rect key={d.day} x={i + gap / 2} y={H - (d.views / max) * H} width={1 - gap} height={(d.views / max) * H} className="fill-forest">
-                <title>{`${label(d.day, true)}: ${nf(d.views)} weergaven, ${nf(d.sessions)} bezoeken`}</title>
-              </rect>
+              <g key={d.day} onMouseEnter={() => setHover(i)}>
+                {/* Raakvlak over de hele hoogte, breder dan de staaf */}
+                <rect x={i} y={0} width={1} height={H} fill="transparent" />
+                <rect x={i + gap / 2} y={H - (d.views / max) * H} width={1 - gap} height={(d.views / max) * H} className={hover === i ? "fill-forest-deep" : "fill-forest"} />
+              </g>
             ))}
             <polyline
               points={line}
@@ -251,6 +260,29 @@ function DayChart({ rows, days }: { rows: NonNullable<Stats["per_day"]>; days: n
           ))}
         </div>
       </div>
+      <details className="mt-3 text-sm">
+        <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-forest">Als tabel</summary>
+        <div className="max-h-72 overflow-auto">
+          <table className="w-full">
+            <thead className="sticky top-0 bg-surface">
+              <tr>
+                <th className="text-left font-semibold text-muted">Dag</th>
+                <th className="text-right font-semibold text-muted">Weergaven</th>
+                <th className="text-right font-semibold text-muted">Bezoeken</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...series].reverse().map((d) => (
+                <tr key={d.day} className="border-t border-line">
+                  <td className="py-1">{label(d.day, true)}</td>
+                  <td className="text-right tabular-nums">{nf(d.views)}</td>
+                  <td className="text-right tabular-nums">{nf(d.sessions)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
     </figure>
   );
 }

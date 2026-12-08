@@ -1,4 +1,4 @@
--- Opruimronde 3 december 2026: een kernfeit verdwijnt nooit stil (vervolg op 20261120400000_vertrek_niet_stil_wissen).
+-- Opruimronde 3 december 2026: een kernfeit verdwijnt nooit stil (vervolg op 20261120500000_vertrek_niet_stil_wissen).
 -- De herlees-rem pauzeerde de scraper op 20 november: parser 47 wiste in 6 uur bij 70 van 487 gelezen plekken een
 -- kernfeit, vooral prijzen (54 plekken). Van die 54 kwamen er 6 later met dezelfde prijs terug (de parser miste ze),
 -- 16 met een andere prijs en 32 staan nog leeg. Nog ±2.800 plekken met een website staan op een oudere parser.
@@ -7,7 +7,7 @@
 -- Een andere waarde van de site wordt gewoon overgenomen; beheer gaat voor (R61) zoals voorheen.
 -- Achterhaald: noemt de site later weer een waarde, dan vervalt het open voorstel om te wissen (ook voor de vertrekregel).
 -- Blijft de prijs staan, dan ook de toeslagen; wordt de prijs via de inbox gewist, dan gaan bronzin en toeslagen mee.
--- Basis: apply_scrape uit 20261120400000_vertrek_niet_stil_wissen (gelijk aan live op 3 december).
+-- Basis: apply_scrape uit 20261120500000_vertrek_niet_stil_wissen (gelijk aan live op 3 december).
 
 CREATE OR REPLACE FUNCTION public.apply_scrape(p_id uuid, p_data jsonb, p_error text DEFAULT NULL::text)
  RETURNS void
@@ -126,7 +126,7 @@ begin
   end if;
 
   -- Nieuw: noemt de site weer een waarde, dan is een open voorstel van de pipeline om dat veld te wissen achterhaald
-  -- (anders zou goedkeuren later de nieuwe waarde wissen). Ook voor de vertrekregel uit 20261120400000.
+  -- (anders zou goedkeuren later de nieuwe waarde wissen). Ook voor de vertrekregel uit 20261120500000.
   update public.updates_queue q set status = 'rejected', decided_at = now()
    where q.place_id = p.id and q.source = 'pipeline' and q.status = 'pending' and q.new_value = 'null'::jsonb
      and q.field_changed = any (array['price_eur', 'season', 'open_all_year', 'departure'])

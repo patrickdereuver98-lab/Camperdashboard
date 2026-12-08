@@ -18,7 +18,7 @@ export default function Campagnes() {
   const [tab, setTab] = useState<Tab>("linkmaker");
   return (
     <div className="space-y-4">
-      <PageTitle title="Campagnes">
+      <PageTitle title="Campagnes" intro="Links met herkomst, betaalde campagnes en cijfers van sociale kanalen.">
         <Segmented label="Onderdeel" value={tab} onChange={setTab} options={[{ value: "linkmaker", label: "Linkmaker" }, { value: "campagnes", label: "Campagnes" }, { value: "social", label: "Sociale cijfers" }]} />
       </PageTitle>
       {tab === "linkmaker" && <LinkMaker />}
@@ -162,7 +162,7 @@ function Campaigns() {
       </form>
 
       {!rows.length ? (
-        <Empty>Nog geen campagnes.</Empty>
+        <Empty title="Nog geen campagnes">Maak er een aan om het budget bij te houden.</Empty>
       ) : (
         <ul className="space-y-3">
           {rows.map((c) => {

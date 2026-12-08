@@ -46,7 +46,7 @@ export default function Content() {
 
   return (
     <div className="space-y-6">
-      <PageTitle title="Content" />
+      <PageTitle title="Content" intro="Teksten voor sociale kanalen en advertenties, met een controle op de huisregels." />
       <p className="text-sm text-ink-2">
         Teksten over VrijStaan voor Instagram, TikTok, Facebook en Google Ads. Gemini schrijft 3 varianten; de controle eronder kijkt naar getallen (alleen uit de feitenbank), emoji, uitroeptekens,
         superlatieven, de u-vorm en de lengte. Pas aan tot alles groen is, dan kan het op &quot;klaar&quot;.
