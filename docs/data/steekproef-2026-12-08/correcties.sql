@@ -1,6 +1,7 @@
 -- D.1 tweede steekproef (8 december 2026): twee vertrekregels die de eigen site tegenspreekt, met het citaat van de
 -- kampeerpagina. Velden in sources.beheer zodat een volgende scrape ze niet overschrijft (R61: afwijking wordt een
--- voorstel). Back-up in private.d1_steekproef_20261208; terugzetten: update vanuit die tabel op id.
+-- voorstel). Back-up in private.d1_steekproef_20261208; terugzetten: update vanuit die tabel op id, per id de rij met
+-- de oudste bewaard_op. EENMALIG uitgevoerd op 8 december 2026 (22:15 UTC); niet opnieuw draaien.
 begin;
 create table if not exists private.d1_steekproef_20261208 as
   select id, slug, departure, checkout_until, checkin_from, times_note, departure_check, departure_checked_at,
@@ -33,7 +34,8 @@ begin;
 insert into private.d1_steekproef_20261208
   select id, slug, departure, checkout_until, checkin_from, times_note, departure_check, departure_checked_at,
          departure_checked_by, sources, now()
-  from public.places where slug in ('de-zwinhoeve-retranchement', 'camping-de-posthoorn-rucphen');
+  from public.places where slug in ('de-zwinhoeve-retranchement', 'camping-de-posthoorn-rucphen')
+    and id not in (select id from private.d1_steekproef_20261208);
 update public.places p set
   checkin_from = '13:00',
   sources = jsonb_set(coalesce(p.sources, '{}'::jsonb), '{beheer}',

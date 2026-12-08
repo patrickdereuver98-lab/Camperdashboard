@@ -93,11 +93,13 @@ comfort, 15:00 luxe) en An de bèke (alleen het verzoek op drukke weekenden).
 ## Live gewijzigd (8 december, 22:15 UTC)
 
 Vier plekken, back-up eerst in `private.d1_steekproef_20261208`, velden in `sources.beheer` zodat een volgende scrape
-ze niet stil terugzet (een afwijking wordt een voorstel in de inbox):
+ze niet stil terugzet (een afwijking wordt een voorstel in de inbox). Bij de eerste twee staan `departure`,
+`checkout_until`, `checkin_from` en `times_note` in `sources.beheer` en is de vertrekregel bevestigd door beheer; bij
+de laatste twee alleen `checkin_from`. Terugzetten: per id de oudste rij in de back-up.
 
 | Plek | Veld | Was | Nu |
 |---|---|---|---|
 | camping-bovenste-bos-epen | vertrek, aankomst, bronzin | 11:00, leeg | 12:00, 13:00, citaat kampeerboomgaard; bevestigd door beheer |
-| de-kan-hoeve-oudega | vertrek, bronzin | 10:00 | 11:30, citaat minicamping; bevestigd door beheer |
+| de-kan-hoeve-oudega | vertrek, aankomst, bronzin | 10:00, 13:30 | 11:30, 13:30 (ongewijzigd), citaat minicamping; bevestigd door beheer |
 | de-zwinhoeve-retranchement | aankomst | 15:30 | 13:00 |
 | camping-de-posthoorn-rucphen | aankomst | 15:00 | 13:00 |
