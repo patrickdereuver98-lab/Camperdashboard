@@ -38,6 +38,13 @@
 
 ## Opgemerkt (nog niet ingepland)
 
+- Gebouwd op 8 december (bouwer 20:00): A10 Autopilot live in het dashboard (PR naar `acceptatie`, migratie
+  `20261208200000_autopilot_log`). Na samenvoegen: migratie live toepassen met `web/scripts/sql.sh -f` en registreren in
+  `supabase_migrations.schema_migrations`. Daarna meldt elke run zich met
+  `node web/scripts/autopilot-log.mjs <rol> <start|mijlpaal|klaar|vastgelopen> "<zin>" [--taak …] [--pr n] [--run …]`
+  (run valt terug op de branch; de bewaker, planner en kwaliteitscontrole geven `--run <rol>-<jjjjmmdd-uu>` mee). De
+  PR-stand komt nog niet live uit GitHub: de run meldt zelf "PR geopend", "CI groen" en "gemerged". Een live koppeling
+  met GitHub (A5) vraagt een token in een Edge Function en is een aparte taak.
 - Gedaan op 8 december (bouwer 19:00): taak 11, R84. Telling vóór: 4 gepubliceerde plekken met een stock-`image_url` en 14 met stock
   in `photos` (de 13 en 57 van 16 november waren door latere scrapes al gedaald); 15 plekken geraakt (14 gepubliceerd, 1
   verborgen), 0 stock erna in alle statussen. Alleen entries die de regex van `isStockPhoto` raken zijn weggehaald; waar
