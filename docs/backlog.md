@@ -31,13 +31,19 @@
 | 6 | 3.3 herhalen: dezelfde lab-meting (`web/scripts/lab-meting.mjs`) op een vaste machine (CI-runner) naast een oudere versie, zodat LCP-cijfers vergelijkbaar zijn | Eerste meting van 8 december wijkt af door de meetomgeving ([verslag](lab-meting-2026-12-08.md)) | `.github/workflows/` (raakt workflows: Patrick), `web/scripts/lab-meting.mjs` | Cijfers van twee versies op dezelfde machine | M |
 | 7 | C.1 (R65): Mijn reis sneller (TBT 1.268 ms in het lab van 16 november) | Zwaarste pagina van de site | `web/src/app/(site)/mijn-reis/` | TBT onder 600 ms in hetzelfde lab, zonder functieverlies, tests groen | L |
 | 8 | 2.3: Zoeken haalt het doel nog niet (TBT 594 ms, LCP 3,0 s) | R33 tot en met R36 deels | `web/src/app/(site)/zoeken/` | LCP onder 2,5 s in het lab | L |
-| 11 | 0.5 (R84): 13 stock-foto's nog in de data opruimen | Foute foto's bij plekken | live data via `web/scripts/sql.sh`, pipeline | Telling vóór en na vastgelegd; alleen verwijderen wat aantoonbaar stock is | S |
 | 12 | D.1: tweede steekproef van 30 plekken (vertrekregel ≥ 90% juist, Zonder vertrektijd 100%) | Voorwaarde voor de livegang | `docs/data/` | Verslag met per plek bron, uitkomst en afwijking | M |
 | 14 | 3.1 (vanaf 19 december): alleen fixes. Draai de volledige e2e en `sweep` op `main` en herstel wat rood is | Bevriezing voor de livegang | `web/e2e/` | Alles groen op de publieke site | M |
 | 15 | Zoek zelf de kleinste zinvolle verbetering (snelheid, toegankelijkheid, SEO, UX, tests) met bewijs uit de code of een meting | Vult de uurslots als 1 t/m 14 geblokkeerd zijn | n.v.t. | Bewijs in de PR-beschrijving | S |
 
 ## Opgemerkt (nog niet ingepland)
 
+- Gedaan op 8 december (bouwer 19:00): taak 11, R84. Telling vóór: 4 gepubliceerde plekken met een stock-`image_url` en 14 met stock
+  in `photos` (de 13 en 57 van 16 november waren door latere scrapes al gedaald); 15 plekken geraakt (14 gepubliceerd, 1
+  verborgen), 0 stock erna in alle statussen. Alleen entries die de regex van `isStockPhoto` raken zijn weggehaald; waar
+  `image_url` stock was, is de eerste overgebleven foto de omslag. Back-up `private.r84_stockfotos_20261208`, SQL in
+  `docs/data/r84-stockfotos-2026-12-08.sql`. Een nieuwe scrape zet ze niet terug: `rankPhotos` filtert stock al.
+  Plekken met weinig foto's over (o.a. duinoord-zuid-little-canvas-escape-nes: 3, camping-de-zwaan-herwijnen: 1) tonen nu
+  de oorspronkelijke echte foto's.
 - Gedaan op 8 december (bouwer 18:00): taak 10, admin-redesign fase 6 af. Dagdiagram op Statistieken en DayBars op
   Marketing: leesregel, pijltjestoetsen, tabel; `Loading` op Statistieken. Fase 7 (rollen) hangt aan P7.
 
