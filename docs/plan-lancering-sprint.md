@@ -66,7 +66,7 @@ Principe: een feit komt alleen online met bron, datum en letterlijk citaat. Wat 
 | B5 | **Gesloten en verdwenen plekken**: Google-status en dode websites; de 72 verwijderde plekken alleen terug met tweede bron | Lijst met uitkomst per plek |
 | B6 | **Verdachte data**: prijzen onder € 8, prijs gelijk aan toeslag, vertrektijd uit aankomst- of huurzinnen (LANCERING 1.2); regels uitbreiden met tests | Telling op live gelijk aan 0 verdachte |
 | B7 | **Foto's**: 13 stockfoto's (R84, PR #243), foto's van eigen sites met naamsvermelding, geen bulk-kopie | Elke foto heeft bron en recht |
-| B8 | **Tweede steekproef van 30 plekken** (D.1): vertrekregel ≥ 90% juist, Zonder vertrektijd 100% | Verslag per plek in `docs/data/` |
+| B8 | **Tweede steekproef van 30 plekken** (D.1): vertrekregel ≥ 90% juist, Zonder vertrektijd 100%. **Gedaan 8 december** ([verslag](data/steekproef-2026-12-08.md)): 89% en 0 fout met 4 twijfel; herhalen na de lezerfix (backlog 16) | Verslag per plek in `docs/data/` |
 | B9 | **Doe mee en eigenaren**: oproep "Vertrektijd doorgeven" en eigenaarsmail (wacht op domein, Resend en `outreach_key`) | Bevestigingen verwerkt, afmeldlink werkt |
 
 Workflows die hiervoor aan moeten (besluit Patrick): `data_pipeline`, `stealth-lezer`, later `owner-outreach`. `marketing` en `backup` pas na de geheimen en het domein.
