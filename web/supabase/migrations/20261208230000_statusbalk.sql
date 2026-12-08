@@ -9,6 +9,9 @@
 -- Achterwaarts compatibel: alleen een extra sleutel in de uitkomst en een ruimere check. De oude site leest 'status'
 -- niet en werkt gewoon door. Live zetten na het samenvoegen van de code.
 
+-- Niet lang in de rij staan achter een lange transactie: liever mislukken en opnieuw proberen dan de inserts van
+-- ops-probe blokkeren (database-review). Drop en add in dezelfde transactie, zodat er geen moment zonder check is.
+set local lock_timeout = '5s';
 alter table public.admin_logs drop constraint if exists admin_logs_kind_check;
 alter table public.admin_logs add constraint admin_logs_kind_check
   check (kind = any (array['cron', 'api', 'scraper', 'sync', 'deploy', 'security', 'backup']));

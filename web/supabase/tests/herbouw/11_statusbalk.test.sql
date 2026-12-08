@@ -8,7 +8,13 @@ begin;
 insert into public.admin_logs (ts, kind, source, status, message) values
   (now() - interval '3 days', 'backup', 'backup.yml', 'ok', 'Back-up en hersteltest geslaagd'),
   (now() - interval '1 hour', 'backup', 'backup.yml', 'pending', 'loopt nog'),
-  (now() - interval '2 hours', 'deploy', 'vercel', 'ok', 'Productie bijgewerkt');
+  (now() - interval '2 hours', 'deploy', 'vercel', 'ok', 'Productie bijgewerkt'),
+  (now() - interval '10 minutes', 'deploy', 'vercel', 'pending', 'loopt nog');
+-- Een geslaagde lezing in de wachtrij telt, een mislukte niet
+insert into public.places (id, slug, name, lat, lng, status)
+values ('00000000-0000-4000-8000-0000000000c1', 'a2-testplek', 'A2 testplek', 52.1, 5.1, 'draft');
+insert into private.scrape_queue (place_id, attempts, next_attempt_at, done_at, last_error)
+values ('00000000-0000-4000-8000-0000000000c1', 1, now(), '2026-12-01 10:00:00+00', null);
 do $$ begin
   begin
     insert into public.admin_logs (kind, source, status) values ('onbekend', 'x', 'ok');
@@ -36,10 +42,23 @@ begin
   assert jsonb_typeof(s -> 'scrape_paused') = 'boolean', format('scrape_paused is geen boolean: %s', s -> 'scrape_paused');
   assert s -> 'backup' ->> 'status' = 'ok' and s -> 'backup' ->> 'message' = 'Back-up en hersteltest geslaagd',
     format('back-up hoort de laatste afgeronde melding te zijn: %s', s -> 'backup');
-  assert s -> 'deploy' ->> 'status' = 'ok', format('deploy klopt niet: %s', s -> 'deploy');
+  assert s -> 'deploy' ->> 'status' = 'ok', format('een lopende deploy hoort overgeslagen te worden: %s', s -> 'deploy');
+  assert (s ->> 'web_last')::timestamptz >= '2026-12-01 10:00:00+00', format('web_last mist de geslaagde lezing: %s', s);
   -- De bestaande sleutels blijven (achterwaarts compatibel voor de tellers in shell.tsx en ui.tsx)
   assert d ?& array['generated_at', 'core', 'drafts', 'queues', 'apis', 'jobs', 'errors', 'activity', 'updates'],
     'admin_dashboard() mist een bestaande sleutel';
+end $$;
+reset role;
+
+-- 2b. Een recentere mislukte back-up wint van de oudere geslaagde
+insert into public.admin_logs (ts, kind, source, status, message)
+values (now() - interval '1 day', 'backup', 'backup.yml', 'failed', 'hersteltest: rijen wijken af');
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000b1", "role": "authenticated", "aal": "aal2"}';
+do $$
+declare s jsonb := public.admin_dashboard() -> 'status';
+begin
+  assert s -> 'backup' ->> 'status' = 'failed', format('mislukte back-up hoort te tonen: %s', s -> 'backup');
 end $$;
 reset role;
 

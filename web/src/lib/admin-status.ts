@@ -43,7 +43,9 @@ const UUR = 3_600_000;
 /** "3 min geleden", "2 uur geleden", "4 dagen geleden" */
 export function ago(ts: string | null, now: number): string {
   if (!ts) return "nooit";
-  const s = Math.max(0, (now - new Date(ts).getTime()) / 1000);
+  const t = new Date(ts).getTime();
+  if (Number.isNaN(t)) return "onbekend";
+  const s = Math.max(0, (now - t) / 1000);
   if (s < 90) return "zojuist";
   if (s < 3600) return `${Math.round(s / 60)} min geleden`;
   if (s < 86400 * 2) return `${Math.round(s / 3600)} uur geleden`;
@@ -69,7 +71,11 @@ function lezingLamp(d: StatusBron, now: number): StatusLamp {
   const base = { key: "lezing", label: "Laatste lezing" } as const;
   const s = d.status;
   if (!s) return { ...base, toon: "off", waarde: "Geen gegevens", reden: "Statusgegevens ontbreken (migratie 20261208230000 nog niet live)" };
-  const laatst = [s.web_last, s.stealth_last].filter((x): x is string => !!x).sort().at(-1) ?? null;
+  const laatst =
+    [s.web_last, s.stealth_last]
+      .filter((x): x is string => !!x && !Number.isNaN(Date.parse(x)))
+      .sort((a, b) => Date.parse(a) - Date.parse(b))
+      .at(-1) ?? null;
   if (s.scrape_paused) {
     const rem = s.rem_paused_at ? `; de herlees-rem greep in op ${datum(s.rem_paused_at)}` : "";
     return { ...base, toon: "bad", waarde: "Scraper uit", reden: `De taken scrape en scrape-refresh staan uit${rem}` };
@@ -87,6 +93,7 @@ function backupLamp(d: StatusBron, now: number): StatusLamp {
   const b = d.status?.backup;
   if (!b) return { ...base, toon: "off", waarde: "Geen gegevens", reden: "Geen back-up gemeld in de laatste 30 dagen" };
   if (b.status === "failed") return { ...base, toon: "bad", waarde: "Mislukt", reden: `Back-up van ${datum(b.at)} mislukt${b.message ? `: ${b.message}` : ""}` };
+  if (b.status !== "ok" && b.status !== "warn") return { ...base, toon: "off", waarde: "Onbekend", reden: `Onbekende status "${b.status}" in de melding` };
   const dagen = (now - new Date(b.at).getTime()) / (24 * UUR);
   const toon: Toon = dagen > TERMIJN.backupRoodDagen ? "bad" : dagen > TERMIJN.backupOranjeDagen ? "warn" : b.status === "warn" ? "warn" : "ok";
   const reden =
@@ -101,6 +108,7 @@ function deployLamp(d: StatusBron, now: number): StatusLamp {
   const m = d.status?.deploy;
   if (!m) return { ...base, toon: "off", waarde: "Geen gegevens", reden: "Deploys melden zich nog niet in de database" };
   if (m.status === "failed") return { ...base, toon: "bad", waarde: "Mislukt", reden: `Deploy van ${datum(m.at)} mislukt${m.message ? `: ${m.message}` : ""}` };
+  if (m.status !== "ok" && m.status !== "warn") return { ...base, toon: "off", waarde: "Onbekend", reden: `Onbekende status "${m.status}" in de melding` };
   return { ...base, toon: m.status === "warn" ? "warn" : "ok", waarde: ago(m.at, now), reden: m.message ?? `Deploy op ${datum(m.at)}` };
 }
 

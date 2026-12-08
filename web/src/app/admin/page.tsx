@@ -72,6 +72,8 @@ export default function Overzicht() {
   // A2: een rood lampje in de statusbalk (lezing, back-up, deploy) telt ook als storing; de site zit al in failingApis
   const lampen = d ? statusbalk(d, now) : [];
   const issues = failingApis.length + failingJobs.length + lampen.filter((l) => l.toon === "bad" && l.key !== "site").length;
+  // Oranje lampjes zonder storing: de kop zegt dan niet "Alles draait" (code-review A2)
+  const aandacht = issues ? 0 : lampen.filter((l) => l.toon === "warn").length;
   const openWork = d?.queues.reduce((a, q) => a + q.count, 0) ?? 0;
 
   return (
@@ -87,12 +89,20 @@ export default function Overzicht() {
           {d && (
             <span
               className={`inline-flex h-11 items-center gap-2 rounded-md border px-3 text-sm font-semibold ${
-                issues ? "border-alert/40 bg-alert-tint text-alert" : "border-forest/30 bg-forest-tint text-forest"
+                issues
+                  ? "border-alert/40 bg-alert-tint text-alert"
+                  : aandacht
+                    ? "border-ember/40 bg-ember-tint text-ember"
+                    : "border-forest/30 bg-forest-tint text-forest"
               }`}
               role="status"
             >
-              <Dot tone={issues ? "bad" : "ok"} />
-              {issues ? `${issues} ${issues === 1 ? "storing" : "storingen"}` : "Alles draait"}
+              <Dot tone={issues ? "bad" : aandacht ? "warn" : "ok"} />
+              {issues
+                ? `${issues} ${issues === 1 ? "storing" : "storingen"}`
+                : aandacht
+                  ? `${aandacht} ${aandacht === 1 ? "aandachtspunt" : "aandachtspunten"}`
+                  : "Alles draait"}
             </span>
           )}
           <button onClick={reload} className={secondary} disabled={loading}>
@@ -224,7 +234,9 @@ export default function Overzicht() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
-                    {[...d.jobs].sort((a, b) => Number(a.active) - Number(b.active) || b.failed_24h - a.failed_24h || a.name.localeCompare(b.name)).map((j) => (
+                    {[...d.jobs].sort((a, b) => Number(a.active) - Number(b.active) || b.failed_24h - a.failed_24h || a.name.localeCompare(b.name)).map((j) => {
+                      const offReason = j.active ? null : jobOffReason(j.name, d.status?.rem_paused_at);
+                      return (
                       <tr key={j.name} className={j.active ? "" : "bg-sunken/40"}>
                         <td className="px-4 py-2">
                           <span className="flex items-center gap-2">
@@ -232,15 +244,14 @@ export default function Overzicht() {
                             <span className="font-mono font-semibold">{j.name}</span>
                             {!j.active && <span className="rounded-sm bg-sunken px-1.5 text-muted">uit</span>}
                           </span>
-                          {!j.active && jobOffReason(j.name, d.status?.rem_paused_at) && (
-                            <span className="mt-0.5 block pl-4.5 text-muted">{jobOffReason(j.name, d.status?.rem_paused_at)}</span>
-                          )}
+                          {offReason && <span className="mt-0.5 block pl-4.5 text-muted">{offReason}</span>}
                           <span className="block pl-4.5 text-muted sm:hidden">Laatste run {ago(j.last, now)}</span>
                         </td>
                         <td className="hidden px-2 py-2 whitespace-nowrap text-ink-2 sm:table-cell">{ago(j.last, now)}</td>
                         <td className={`px-4 py-2 text-right tabular-nums ${j.failed_24h ? "font-semibold text-alert" : "text-muted"}`}>{j.failed_24h}</td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -368,6 +379,7 @@ function StatusBalk({ lampen }: { lampen: StatusLamp[] }) {
                 <Dot tone={l.toon} />
                 {l.label}
                 <span className="sr-only">: {TOON_WOORD[l.toon]}</span>
+                {l.key === "fouten" && <Icon name="chevronRight" size={16} className="ml-auto shrink-0" />}
               </span>
               <span className={`mt-0.5 block font-semibold ${TOON_TEKST[l.toon]}`}>{l.waarde}</span>
               <span className="mt-0.5 block text-sm text-ink-2">{l.reden}</span>

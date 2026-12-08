@@ -95,6 +95,15 @@ test("back-up: wekelijks, na 8 dagen oranje en na 15 dagen rood; mislukt is rood
   assert.equal(geen.waarde, "Geen gegevens");
 });
 
+test("onbekende status of ongeldige tijd is nooit groen", () => {
+  assert.equal(lamp(bron({}, { backup: { at: iso(DAG), status: "raar", message: null } }), "backup").toon, "off");
+  assert.equal(lamp(bron({}, { deploy: { at: iso(DAG), status: "raar", message: null } }), "deploy").toon, "off");
+  assert.equal(ago("geen-datum", NOW), "onbekend");
+  // Verschillende notatie van dezelfde soort tijd: de echt nieuwste telt
+  const l = lamp(bron({}, { web_last: "2026-12-08T20:00:00+00:00", stealth_last: "2026-12-08T21:00:00Z" }), "lezing");
+  assert.match(l.reden, /stealth-lezer/);
+});
+
 test("deploy: geen melding grijs, mislukt rood, oud is geen probleem", () => {
   assert.equal(lamp(bron({}, { deploy: null }), "deploy").toon, "off");
   assert.equal(lamp(bron({}, { deploy: { at: iso(DAG), status: "failed", message: null } }), "deploy").toon, "bad");
