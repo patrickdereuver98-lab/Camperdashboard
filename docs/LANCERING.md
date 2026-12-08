@@ -160,7 +160,7 @@ Gaat vóór de rest van fase 1 en 2. Volgorde: eerst beheer beschermen en meten,
 | 3.1 Alleen fixes, geen nieuwe functies of ontwerpwijzigingen | ⬜ | Agent | Vanaf 19 december |
 | 3.1a Poetsronde: volledige e2e-sweep, juridische pagina's, FAQ, handleiding (1 december) | ✅ | Agent | Zie `plan.md` §9; open punten voor Patrick in README 146 |
 | 3.2 Testplan op een echte iPhone (Safari) en Android (Chrome): PRD-acceptatiecriteria en de vijf persona-reizen | ⬜ | Patrick + Agent | Kan nu al op `camperdashboard.vercel.app` (publiek, gecontroleerd op 3 december) |
-| 3.3 Lab-meting op productie: LCP < 2,5 s en CLS < 0,1 op start, zoeken, Zonder vertrektijd, plekpagina en Dichtbij; axe 0 meldingen | ⬜ | Agent | Domein en publieke site |
+| 3.3 Lab-meting op productie: LCP < 2,5 s en CLS < 0,1 op start, zoeken, Zonder vertrektijd, plekpagina en Dichtbij; axe 0 meldingen | 🔄 | Agent | Eerste meting 8 december ([verslag](lab-meting-2026-12-08.md)): CLS 0,000 en axe 0 meldingen op 6 pagina's; LCP onder 2,5 s op 2 van 6 (Zonder vertrektijd 2,2 s, Dichtbij 1,1 s), niet op start 3,2 s, zoeken 4,0 s, Mijn reis 3,5 s, plekpagina 2,9 s. Meetomgeving wijkt af van eerdere metingen; herhalen op een vaste machine met script `web/scripts/lab-meting.mjs` |
 | 3.4 Hersteloefening van de back-up in een tweede gratis project | ⬜ | Agent + Patrick | Na 1.5 |
 | 3.5 Search Console aanmelden, sitemap insturen | ⬜ | Patrick | Domein |
 | 3.6 De drie lanceervoorwaarden hierboven afvinken | ⬜ | Patrick | Alles hierboven |
