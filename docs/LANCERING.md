@@ -136,7 +136,7 @@ Gaat vóór de rest van fase 1 en 2. Volgorde: eerst beheer beschermen en meten,
 | C.1 Mijn reis snel en offline (R65) | ⬜ | Agent | Fase 2 |
 | C.2 Back-up compleet, crons als migratie, constraints (R67, R79) | 🔄 | Agent | Constraints in migratie `20261120100000` live. Back-up en crons nog open. 3 december: versies in `schema_migrations` wijken af van de bestanden (`vertrek_niet_stil_wissen` live als `20261120500000`, `faq_nieuwe_knoppen` als `20261127104847`; de Google-migraties `20261121*` en `20261122*` staan er niet in, `place_google` wel). Gelijktrekken vóór de herstelproef (3.4) |
 | C.3 Draaiboek, uptime-check, Dependabot (R89, R91) | ⬜ | Agent + Patrick | Fase 2 |
-| C.4 Privacy, bronnen, limieten (R75, R76, R77, R90) | ⬜ | Agent | Fase 2 |
+| C.4 Privacy, bronnen, limieten (R75, R76, R77, R90) | 🔄 | Agent | R77 klaar en live 7 december (migratie `20261207090000`: "volgens n bezoekers" telt alleen verwerkt). R75, R76, R90 open |
 | D.1 Tweede steekproef van 30 plekken vóór de livegang | ⬜ | Agent | Fase 3; doel vertrekregel ≥ 90% juist, Zonder vertrektijd 100% |
 
 ## Fase 2: gebruik, ontwerp en snelheid (5 tot en met 18 december)

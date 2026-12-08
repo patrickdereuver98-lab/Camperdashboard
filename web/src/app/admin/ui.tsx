@@ -178,8 +178,9 @@ export function OverviewProvider({ children }: { children: ReactNode }) {
   return <OverviewContext.Provider value={{ overview: data as Overview | null, error, reload }}>{children}</OverviewContext.Provider>;
 }
 
+const NO_OVERVIEW: OverviewState = { overview: null, error: null, reload: () => {} };
+
+/** Zonder OverviewProvider (het menu haalt zijn tellers zelf op) is er geen overzicht: tellers op tabbladen blijven dan weg. */
 export function useOverview(): OverviewState {
-  const ctx = useContext(OverviewContext);
-  if (!ctx) throw new Error("useOverview buiten OverviewProvider");
-  return ctx;
+  return useContext(OverviewContext) ?? NO_OVERVIEW;
 }
