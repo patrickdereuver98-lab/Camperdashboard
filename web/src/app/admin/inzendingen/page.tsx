@@ -6,7 +6,7 @@ import { departureLong } from "@/lib/format";
 import { departureFromSubmission, type DepartureChange } from "@/lib/submissions";
 import { facilitiesFromSubmission, facilityLabel, type FacilityChange, type FacilityColumn } from "@/lib/facility-update";
 import { errorMessage } from "@/lib/supabase-browser";
-import { Badge, Card, Empty, ErrorNote, Loading, PageTitle, Segmented, db, primary, secondary, textarea, useOverview, useQuery, when } from "../ui";
+import { Badge, Card, Empty, ErrorNote, Loading, PageTitle, Segmented, db, primary, secondary, textarea, useQueueCounts, useQuery, when } from "../ui";
 
 type Submission = {
   id: string;
@@ -48,7 +48,7 @@ export default function Submissions() {
   );
   // `kind` en `status` zijn in de database tekst met een CHECK; hier als vaste keuzes
   const rows = (data ?? []) as Submission[];
-  const { overview, reload: reloadOverview } = useOverview();
+  const { counts, reload: reloadCounts } = useQueueCounts();
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
@@ -61,7 +61,7 @@ export default function Submissions() {
         value={status}
         onChange={setStatus}
         options={[
-          { value: "nieuw", label: "Te behandelen", count: overview?.support.new_submissions },
+          { value: "nieuw", label: "Te behandelen", count: counts.inzendingen },
           { value: "verwerkt", label: "Verwerkt" },
           { value: "afgewezen", label: "Afgewezen" },
         ]}
@@ -69,7 +69,7 @@ export default function Submissions() {
       <ErrorNote message={error} />
       {loading && rows.length === 0 ? <Loading /> : rows.length === 0 ? <Empty title={status === "nieuw" ? "Niets te behandelen" : "Niets in deze lijst"}>{status === "nieuw" ? "Alle inzendingen zijn beoordeeld." : "Er staan geen inzendingen met deze status."}</Empty> : rows.map((s) => <Item key={s.id} s={s} onChange={() => {
                 reload();
-                reloadOverview();
+                reloadCounts();
               }} />)}
     </div>
   );

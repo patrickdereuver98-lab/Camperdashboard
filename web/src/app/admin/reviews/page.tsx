@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { errorMessage } from "@/lib/supabase-browser";
-import { Badge, Card, Empty, ErrorNote, Loading, PageTitle, Segmented, db, danger, primary, secondary, useOverview, useQuery, when } from "../ui";
+import { Badge, Card, Empty, ErrorNote, Loading, PageTitle, Segmented, db, danger, primary, secondary, useQueueCounts, useQuery, when } from "../ui";
 
 /** Rij uit public.admin_reviews(): het e-mailadres van de schrijver is alleen via die functie te lezen (R9) */
 type Review = {
@@ -31,14 +31,14 @@ export default function Reviews() {
   // `status` is in de database tekst met een CHECK; hier als vaste keuze
   const rows = (data ?? []) as Review[];
   const [err, setErr] = useState<string | null>(null);
-  const { overview, reload: reloadOverview } = useOverview();
+  const { counts, reload: reloadCounts } = useQueueCounts();
 
   async function set(id: string, next: Review["status"]) {
     const { error } = await db().from("reviews").update({ status: next }).eq("id", id);
     if (error) setErr(errorMessage(error));
     else {
       reload();
-      reloadOverview();
+      reloadCounts();
     }
   }
   async function remove(id: string) {
@@ -56,7 +56,7 @@ export default function Reviews() {
         value={status}
         onChange={setStatus}
         options={[
-          { value: "pending", label: "Te keuren", count: overview?.support.pending_reviews },
+          { value: "pending", label: "Te keuren", count: counts.reviews },
           { value: "approved", label: "Goedgekeurd" },
           { value: "rejected", label: "Afgewezen" },
         ]}
