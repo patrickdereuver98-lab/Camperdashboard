@@ -46,12 +46,17 @@ Daarna één keer handmatig starten: Actions → **Back-up** → *Run workflow*,
 **Terugzetten.**
 
 1. Actions → Back-up → de run van de gewenste datum → artifact downloaden en uitpakken.
-2. `gpg --decrypt vrijstaan-<datum>.dump.gpg > vrijstaan.dump` (vraagt om de zin).
+2. De back-up is één versleuteld archief (`vrijstaan-<datum>.tar.gpg`). Ontsleutel en pak uit (het eerste commando vraagt om de zin):
+   `gpg --decrypt vrijstaan-<datum>.tar.gpg > vrijstaan.tar && tar -xf vrijstaan.tar`.
+   Dat geeft `vrijstaan-<datum>.dump` (de schema's `public` en `private`) en de map `extra/` met vier CSV-bestanden:
+   `auth_users.csv` (id, e-mail, aanmaakdatum), `storage_buckets.csv`, `storage_objects.csv` (alleen de metadata, niet
+   de bestanden zelf) en `cron_job.csv` (de cron-taken). Niet in de back-up: de wachtwoorden en `auth.identities` van
+   accounts, en de foto's en documenten zelf in storage (review november, R67).
 3. Eén tabel terugzetten (bijvoorbeeld reviews), eerst in een tijdelijk schema om te vergelijken:
-   `pg_restore --no-owner --no-privileges --data-only --table=reviews --dbname="$SUPABASE_DB_URL" vrijstaan.dump`.
+   `pg_restore --no-owner --no-privileges --data-only --table=reviews --dbname="$SUPABASE_DB_URL" vrijstaan-<datum>.dump`.
    Leeg de tabel vooraf alleen als je zeker weet dat de back-up beter is dan wat er nu staat.
 4. Alles terugzetten in een **nieuw** Supabase-project: eerst de migraties uit `web/supabase/migrations/` (zodat rollen,
-   rechten en extensies kloppen), daarna `pg_restore --no-owner --no-privileges --data-only`.
+   rechten en extensies kloppen), daarna `pg_restore --no-owner --no-privileges --data-only` met hetzelfde `.dump`-bestand.
 
 ## 3. Bewaking
 
