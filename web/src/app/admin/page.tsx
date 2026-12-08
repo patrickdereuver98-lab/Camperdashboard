@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/icons";
+import { AutopilotZone } from "./autopilot";
+import { Dot, Panel, ago } from "./dashboard-parts";
 import { ErrorNote, db, secondary, useQuery } from "./ui";
 
 /**
@@ -64,33 +66,6 @@ const JOB_OFF_REASON: Record<string, string> = {
 const nf = new Intl.NumberFormat("nl-NL");
 const pct = (n: number, d: number) => (d ? (100 * n) / d : 0);
 
-/** "3 min geleden", "2 uur geleden", "4 dagen geleden" */
-function ago(ts: string | null, now: number): string {
-  if (!ts) return "nooit";
-  const s = Math.max(0, (now - new Date(ts).getTime()) / 1000);
-  if (s < 90) return "zojuist";
-  if (s < 3600) return `${Math.round(s / 60)} min geleden`;
-  if (s < 86400 * 2) return `${Math.round(s / 3600)} uur geleden`;
-  return `${Math.round(s / 86400)} dagen geleden`;
-}
-
-function Panel({ title, action, children, className = "" }: { title: string; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
-  return (
-    <section className={`flex min-w-0 flex-col rounded-lg border border-line bg-surface ${className}`}>
-      <header className="flex min-h-12 items-center justify-between gap-3 border-b border-line px-4 py-2">
-        <h2 className="font-display text-h3 font-semibold">{title}</h2>
-        {action}
-      </header>
-      <div className="min-w-0 flex-1">{children}</div>
-    </section>
-  );
-}
-
-function Dot({ tone }: { tone: "ok" | "warn" | "bad" | "off" }) {
-  const c = { ok: "bg-forest", warn: "bg-ember", bad: "bg-alert", off: "bg-line" }[tone];
-  return <span aria-hidden="true" className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${c}`} />;
-}
-
 export default function Overzicht() {
   const { data, error, loading, reload } = useQuery(() => db().rpc("admin_dashboard"), []);
   const d = data as Dashboard | null;
@@ -145,6 +120,9 @@ export default function Overzicht() {
             <Kpi label="Open werk" value={nf.format(openWork)} sub={`${nf.format(d.decided_24h.approved + d.decided_24h.rejected)} besluiten in 24 uur`} />
             <Kpi label="Gepubliceerd" value={nf.format(d.core.published)} sub={`${nf.format(d.drafts)} concepten`} />
           </div>
+
+          {/* A10: wat de autopilot nu doet */}
+          <AutopilotZone />
 
           <div className="grid gap-5 lg:grid-cols-12">
             {/* Werkvoorraad */}

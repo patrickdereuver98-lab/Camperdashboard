@@ -21,6 +21,7 @@
 | `audit_log` | Wie heeft wat veranderd in beheer |
 | `place_history` | Geschiedenis per plek per kernveld: oud, nieuw, bron, wanneer (ook wat de pipeline veranderde) |
 | `app_logs` | Systeem- en pipelinemeldingen, clientfouten |
+| `private.autopilot_log` | Wat de autopilot (bouwer, bewaker, planner, kwaliteitscontrole, briefing) doet: run, rol, stap (`start`, `mijlpaal`, `klaar`, `vastgelopen`), taak, branch, PR-nummer, korte zin. Geen persoonsgegevens of geheimen (check weigert e-mailadressen en sleutelvormen). Schrijven alleen als `postgres` via `private.autopilot_meld` (`web/scripts/autopilot-log.mjs`), lezen via `admin_autopilot()`. Migratie `20261208200000_autopilot_log` (A10) |
 | `private.field_log` | Elke wijziging van een kernfeit door `apply_scrape`: plek, veld, oude en nieuwe waarde, parser, tijd. 180 dagen bewaard (cron `veldlog-opschonen`). Migratie `20261118200000_wislog_en_kanalen` (review 16 november 2026, R62) |
 | `ingest_runs` | Verloop van data-imports |
 | `nl_towns` | Woonplaatsen met coördinaten (zoeken en dichtstbijzijnde plaats) |
@@ -255,6 +256,7 @@ besluit alleen op tekst die een sessie zelf instuurde, dan wordt het `controle`.
 | `cache_route` | server | Routecache vullen |
 | `admin_revert_place_change(p_id)` | beheer | Eén wijziging uit `place_history` terugzetten (weigert als het veld sindsdien veranderde) |
 | `admin_overview`, `admin_stats(p_days)`, `admin_pipeline(p_action)` | beheer | Dashboard, statistieken, pipeline-knoppen (`scrape-missing`, `scrape-all`, `osm-refresh`, `apply-threshold`) |
+| `admin_autopilot()` | beheer | Runs van de autopilot van de laatste 7 dagen (hoogstens 40, nieuwste eerst) uit `private.autopilot_log`: rol, laatst bekende taak, branch en PR, start, laatste stap en bericht, uitkomst en de laatste 12 stappen. Migratie `20261208200000` (A10). Alleen lezen |
 | `admin_dashboard()` | beheer | Beheerdashboard (migratie `20261126100000`): werkvoorraad per wachtrij met de oudste, binnenkomende items, kernbelofte, laatste API-meting van `ops_probe` per bron, geplande taken uit `cron.job` en `cron.job_run_details`, fouten van 24 uur, besluiten uit `audit_log` (zonder de automatische update-regels) en open `dependency_updates`. Alleen lezen |
 | `apply_scrape`, `next_scrape_batch`, `enqueue_scrape`, `ingest_osm`, `ingest_osm_points`, `process_osm_staging`, `osm_response`, `export_snapshot` | pipeline/systeem | Data-import |
 | `place_completeness(p)`, `place_meets_must_haves(p)` | trigger | Score en harde eisen voor publicatie |
@@ -295,6 +297,7 @@ Constraints op `places` sinds migratie `20261120100000` (R79, dataplan november 
 | Naam en e-mail bij inzendingen | 12 maanden na verwerking, daarna leeggemaakt | Idem |
 | `private.rate_counter` | 2 dagen | Idem; bevat per afzender alleen een dagelijks wisselende hash (R76), nooit een adres |
 | `cron.job_run_details` | 7 dagen | Idem |
+| `private.autopilot_log` | 90 dagen | Ja: elke nieuwe melding (`private.autopilot_meld`) ruimt de oude op, geen eigen cron (migratie `20261208200000`) |
 | `osm_staging` (verwerkt) | 14 dagen | Ja, na migratie `20261106200100` (live na samenvoegen PR #143, review R7) |
 | `places` | Zolang relevant; verwijderen op verzoek van de eigenaar | Handmatig |
 | `place_history` | 24 maanden; weg met de plek | Ja: `private.place_history_prune()`, cron `plekgeschiedenis-opschonen` (03:29), na migratie `20261118100000` |

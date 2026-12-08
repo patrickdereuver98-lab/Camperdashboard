@@ -345,6 +345,11 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
 - Nieuw Overzicht in beheer met werkvoorraad, binnenkomend, diensten en API's, geplande taken, fouten, updates en
   besluiten; menu in groepen met aantallen; oud overzicht naar `/admin/datakwaliteit`. Eén RPC `admin_dashboard()`
   (migratie `20261126100000_admin_dashboard.sql`, droog getest op live, toepassen na samenvoegen).
+- A10 Autopilot live (sprintplan, verzoek Patrick 8 december): zone "Wat doen de bouwers" op het Overzicht, met per run
+  rol, taak, branch, PR, stand (bezig, geen melding na 90 min, klaar, vastgelopen) en de stappen; ververst elke minuut.
+  Tabel `private.autopilot_log`, `private.autopilot_meld` en RPC `admin_autopilot()` (migratie
+  `20261208200000_autopilot_log.sql`, herbouwtest `09_autopilot_log`); melden met `web/scripts/autopilot-log.mjs`.
+  Live toepassen na samenvoegen. 🟡
 - Gevonden en hersteld: de prijscontrole in Plekken ververste de site-cache via `/api/revalidate`, die niet bestaat
   (nu `/api/admin/revalidate`); de cookiebalk verscheen in beheer.
 
