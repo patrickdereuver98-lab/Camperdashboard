@@ -5,6 +5,7 @@
 -- die live draait op dezelfde naam, hetzelfde ritme en dezelfde opdracht: ontbreekt ze, dan wordt ze gemaakt; wijkt ze af,
 -- dan wordt ze gelijkgetrokken; staat ze al goed, dan gebeurt er niets. Op live is dit dus een no-op (achterwaarts
 -- compatibel, geen jobid verandert). De opdrachten lezen sleutels uit private.secrets; er staan geen geheimen in.
+-- De aan/uit-stand (`active`) blijft ongemoeid: de herlees-rem (reread_guard) mag taken pauzeren en een migratie heft dat niet op.
 -- De herbouwtest (web/supabase/tests/herbouw.sh) vergelijkt het resultaat met baseline/cron-live.txt.
 -- Een nieuwe of gewijzigde cron-taak: voeg haar hier of in een nieuwe migratie toe en ververs baseline/cron-live.txt met
 -- web/scripts/baseline/cron-live.sh.

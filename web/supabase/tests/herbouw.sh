@@ -73,7 +73,7 @@ echo "seed.sql toegepast"
 # bron-opschonen komt uit 20261108100000_bronnen_en_claims, die bewust niet live staat (R41).
 cron_db="$(mktemp)"; cron_live="$(mktemp)"
 psql "$DATABASE_URL" -X -q -t -A -F $'\t' -v ON_ERROR_STOP=1 -c \
-  "select jobname, schedule, md5(btrim(regexp_replace(command, '\s+', ' ', 'g'))) from cron.job where jobname <> 'bron-opschonen'" \
+  "select jobname, schedule, md5(btrim(regexp_replace(command, '\s+', ' ', 'g'))) from cron.job where jobname is distinct from 'bron-opschonen'" \
   | LC_ALL=C sort > "$cron_db"
 LC_ALL=C sort "$supa/baseline/cron-live.txt" > "$cron_live"
 if ! diff -u "$cron_live" "$cron_db" > "$cron_db.diff"; then
