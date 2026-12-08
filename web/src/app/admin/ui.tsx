@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { errorMessage } from "@/lib/supabase-browser";
 import { supabaseClient as supabase } from "@/lib/supabase-client";
 
@@ -47,10 +47,13 @@ export function useQuery<T>(fn: () => PromiseLike<{ data: T | null; error: unkno
 
 export const db = supabase;
 
-export function PageTitle({ title, children }: { title: string; children?: ReactNode }) {
+export function PageTitle({ title, intro, children }: { title: string; intro?: string; children?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3">
-      <h1 className="font-display text-2xl font-semibold sm:text-3xl">{title}</h1>
+    <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
+      <div className="min-w-0">
+        <h1 className="font-display text-h1 font-semibold">{title}</h1>
+        {intro && <p className="mt-1 max-w-prose text-ink-2">{intro}</p>}
+      </div>
       {children}
     </div>
   );
@@ -81,8 +84,17 @@ export function ErrorNote({ message }: { message: string | null }) {
   );
 }
 
-export function Empty({ children }: { children: ReactNode }) {
-  return <p className="rounded-xl border border-dashed border-line px-4 py-10 text-center text-muted">{children}</p>;
+export function Empty({ children, title }: { children: ReactNode; title?: string }) {
+  return (
+    <div className="rounded-xl border border-dashed border-line px-4 py-10 text-center text-muted">
+      {title && <p className="font-display text-h3 font-semibold text-ink">{title}</p>}
+      <p className={title ? "mt-1" : ""}>{children}</p>
+    </div>
+  );
+}
+
+export function Loading({ children = "Laden…" }: { children?: ReactNode }) {
+  return <p role="status" className="text-muted">{children}</p>;
 }
 
 export const input =
@@ -105,17 +117,17 @@ export function Segmented<T extends string>({
   label: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
+    <div role="group" aria-label={label} className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
       {options.map((o) => (
         <button
           key={o.value}
-          role="radio"
-          aria-checked={value === o.value}
+          type="button"
+          aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
-          className="flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-sm font-semibold aria-checked:border-forest aria-checked:bg-forest aria-checked:text-on-forest"
+          className="flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-sm font-semibold aria-pressed:border-forest aria-pressed:bg-forest aria-pressed:text-on-forest"
         >
           {o.label}
-          {o.count !== undefined && <span className="opacity-75">{o.count}</span>}
+          {o.count !== undefined && <span className="tabular-nums opacity-75">{o.count}</span>}
         </button>
       ))}
     </div>
@@ -124,4 +136,51 @@ export function Segmented<T extends string>({
 
 export function when(ts: string) {
   return new Date(ts).toLocaleString("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+}
+
+export type Overview = {
+  places: {
+    total: number;
+    published: number;
+    draft: number;
+    hidden: number;
+    locked: number;
+    near: number;
+    with_website: number;
+    blocked_contact: number;
+    blocked_facts: number;
+    blocked_score: number;
+  };
+  buckets: { from: number; count: number }[];
+  coverage: Record<string, number>;
+  kinds: Record<string, number> | null;
+  provinces: Record<string, number> | null;
+  scrape: { queued: number; done: number; failed: number; last: string | null };
+  osm: { code: string; name: string; last_run_at: string | null; busy: boolean }[];
+  support: { open_tickets: number; pending_reviews: number; new_submissions: number; errors_24h: number };
+  traffic: { day: string; views: number; sessions: number; searches: number; outbound: number }[];
+  top_pages: { path: string; views: number }[];
+  consent: { total: number; analytics: number; marketing: number; last_30d: number };
+};
+
+type OverviewState = { overview: Overview | null; error: string | null; reload: () => void };
+const OverviewContext = createContext<OverviewState | null>(null);
+
+/** Eén `admin_overview`-verzoek voor het hele beheer (menu-tellers en overzicht), elke twee minuten ververst. */
+export function OverviewProvider({ children }: { children: ReactNode }) {
+  const { data, error, reload } = useQuery(() => db().rpc("admin_overview"), []);
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") reload();
+    }, 120_000);
+    return () => clearInterval(id);
+  }, [reload]);
+  return <OverviewContext.Provider value={{ overview: data as Overview | null, error, reload }}>{children}</OverviewContext.Provider>;
+}
+
+const NO_OVERVIEW: OverviewState = { overview: null, error: null, reload: () => {} };
+
+/** Zonder OverviewProvider (het menu haalt zijn tellers zelf op) is er geen overzicht: tellers op tabbladen blijven dan weg. */
+export function useOverview(): OverviewState {
+  return useContext(OverviewContext) ?? NO_OVERVIEW;
 }

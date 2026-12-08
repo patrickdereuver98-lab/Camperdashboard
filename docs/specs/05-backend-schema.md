@@ -249,7 +249,7 @@ besluit alleen op tekst die een sessie zelf instuurde, dan wordt het `controle`.
 | Functie | Wie | Wat |
 |---|---|---|
 | `submit_place`, `create_ticket`, `reply_ticket`, `get_ticket` | iedereen | Invoer met validatie |
-| `departure_visitors(p_place_id)` | iedereen | Aantal accounts dat de huidige vertrekregel van een gepubliceerde plek doorgaf (onderwerp `vertrektijd`, niet afgewezen, laatste 2 jaar); alleen een getal, geen namen |
+| `departure_visitors(p_place_id)` | iedereen | Aantal accounts dat de huidige vertrekregel van een gepubliceerde plek doorgaf (onderwerp `vertrektijd`, alleen verwerkt (R77, 7 dec 2026), laatste 2 jaar); alleen een getal, geen namen |
 | `submit_review` | ingelogd (`authenticated`) met `email_confirmed_at`; anon heeft geen `EXECUTE` | Review indienen; `user_id` = `auth.uid()`, e-mailadres uit `auth.users`. Inloggen met de code per mail (`verifyOtp`) bevestigt het adres. Moderatie blijft: status `pending` |
 | `track`, `log_consent`, `report_client_error` | iedereen | Statistieken (na toestemming), cookiekeuze, clientfouten |
 | `cache_route` | server | Routecache vullen |

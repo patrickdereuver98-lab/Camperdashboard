@@ -45,12 +45,10 @@ export default function Photos() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
-      <PageTitle title="Foto's" />
-      <p className="text-ink-2">
-        Foto&apos;s van bezoekers verschijnen pas na goedkeuring. Wie minstens 3 goedgekeurde foto&apos;s heeft en nooit een
-        afgewezen, is &quot;vertrouwd&quot;: diens foto&apos;s gaan automatisch online (instelbaar via de instelling <code>trust</code>). Weiger foto&apos;s met herkenbare mensen of kentekens, foto&apos;s
-        die niet bij de plek horen en reclame.
-      </p>
+      <PageTitle
+        title="Foto's"
+        intro={'Foto\'s van bezoekers verschijnen pas na goedkeuring. Wie minstens 3 goedgekeurde foto\'s heeft en nooit een afgewezen, is "vertrouwd": diens foto\'s gaan automatisch online (instelling trust). Weiger foto\'s met herkenbare mensen of kentekens, foto\'s die niet bij de plek horen en reclame.'}
+      />
       <Segmented
         label="Status"
         value={status}
