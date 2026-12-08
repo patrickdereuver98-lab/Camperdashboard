@@ -20,6 +20,7 @@
 | P8 | R16 (uitvoering meer vertrektijden) en de 90%-eis voor prijzen (besluit 4): wat is het besluit? | LANCERING 1.1 en 1.2 |
 | P9 | Eigen SMTP en OAuth-sleutels (Google, Apple, Facebook) in Supabase Auth | Inloggen en wachtwoord-reset (LANCERING 1.6) |
 | P10 | Test jij 3.2 op een echte iPhone en Android op `camperdashboard.vercel.app`? | Testplan PRD, niet door een agent te doen |
+| P12 | PR #241 (R75: contactvelden dicht voor `anon`, migraties `20261208170000` en `20261208170100`) raakt RLS en persoonsgegevens. CI groen op `herbouw`; `sweep` liep nog. Wil je hem nakijken en mergen, en daarna de migraties live laten zetten? | De bewaker merget geen RLS-wijzigingen zelf |
 
 ## Taken voor de bouwer
 
