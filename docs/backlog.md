@@ -20,6 +20,7 @@
 | P8 | R16 (uitvoering meer vertrektijden) en de 90%-eis voor prijzen (besluit 4): wat is het besluit? | LANCERING 1.1 en 1.2 |
 | P9 | Eigen SMTP en OAuth-sleutels (Google, Apple, Facebook) in Supabase Auth | Inloggen en wachtwoord-reset (LANCERING 1.6) |
 | P10 | Test jij 3.2 op een echte iPhone en Android op `camperdashboard.vercel.app`? | Testplan PRD, niet door een agent te doen |
+| P12 | Zet je in Supabase de controle op gelekte wachtwoorden aan? Dashboard → Authentication → Sign In / Providers → Email → "Prevent use of leaked passwords" (HaveIBeenPwned), en daar ook minimaal 10 tekens. Alleen in het dashboard te zetten, niet met SQL; volgens Supabase vanaf het Pro-abonnement | `get_advisors` (security) meldt `auth_leaked_password_protection` (8 december opnieuw); LANCERING B4 |
 
 ## Taken voor de bouwer
 
@@ -37,6 +38,7 @@
 
 ## Opgemerkt (nog niet ingepland)
 
+- Gedaan op 8 december (bouwer 21:00): drie punten uit de kwaliteitscontrole. (a) `public.places_beheer` staat al in `20261208170000_plekcontact_apart.sql` op de branch van R75 (PR #241, nog open); de definitie, `security_barrier`, eigenaar en rechten daarin zijn gelijk aan live (8 december 21:05 UTC gecontroleerd met `pg_get_viewdef`), en 05-backend-schema krijgt de regel met die PR. Niet dubbel vastgelegd om een conflict met #241 te voorkomen; komt #241 niet door, dan moet de view alsnog een eigen migratie krijgen. De advisor-melding `security_definer_view` op deze view is bewust (de voorwaarde `is_admin()` staat in de view). (b) `private.gouden_*` met vaste `search_path` in `20261208210000_gouden_vast_zoekpad` (draft-PR, live na merge). (c) P12 hierboven.
 - Gedaan op 8 december (bouwer 17:00): taak 1, R75, in een draft-PR. Aanpak: kolomrechten in plaats van een view `places_public`
   (`email`, `phone`, `sources` dicht voor `anon` en `authenticated`), contact per plek via `place_contact(slug)`, beheer via
   de view `places_beheer`, `places_in_bbox` zonder die kolommen. Twee migraties: `20261208170000_plekcontact_apart.sql` is
