@@ -98,15 +98,11 @@ export default async function Home() {
           {ways.map((w) => (
             <li key={w.title}>
               <Link href={w.href} className="group flex h-full min-h-19 items-center gap-3.5 px-3.5 py-3 hover:bg-sunken/50 sm:flex-col sm:items-start sm:gap-2 sm:px-5 sm:py-4">
-                {/* Lijnicoon zonder vlak (stijlgids §2). Telefoon: links in de rij; vanaf sm klein rechts naast de titel, zodat
-                    het blok lager wordt (Patrick, 27 november 2026). Geen absolute positie: die legde de blokken over de
-                    uitklaplijst van het zoekvak */}
+                {/* Lijnicoon zonder vlak (stijlgids §2), alleen op de telefoon links in de rij. Vanaf sm weg: schoner
+                    (Patrick, 8 december 2026) */}
                 <Sign name={w.sign} size={24} bare className={`sm:hidden ${TONE_TEXT[w.tone]}`} />
                 <span className="min-w-0 flex-1 sm:w-full">
-                  <span className="flex items-start justify-between gap-2">
-                    <span className="block font-semibold">{w.title}</span>
-                    <Sign name={w.sign} size={22} bare className={`mt-0.5 hidden sm:block ${TONE_TEXT[w.tone]}`} />
-                  </span>
+                  <span className="block font-semibold">{w.title}</span>
                   <span className="mt-0.5 block text-sm text-ink-2">{w.text}</span>
                 </span>
                 <span className={`shrink-0 font-semibold tabular-nums sm:hidden ${TONE_TEXT[w.tone]}`}>{nf.format(w.count)}</span>
