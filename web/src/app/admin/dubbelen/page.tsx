@@ -100,11 +100,10 @@ export default function Duplicates() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      <PageTitle title="Dubbele plekken" />
-      <p className="text-ink-2">
-        Plekken die vlak bij elkaar liggen, bijvoorbeeld uit OpenStreetMap én een inzending. Bij samenvoegen vult de plek die
-        blijft zijn lege velden aan met die van de ander; reviews en foto&apos;s verhuizen mee en de oude link stuurt door.
-      </p>
+      <PageTitle
+        title="Dubbele plekken"
+        intro="Plekken die vlak bij elkaar liggen, bijvoorbeeld uit OpenStreetMap én een inzending. Bij samenvoegen vult de plek die blijft zijn lege velden aan met die van de ander; reviews en foto's verhuizen mee en de oude link stuurt door."
+      />
       <div className="flex flex-wrap items-center gap-3">
         <Segmented
           label="Afstand"
@@ -130,7 +129,7 @@ export default function Duplicates() {
       {done && <p role="status" className="rounded-lg bg-forest-tint px-3 py-2 font-semibold text-forest">{done}</p>}
 
       {pairs.length === 0 ? (
-        <Empty>Geen mogelijke dubbelen binnen deze afstand.</Empty>
+        <Empty title="Geen mogelijke dubbelen">Er liggen geen plekken binnen deze afstand van elkaar. Kies een grotere afstand om verder te zoeken.</Empty>
       ) : (
         <div className="grid gap-4 lg:grid-cols-[1fr_1.1fr]">
           <div className="h-[420px] overflow-hidden rounded-2xl lg:sticky lg:top-4 lg:h-[calc(100vh-8rem)]">

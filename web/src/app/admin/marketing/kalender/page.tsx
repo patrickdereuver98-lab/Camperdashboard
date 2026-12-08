@@ -61,7 +61,7 @@ function Planning() {
       ) : (
         keys.map((k) => (
           <section key={k || "ongepland"} className="space-y-2">
-            <h2 className={`font-display text-lg font-semibold ${k && k < today() ? "text-alert" : ""}`}>
+            <h2 className={`font-display text-h3 font-semibold ${k && k < today() ? "text-alert" : ""}`}>
               {k ? dayLabel(k) : "Nog niet gepland"}
               {k && k < today() && <span className="ml-2 text-sm font-normal">(verlopen)</span>}
             </h2>

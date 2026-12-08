@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { errorMessage } from "@/lib/supabase-browser";
 import { groupUpdates } from "@/lib/update-triage";
-import { Badge, Empty, ErrorNote, PageTitle, Segmented, danger, db, primary, secondary, useQuery, when } from "../ui";
+import { Badge, Empty, ErrorNote, Loading, PageTitle, Segmented, danger, db, primary, secondary, useQuery, when } from "../ui";
 
 type Tab = "inbox" | "kandidaten" | "logs" | "updates";
 
@@ -17,7 +17,7 @@ export default function MissionControl() {
   const role = useQuery(() => db().rpc("has_admin_role"), []);
   return (
     <div className="mx-auto max-w-7xl space-y-4">
-      <PageTitle title="Mission Control" />
+      <PageTitle title="Mission Control" intro="De gezondheid van de data-keten: voorstellen om te beoordelen, kandidaten, API-controles en updates van onderdelen." />
       {role.data === false && (
         <ErrorNote message="Alleen accounts met de rol admin zien Mission Control. Je rol is support of gebruiker." />
       )}
@@ -142,7 +142,7 @@ function TriageInbox() {
       </div>
       <ErrorNote message={error ?? err} />
       {loading && !rows.length ? (
-        <p className="text-muted">Laden…</p>
+        <Loading />
       ) : !rows.length ? (
         <Empty>Geen openstaande updates.</Empty>
       ) : (
@@ -282,7 +282,7 @@ function Candidates() {
       </div>
       <ErrorNote message={error ?? err} />
       {loading && !rows.length ? (
-        <p className="text-muted">Laden…</p>
+        <Loading />
       ) : !rows.length ? (
         <Empty>{filter === "nieuw" ? "Geen nieuwe kandidaten." : "Geen kandidaten bij bekende plekken."}</Empty>
       ) : (

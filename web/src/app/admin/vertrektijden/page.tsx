@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Icon } from "@/components/icons";
 import { errorMessage } from "@/lib/supabase-browser";
 import { KIND_LABEL } from "@/lib/types";
-import { Badge, Card, Empty, ErrorNote, PageTitle, Segmented, db, danger, primary, secondary, useQuery, when } from "../ui";
+import { Badge, Card, Empty, ErrorNote, Loading, PageTitle, Segmented, db, danger, primary, secondary, useQuery, when } from "../ui";
 
 type Check = "bevestigd" | "voorwaardelijk" | "afgewezen";
 type Tab = "open" | Check;
@@ -36,11 +36,18 @@ const COLUMNS =
  */
 export default function Departures() {
   const [tab, setTab] = useState<Tab>("open");
-  const { data, error, reload } = useQuery(() => {
+  const { data, error, loading, reload } = useQuery(() => {
     const q = db().from("places").select(COLUMNS).in("departure", ["vrij", "per24"]).neq("status", "hidden");
     return (tab === "open" ? q.is("departure_check", null) : q.eq("departure_check", tab)).order("name").limit(500);
   }, [tab]);
   const rows = (data as Row[] | null) ?? [];
+  // Tellers per tabblad: alleen de kolom met de uitslag, over alle kandidaten (niet verborgen)
+  const counts = useQuery(async () => {
+    const r = await db().from("places").select("departure_check").in("departure", ["vrij", "per24"]).neq("status", "hidden").limit(5000);
+    const c = { open: 0, bevestigd: 0, voorwaardelijk: 0, afgewezen: 0 };
+    for (const x of (r.data ?? []) as { departure_check: Check | null }[]) c[x.departure_check ?? "open"]++;
+    return { data: c, error: r.error };
+  }, []);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -49,37 +56,46 @@ export default function Departures() {
     const { error } = await db().rpc("check_departure", { p_id: id, p_check: check, p_by: by });
     setBusy(null);
     if (error) setErr(errorMessage(error));
-    else reload();
+    else {
+      reload();
+      counts.reload();
+    }
   }
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <PageTitle title="Vertrektijden controleren" />
-      <div className="space-y-2 text-ink-2">
-        <p>
-          Hier staan plekken waarvan de website zegt dat er geen vaste vertrektijd is. Ze komen pas op de pagina Zonder
-          vertrektijd als jij het hebt bevestigd.
-        </p>
-        <p>
-          Open de bron en lees de hele pagina. Staat er ergens toch een tijd, ook bij drukte of alleen in het seizoen? Kies
-          dan Met voorwaarde. Bel of mail bij twijfel de eigenaar. Een bevestiging geldt een jaar, en vervalt als de website
-          iets anders gaat zeggen.
-        </p>
-      </div>
+      <PageTitle
+        title="Vertrektijden controleren"
+        intro="Plekken waarvan de website zegt dat er geen vaste vertrektijd is komen pas op Zonder vertrektijd als jij het hebt bevestigd."
+      />
+      <details className="rounded-xl bg-surface outline-1 outline-line outline">
+        <summary className="flex min-h-11 cursor-pointer items-center px-4 py-2 font-semibold">Zo controleer je een plek</summary>
+        <div className="space-y-2 border-t border-line px-4 py-3 text-ink-2">
+          <p>
+            Open de bron en lees de hele pagina. Staat er ergens toch een tijd, ook bij drukte of alleen in het seizoen? Kies
+            dan Met voorwaarde. Bel of mail bij twijfel de eigenaar.
+          </p>
+          <p>Een bevestiging geldt een jaar, en vervalt als de website iets anders gaat zeggen.</p>
+        </div>
+      </details>
       <Segmented
         label="Lijst"
         value={tab}
         onChange={setTab}
         options={[
-          { value: "open", label: "Te controleren" },
-          { value: "bevestigd", label: "Bevestigd" },
-          { value: "voorwaardelijk", label: "Met voorwaarde" },
-          { value: "afgewezen", label: "Klopt niet" },
+          { value: "open", label: "Te controleren", count: counts.data?.open },
+          { value: "bevestigd", label: "Bevestigd", count: counts.data?.bevestigd },
+          { value: "voorwaardelijk", label: "Met voorwaarde", count: counts.data?.voorwaardelijk },
+          { value: "afgewezen", label: "Klopt niet", count: counts.data?.afgewezen },
         ]}
       />
-      <ErrorNote message={error ?? err} />
-      {rows.length === 0 ? (
-        <Empty>{tab === "open" ? "Niets te controleren. Alle kandidaten zijn bekeken." : "Geen plekken in deze lijst."}</Empty>
+      <ErrorNote message={error ?? err ?? counts.error} />
+      {loading && rows.length === 0 ? (
+        <Loading />
+      ) : rows.length === 0 ? (
+        <Empty title={tab === "open" ? "Niets te controleren" : "Geen plekken in deze lijst"}>
+          {tab === "open" ? "Alle kandidaten zijn bekeken." : "Er staan geen plekken met deze uitslag."}
+        </Empty>
       ) : (
         <>
           <p className="text-sm text-muted">{rows.length === 1 ? "1 plek" : `${rows.length} plekken`}</p>
