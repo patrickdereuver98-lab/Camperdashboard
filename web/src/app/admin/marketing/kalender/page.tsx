@@ -25,7 +25,7 @@ export default function Kalender() {
   const [tab, setTab] = useState<Tab>("kalender");
   return (
     <div className="space-y-4">
-      <PageTitle title={tab === "kalender" ? "Kalender" : "Bibliotheek"}>
+      <PageTitle title={tab === "kalender" ? "Kalender" : "Bibliotheek"} intro={tab === "kalender" ? "Wat er wanneer geplaatst wordt." : "Alle opnames en afbeeldingen uit Studio."}>
         <Segmented label="Onderdeel" value={tab} onChange={setTab} options={[{ value: "kalender", label: "Kalender" }, { value: "bibliotheek", label: "Bibliotheek" }]} />
       </PageTitle>
       {tab === "kalender" ? <Planning /> : <Library />}
@@ -57,7 +57,7 @@ function Planning() {
       </div>
       <ErrorNote message={notLive(error)} />
       {!items.length ? (
-        <Empty>Nog geen content. Schrijf iets in Content en bewaar het als idee of klaar.</Empty>
+        <Empty title="Nog geen content">Schrijf iets in Content en bewaar het als idee of klaar.</Empty>
       ) : (
         keys.map((k) => (
           <section key={k || "ongepland"} className="space-y-2">
@@ -157,7 +157,7 @@ function Library() {
       />
       <ErrorNote message={notLive(error)} />
       {!assets.length ? (
-        <Empty>Nog niets in de bibliotheek. Filmpjes en schermopnames komen uit Studio.</Empty>
+        <Empty title="De bibliotheek is leeg">Filmpjes en schermopnames komen uit Studio.</Empty>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{assets.map((a) => <AssetCard key={a.id} asset={a} onDeleted={reload} />)}</ul>
       )}
