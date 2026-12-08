@@ -1,5 +1,5 @@
-// Vertrekgroep per provincie: /zonder-vertrektijd/<provincie> en /uitslapers/<provincie>. Server-gerenderde lijst,
-// het volledige zoekscherm (filters, kaart) staat één tik verder op /zonder-vertrektijd?provincie=…
+// Vertrekgroep per provincie: /uitslapers/<provincie> (sinds 1 december 2026 ook geen vaste vertrektijd; README 152).
+// Server-gerenderde lijst; het volledige zoekscherm (filters, kaart) staat één tik verder op /uitslapers?provincie=…
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getLastUpdate, getSummaries } from "@/lib/places";
@@ -59,7 +59,6 @@ export async function DepartureProvincePage({ group: g, slug }: { group: SeoDepa
   // Plaatsen en eilanden met minstens één plek uit deze groep, met een eigen (indexeerbare) pagina
   const areas = areasIn(all, prov).filter((a) => indexable(a.places.length) && inGroup(a.places, g).length > 0);
   const otherProvinces = PROVINCES.filter((p) => p !== prov && indexable(inGroup(all.filter((x) => x.province === p), g).length));
-  const other = (Object.keys(DEPARTURE_SEO) as SeoDeparture[]).filter((x) => x !== g && inGroup(inProv, x).length > 0);
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-6 pb-10 sm:px-6">
@@ -90,7 +89,6 @@ export async function DepartureProvincePage({ group: g, slug }: { group: SeoDepa
         title="Verder zoeken"
         links={[
           { href: `/camperplaatsen/${provinceSlug(prov)}`, label: `Alle camperplaatsen in ${prov}` },
-          ...other.map((x) => ({ href: departurePath(x, prov), label: DEPARTURE_SEO[x].title(prov) })),
           ...otherProvinces.map((p) => ({ href: departurePath(g, p), label: `${d.short} in ${p}` })),
         ]}
       />

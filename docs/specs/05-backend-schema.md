@@ -105,6 +105,16 @@ Indexen: `slug` (uniek), `(osm_type, osm_id)` (uniek), `status`, `province`, tri
 
 ### Overige tabellen
 
+**`place_google`** (README 141, migratie `20261121100000`): per plek `google_place_id` (onbeperkt bewaard), `rating` (1 tot 5), `rating_count`, `business_status` en `checked_at`. Geen reviewteksten of namen. Alleen de job `scripts/google-ratings.mjs` schrijft (rol postgres); bezoekers en ingelogde gebruikers mogen lezen. De site toont cijfer en aantal alleen als `checked_at` jonger is dan 30 dagen; plekken met een oudere check komen in de dagelijkse job weer aan bod. Gescheiden van `places`, omdat een update van `places` `updated_at` en het logboek raakt.
+
+**`place_google` (aanvulling 22 november)**: extra kolommen `primary_type`, `types`, `reviews_sampled`, `reviews_recent` (laatste 12 maanden) en `newest_review_at`, voor `lib/google-quality.ts`. `business_status` wordt nu gevuld (OPERATIONAL, CLOSED_TEMPORARILY, CLOSED_PERMANENTLY).
+
+**`updates_queue`** krijgt bron `google-api` en **`discovery_candidates`** bron `google` (migratie `20261122120000`); functies `public.google_aanvullen(dry_run, limit)`, `public.google_kandidaten(dry_run)` (alleen Nederlandse adressen) en `public.google_kandidaten_naar_plekken(dry_run, limit)` (migratie `20261122130000`: concepten met `status_locked`, `sources.google`, in de scrapewachtrij), alleen voor `service_role`.
+
+**`private.place_google_details`** (migratie `20261122110000`): per plek alle overige velden van Google als `jsonb` (zonder reviews en namen), alleen intern. **`private.google_found`**: plekken die Google kent bij het zoeken op camperplaats en camping (`google_place_id`, naam, coördinaten, type, status, cijfer, adres, website, `matched_place_id` en afstand), met de match tegen al onze plekken; alleen intern, een aanwijzing voor Beheer.
+
+**`private.place_google_reviews`** (bronnenbeleid §3c, migratie `20261121110000`): per plek de reviews die de Places API teruggeeft (hoogstens vijf per ophaalronde): `review_ref`, `rating`, `body`, `language`, `published_at`, `fetched_at`. Geen naam van de schrijver. Alleen intern: private schema, RLS aan, geen leesrechten voor bezoekers en ingelogde gebruikers; de job schrijft. Cascade bij verwijderen van de plek. Kolommen `analysed_at` en `ai_result` (review-lezer, migratie `20261121120000`). Voorstellen uit reviews komen in `updates_queue` met bron `google-review`; RPC's `next_review_batch` en `apply_review_reading` zijn alleen voor `service_role`. Bewaartermijn (migratie `20261201100100`, cron `google-reviews-retention`, dagelijks 03:43): weg zodra de review 24 maanden oud is, zonder datum na 30 dagen; dezelfde grens als de review-lezer.
+
 | Tabel | Velden (verplicht met *) | Standaarden en indexen |
 |---|---|---|
 | `profiles` | id* (= auth.users.id), display_name (≤ 80), avatar_url (https), created_at*, updated_at* | alleen eigen rij lezen/wijzigen |
@@ -149,7 +159,7 @@ Indexen: `slug` (uniek), `(osm_type, osm_id)` (uniek), `status`, `province`, tri
 | `ingest_runs` | id*, kind*, started_at*, finished_at, status* (running, ok, error), stats* | |
 | `nl_towns` | id*, name*, province*, lat*, lng* | |
 | `route_cache` | key*, distance_m*, duration_s*, geometry, provider*, created_at* | |
-| `osm_regions` | code*, name*, last_run_at, places_req, points_req, places_done_at, attempt* | attempt `0`; plekken en servicepunten na elkaar, hooguit één verzoek tegelijk; `places_done_at` bewaart een gelukt plekkendeel (`20261118120000`) |
+| `osm_regions` | code*, name*, last_run_at, places_req, points_req, places_done_at, attempt* | attempt `0`; plekken en servicepunten na elkaar, hooguit één verzoek tegelijk; `places_done_at` bewaart een gelukt plekkendeel (`20261118120000`); elke mislukte poging wisselt tussen overpass-api.de en maps.mail.ru (`20261203300000`, README 160) |
 | `osm_staging` | id*, kind* (`place`, `point`), row*, created_at*, processed_at | index op onverwerkte rijen |
 | `service_points` | id*, osm_type*, osm_id*, type* (`dump`, `water`), water, name, fee, opening_hours, lat*, lng*, updated_at* | Los- en waterpunten uit OSM, ook als ze niet bij een plek liggen; iedereen mag lezen (open data). Migratie `20261120100000` |
 | `private.osm_tags` | osm_type*, osm_id*, tags*, check_date, updated_at* | Ruwe OSM-tags per object, zodat een nieuw veld geen nieuwe ophaalronde nodig heeft; alleen de keten. Migratie `20261120100000` |
@@ -232,7 +242,7 @@ besluit alleen op tekst die een sessie zelf instuurde, dan wordt het `controle`.
 | `profiles.role` | eigen rij | trigger vanuit `admins` | nooit door de gebruiker (kolomrechten: alleen `display_name`, `avatar_url`) | — |
 | `internal_secrets`, `private.*` | niemand via de API | systeem | systeem | systeem |
 
-"Beheer" = `public.is_admin()`: elke gebruiker in `admins`, ongeacht rol.
+"Beheer" = `public.is_admin()`: elke gebruiker in `admins`, ongeacht rol. Met migratie `20261124100000_beheer_alleen_met_tweestap` (audit H2, nog niet live) geven `is_admin()` en `has_admin_role()` alleen true bij een sessie op niveau aal2 (`aal` in `request.jwt.claims`): wachtwoord plus TOTP-code.
 
 **Functies (RPC):**
 
@@ -245,6 +255,7 @@ besluit alleen op tekst die een sessie zelf instuurde, dan wordt het `controle`.
 | `cache_route` | server | Routecache vullen |
 | `admin_revert_place_change(p_id)` | beheer | Eén wijziging uit `place_history` terugzetten (weigert als het veld sindsdien veranderde) |
 | `admin_overview`, `admin_stats(p_days)`, `admin_pipeline(p_action)` | beheer | Dashboard, statistieken, pipeline-knoppen (`scrape-missing`, `scrape-all`, `osm-refresh`, `apply-threshold`) |
+| `admin_dashboard()` | beheer | Beheerdashboard (migratie `20261126100000`): werkvoorraad per wachtrij met de oudste, binnenkomende items, kernbelofte, laatste API-meting van `ops_probe` per bron, geplande taken uit `cron.job` en `cron.job_run_details`, fouten van 24 uur, besluiten uit `audit_log` (zonder de automatische update-regels) en open `dependency_updates`. Alleen lezen |
 | `apply_scrape`, `next_scrape_batch`, `enqueue_scrape`, `ingest_osm`, `ingest_osm_points`, `process_osm_staging`, `osm_response`, `export_snapshot` | pipeline/systeem | Data-import |
 | `place_completeness(p)`, `place_meets_must_haves(p)` | trigger | Score en harde eisen voor publicatie |
 | `promote_geo_master(p_dry_run, p_limit)` | `service_role` (pipeline-actie `promote`) | `geo_master` → `places`: alleen bij een toegestane bron (tier 1–2, of twee uit 3–5), binnen Nederland (rechthoek en ≤ 16 km van `nl_towns`), een echte naam en geen wild- of paalkamperen. Bestaande plek (≤ 60 m, of ≤ 150 m met lijkende naam) → alleen koppelen, ook als de master niet door de bronregels komt (migratie `20261031170000_koppelen_zonder_promotie.sql`, besluit 31 okt: dan `gekoppeld` met het bezwaar als reden, `places` blijft gelijk); niets nieuws op een plek uit `private.verwijderde_plekken`; anders een nieuwe plek met alleen de waarden die de bron noemt (status via de trigger, meestal concept). Standaard een proef |
@@ -321,6 +332,11 @@ inbox) een slot op `departure`, `checkout_until` en `times_note`, en hebben de 4
 een slot op `price_eur`. Zegt een nieuwe lezing iets anders bij een vastgezet kernfeit (prijs, vertrekregel, tijd,
 seizoen, jaarrond, bronzin), dan zet `apply_scrape` dat als voorstel met bron `pipeline` in `updates_queue` (één open
 voorstel per plek, veld en waarde). Het slot zelf zetten gebeurt via `private.lock_fields` (alleen voor functies).
+Een kernfeit verdwijnt nooit stil: vindt een nieuwe lezing geen vertrekregel (migratie `20261120400000`) of geen prijs,
+seizoen of open hele jaar (migratie `20261203100000`, README 151) terwijl de vorige lezing die wel vond, dan blijft de
+waarde staan en zet `apply_scrape` het wissen als voorstel (bron `pipeline`, nieuw = leeg) in `updates_queue`.
+Staat de scraper stil, dan zegt `health()` waarom: `scrape_paused` (taken `scrape` en `scrape-refresh` uit) en
+`rem_paused_at` (laatste pauze door de herlees-rem in `app_logs`), migratie `20261203200000`, README 155.
 
 Exporteren: `export_snapshot()` geeft alle gepubliceerde plekken, woonplaatsen, FAQ en reviews als JSON.
 
@@ -376,3 +392,9 @@ Open: in `private` staan werktabellen met een datum in de naam (`scrape_baseline
 `nacontrole_20261108` en dergelijke); die komen als lege tabellen mee in de nulmigratie. Opruimen kan met een gewone
 migratie.
 - De testtabellen `private.probe` en `private.probe2` zijn weg (live migratie `20261102070235_probe_tabellen_weg`).
+
+**Account verwijderen** (migratie `20261201100000_account_verwijderen`, live 1 december 2026): `public.delete_my_account(p_confirm text)`,
+alleen `authenticated`, vraagt het woord VERWIJDEREN. Maakt eerst `reviews.author_email` en de contactgegevens in
+`submissions` van die gebruiker leeg en verwijdert dan `auth.users`. Cascade: profiel, reizen, camper, uitgaven, drukte,
+volgers, pushabonnementen, gedeelde reizen als eigenaar en lidmaatschappen; `SET NULL` op reviews, foto's, inzendingen
+en `updates_queue`. De papieren in storage (`vehicle-docs`) haalt de browser vooraf weg.

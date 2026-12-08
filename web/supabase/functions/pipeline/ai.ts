@@ -28,7 +28,12 @@ const forCheck = (text: string) =>
     .filter((l) => l.trim() && !/^### /.test(l))
     .join(" | ");
 // Vrij vertrek zonder bevestiging van de extractor alleen bij een ondubbelzinnige zin (kernbelofte)
-const PLAIN_FREE = /geen (vaste )?(vertrek|uitcheck|check-?out)|vertrek(ken)? wanneer|vrije? vertrek/;
+// Ook "geen aankomst- of vertrektijden", "geen verplichte/precieze/strakke aankomst- en vertrektijden" (26 november 2026:
+// 9 van de 689 plekken zonder vertrekregel zeiden het zo op hun eigen site en vielen hier weg)
+const PLAIN_FREE =
+  /geen (?:(?:vaste|verplichte|precieze|strakke|speciale|specifieke|vastgestelde) )?(?:aankomst[-,\s]*(?:en|of|\/)?[\s-]*)?(?:vertrek|uitcheck|check-?out)|vertrek(?:t|ken)? (?:ook )?wanneer (?:je|u) (?:wilt|wil)|vertrek(ken)? wanneer|vrije? vertrek/;
+// "Soepel" of "in overleg" is geen vrij vertrek: het hangt van de eigenaar af
+const SOFT_FREE = /soepel|in overleg|flexibel|meestal|doorgaans/;
 // Elke vrij-regel moet over vertrekken gaan, niet alleen over aankomen ("geen vaste aankomsttijden")
 const DEPARTURE_WORD = /vertrek|uitcheck|check-?out|weggaan|verlaten|vrij (in en uit|komen en gaan)|komen en gaan/;
 
@@ -193,18 +198,44 @@ export type Verdict = { proposals: Proposal[]; closed: { quote: string; url: str
 const norm = (s: string) =>
   s.toLowerCase().replace(/[\s ]+/g, " ").replace(/[‘’`´]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-").trim();
 
-/** Het citaat staat letterlijk in één pagina van de tekst; geeft het adres van die pagina, of undefined */
-export function quoteSource(quote: unknown, text: string): string | null | undefined {
+/**
+ * Vergelijkvorm voor citaten: alleen letters en cijfers, met één spatie ertussen. Leestekens en opmaak tellen niet
+ * ("Aankomst; deze" = "Aankomst: deze", "13. 00" = "13.00" = "13:00"); de woorden en getallen moeten wel letterlijk en
+ * in dezelfde volgorde op de pagina staan. Besluit Patrick, 3 december 2026 (README 159).
+ */
+const loose = (s: string) => norm(s).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+/** Een kopje boven een regel: kort en zonder slotteken ("Aankomst", "Vertrek & aankomst:"), geen zin */
+const isHeading = (line: string) => {
+  const t = line.trim();
+  return t.length >= 2 && t.length <= 40 && !/[.!?]$/.test(t);
+};
+
+/**
+ * Waar het citaat staat: het adres van de pagina en het kopje direct boven de regel (of ""). Undefined als het citaat
+ * niet letterlijk op één regel staat. Regel voor regel: een citaat mag niet over twee regels van verschillende plekken
+ * op de pagina lopen. Alleen een kopje direct erboven mag mee ("Aankomst" + "Deze is mogelijk tot 18:00"), want dat
+ * hoort bij dezelfde regel.
+ */
+export function quoteFind(quote: unknown, text: string): { url: string | null; heading: string } | undefined {
   if (typeof quote !== "string") return undefined;
-  const q = norm(quote);
-  if (q.length < 15 || quote.includes("###")) return undefined;
+  const q = loose(quote);
+  if (norm(quote).length < 15 || quote.includes("###")) return undefined;
   for (const block of text.split(PAGE_SPLIT)) {
     const nl = block.indexOf("\n");
     const url = nl > 0 && /^https?:\/\//.test(block) ? block.slice(0, nl).trim() : null;
-    // Regel voor regel: een citaat mag niet over twee regels van verschillende plekken op de pagina lopen
-    if (block.split("\n").some((line) => norm(line).includes(q))) return url;
+    const lines = block.split("\n");
+    for (let i = 0; i < lines.length; i++) {
+      const heading = i > 0 && isHeading(lines[i - 1]) ? lines[i - 1].trim() : "";
+      if (loose(lines[i]).includes(q) || (heading && loose(`${heading} ${lines[i]}`).includes(q))) return { url, heading };
+    }
   }
   return undefined;
+}
+
+/** Het citaat staat letterlijk in één pagina van de tekst; geeft het adres van die pagina, of undefined */
+export function quoteSource(quote: unknown, text: string): string | null | undefined {
+  return quoteFind(quote, text)?.url;
 }
 
 /** Alle bedragen in een tekst als getal: "€ 20,00", "€20", "20,-", "18.50", "€ 1.250" niet (te groot) */
@@ -220,10 +251,10 @@ export function amounts(s: string): number[] {
 
 const same = (a: number, b: number) => Math.abs(a - b) < 0.005;
 
-/** Tijden in een tekst als "HH:MM": 11:00, 11.00, 11 uur, 11u */
+/** Tijden in een tekst als "HH:MM": 11:00, 11.00, 11. 00 (opmaakfout op sites), 11 uur, 11u */
 export function times(s: string): string[] {
   const out: string[] = [];
-  for (const m of s.matchAll(/(?<![\d,.])([01]?\d|2[0-3])(?:[:.]([0-5]\d)|\s*(?:uur|u)\b)/g)) out.push(`${m[1].padStart(2, "0")}:${m[2] ?? "00"}`);
+  for (const m of s.matchAll(/(?<![\d,.])([01]?\d|2[0-3])(?:[:.] ?([0-5]\d)(?!\d)|\s*(?:uur|u)\b)/g)) out.push(`${m[1].padStart(2, "0")}:${m[2] ?? "00"}`);
   return out;
 }
 
@@ -234,7 +265,21 @@ const hhmm = (v: unknown) => {
 
 // Onderwerp: een tijd of prijs van verhuur, receptie of voorzieningen hoort niet bij de camperplaats
 const RENTAL = /\b(chalets?|huuraccommodaties?|accommodaties?|huurtent(en)?|stacaravans?|bungalows?|lodges?|safaritent(en)?|glamping|hotel|kamers?|b&b|bed (?:&|and) breakfast|trekkershut(ten)?|groepsaccommodaties?|vakantiewoning(en)?|vakantiehui(s|zen)|appartement(en)?|tiny ?houses?|cottages?|huisjes?|pipowagen|receptie|winkel|restaurant|zwembad|sauna|ontbijt|arrangement(en)?)\b/;
-const PITCH = /camper|kampeerauto|kampeerplaats|camperplaats|camperplek|standplaats|staanplaats|kampeerplek|plaats per nacht|plek per nacht|stellplatz|motorhome/;
+const PITCH = /camper|kampeerauto|kampeerplaats|camperplaats|camperplek|standplaats|staanplaats|kampeerplek|plaats per nacht|plek per nacht|stellplatz|motorhome|kampeerders/;
+
+/**
+ * Het zinsdeel van een citaat met de vertrektijd zelf: "Vertrek vóór 11.30 uur, de chalets voor 10.00 uur" gaat met
+ * 11:30 niet over de chalets, en "uitcheck is om 11:00 uur voor kampeerders en 10:00 uur voor de accommodaties" ook niet
+ * (26 november 2026). Zonder tijd (vrij, per 24 uur) of zonder herkenbaar zinsdeel: het hele citaat, zoals voorheen.
+ */
+export function rentalPart(q: string, checkout: string | null): string {
+  if (!checkout) return q;
+  const [h, m] = checkout.split(":").map(Number);
+  const t = new RegExp(String.raw`\b0?${h}(?:[:.]${String(m).padStart(2, "0")}|\s*(?:uur|u\b|a\.?m\.?))`);
+  const parts = q.split(/[,;(]|\s+en\s+(?=\d|voor|om|tot|de |het )/);
+  const hit = parts.filter((x) => t.test(x));
+  return hit.length === 1 ? hit[0] : q;
+}
 // Woorden vlak vóór een bedrag die het bedrag tot een toeslag maken
 const EXTRA = /(toeristen\s?belasting|toeristenbijdrage|hond(en)?|huisdier(en)?|stroom|elektra|kwh|douche|extra (persoon|personen|volwassene|kind)|per persoon|p\.?p\.?|kind(eren)?|bezoek(ers)?|auto|aanhanger|boot|wasmachine|borg)\W{0,12}(?:[a-z.]+\W{0,4}){0,3}$/;
 
@@ -274,8 +319,9 @@ export function verifyAnswer(a: AiAnswer, text: string): Verdict {
     const q = String(a.vertrek_citaat ?? "");
     if (url === undefined) fail("vertrek", "citaat niet letterlijk in de tekst");
     else if (rule === "vast" && !checkout) fail("vertrek", "vaste regel zonder geldige tijd");
-    else if (RENTAL.test(norm(q)) && !PITCH.test(norm(q))) fail("vertrek", "citaat gaat over verhuur of een voorziening");
+    else if (RENTAL.test(rentalPart(norm(q), checkout)) && !PITCH.test(rentalPart(norm(q), checkout))) fail("vertrek", "citaat gaat over verhuur of een voorziening");
     else if (rule === "vrij" && !DEPARTURE_WORD.test(norm(q))) fail("vertrek", "citaat gaat niet over vertrekken");
+    else if (rule === "vrij" && SOFT_FREE.test(norm(q))) fail("vertrek", "geen vrij vertrek, alleen soepel of in overleg");
     else if (CONDITION.test(norm(q))) fail("vertrek", "regel geldt alleen onder een voorwaarde");
     // "Vertrek vóór 17:00 uur i.p.v. 11:00 uur" is een betaalde late vertrektijd, geen regel
     else if (/i\.\s?p\.\s?v\.?|in plaats van|laat vertrek|later vertrek|late check-?out/.test(norm(q))) fail("vertrek", "citaat gaat over later vertrekken");
@@ -298,19 +344,28 @@ export function verifyAnswer(a: AiAnswer, text: string): Verdict {
   const timeField = (field: string, value: unknown, quote: unknown, key: RegExp, lo: number, hi: number) => {
     if (value == null) return;
     const t = hhmm(value);
-    const url = quoteSource(quote, text);
+    const found = quoteFind(quote, text);
     const q = norm(String(quote ?? ""));
     if (!t) return fail(field, "geen geldige tijd");
-    if (url === undefined) return fail(field, "citaat niet letterlijk in de tekst");
+    if (!found) return fail(field, "citaat niet letterlijk in de tekst");
+    const url = found.url;
     if (!times(q).includes(t)) return fail(field, "tijd staat niet in het citaat");
     const hour = Number(t.slice(0, 2));
     if (hour < lo || hour > hi) return fail(field, "tijd buiten het gebruikelijke bereik");
-    if (!key.test(q)) return fail(field, "citaat gaat niet over aankomst");
+    // Het onderwerp mag ook in het kopje boven de regel staan: "Aankomst" boven "Van 14.00 tot 17.00." (README 159)
+    if (!key.test(q) && !key.test(norm(found.heading))) return fail(field, "citaat gaat niet over aankomst");
     if (CONDITION.test(q)) return fail(field, "tijd geldt alleen onder een voorwaarde");
     if (HIKERS.test(q) && !PITCH.test(q)) return fail(field, "citaat gaat over trekkers");
     // "Verwacht je dat je aankomst later is dan 16.00 uur? Neem contact op" is geen uiterste tijd
     if (field === "checkin_until" && /later (is )?dan|na \d{1,2}[:.]?\d{0,2}\s*(uur)?\s*(\?|bel|neem|graag)/.test(q)) return fail(field, "geen uiterste aankomsttijd");
     if (RENTAL.test(q) && !PITCH.test(q)) return fail(field, "citaat gaat over verhuur of een voorziening");
+    // Ronde 3 december 2026 (README 159): receptie in het Engels, telefonisch bereikbaar, varen, en tijden die alleen
+    // op sommige dagen gelden zijn geen aankomsttijd voor elke dag
+    if (/\breception\b|\bbereikbaar\b|\b(schip|boot|aan boord)\b/.test(q)) return fail(field, "citaat gaat over verhuur of een voorziening");
+    if (
+      /\b(ma(andag)?|di(nsdag)?|wo(ensdag)?|do(nderdag)?)\s*(t\/m|-|tot en met)\s*(vr(ijdag)?|do(nderdag)?|za(terdag)?)\b|\b(zaterdag|zondag)\s+tot\b|\b(behalve|niet) op (zaterdag|zondag)|\b(monday|wednesday|thursday) to\b/.test(q)
+    )
+      return fail(field, "tijd geldt niet op elke dag");
     proposals.push({ field, value: t, quote: String(quote), url, confirmed: false });
   };
   // Alleen met een woord over aankomen of inchecken: "Bar open tot 22:00" of "elektra vanaf 8 uur" is geen aankomsttijd

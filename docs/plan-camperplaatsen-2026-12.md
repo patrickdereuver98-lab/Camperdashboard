@@ -1,0 +1,70 @@
+# Plan: meer echte camperplaatsen (3 december 2026)
+
+> Opdracht Patrick (3 december 2026): "te weinig camperplekken: rescrapen, kijken of het uit de data kan komen die we
+> hebben, of een replan maken om ze toe te voegen". Dit plan valt onder het [Dataplan](dataplan-2026-11.md) (Fase 1 en 2:
+> ontdekken) en het [bronnenbeleid](bronnenbeleid.md). Status in het [implementatieplan](specs/06-implementatieplan.md).
+
+## Nulmeting (live, 3 december 2026)
+
+| Soort | Online | Concept | Verborgen |
+|---|---|---|---|
+| Camperplaats | 340 | 134 | 4 |
+| Camping | 1.777 | 931 | 23 |
+| Boerderij | 233 | 69 | 2 |
+| Jachthaven | 36 | 8 | 1 |
+
+Driekwart van de gids is camping. Wie "camperplaats" zoekt, verwacht ook de gemeentelijke plekken, plekken bij de boer, bij
+jachthavens en bij restaurants. Dat is het grootste gat met Campercontact en park4night.
+
+## Wat we al hebben (geen nieuwe bron nodig)
+
+1. **Verkeerd label (±13 plekken).** `kind()` in `supabase/functions/pipeline/osm.ts` maakt van elke `tourism=camp_site`
+   een camping, ook als de naam "Camperplaats Erfdijk" of "Camperpark Amsterdam" is (5 online, 8 concept). **Gedaan in
+   deze PR:** een camp_site met camperplaats, camperpark, camperstop, stellplatz of wohnmobil in de naam wordt camperplaats
+   (boerderij en jachthaven gaan voor). De OSM-run zet de soort bij de volgende run goed, behalve waar beheer hem heeft
+   vastgezet. Bewust niet: elke camping met `motorhome=designated` (±320) omzetten; dat zijn meestal echte campings met
+   camperplekken.
+2. **134 concept-camperplaatsen.** 117 hebben contact (website 116, e-mail 75, telefoon 54), maar missen beslisfeiten:
+   vertrekregel bij 7, prijs bij 68, stroom bij 89. Eén gerichte ronde van scraper en stealth-lezer op deze 117 websites,
+   met voorrang in de wachtrij, en de rest als opdracht in Doe mee. De publicatieregel blijft gelijk (contact plus 2 van 4
+   kernfeiten). Schatting: 20 tot 50 erbij online (aanname, na de ronde meten).
+3. **OSM buiten de query.** In `private.osm_tags` staan 472 objecten die niet in `places` staan, waaronder 68
+   `caravan_site` zonder motorhome-tag en 11 parkeerplaatsen met `motorhome=yes`. Eerst per groep uitzoeken waarom ze er
+   niet in staan (verwijderd met dode site, privé, buiten de query), dan de query of de regel aanpassen. Schatting: 10 tot
+   70 erbij.
+4. **72 verwijderde camperplaatsen** (`private.verwijderde_plekken`, website dood). Niet blind terugzetten; alleen terug
+   als een tweede bron (gemeente, OSM met recente wijziging, eigenaar) laat zien dat de plek bestaat.
+
+## Nieuwe bronnen (ontdekken)
+
+5. **Gemeenten (tier 1, grootste winst).** Elke gemeente met een camperplaats noemt die op haar eigen site of in de APV.
+   Zoekagent per gemeente (342) met een vaste vraag ("camperplaats" op het domein van de gemeente en de VVV), resultaat
+   als kandidaat in `bron.work_items`, met de letterlijke zin en het adres. Daarnaast open datasets via
+   `tools/data-collectors/zoek_ckan.py` (data.overheid.nl, PDOK); nu draait alleen Zuid-Holland (74 punten).
+6. **Google `rv_park` (98 kandidaten 'nieuw' in `discovery_candidates`).** Alleen als hint gebruiken: de voorwaarden van
+   Google Maps Platform staan opslaan van hun inhoud niet toe. Een kandidaat wordt pas een plek als de eigen website, de
+   gemeente of OSM hem bevestigt.
+7. **Jachthavens en boerderijen.** Zoekagent op "camperplaats jachthaven" en "camperplaats boerderij" per provincie, met
+   dezelfde regels.
+8. **Archie's, SVR en partnerexports blijven dicht** zolang er geen schriftelijke toestemming is (README 74,
+   bronnenbeleid §3a).
+
+## Losse serviceplekken
+
+9. In `service_points` staan 276 loospunten en waterpunten uit OSM. Ze worden nu alleen aan een plek binnen 150 m
+   gekoppeld. Een eigen kaartlaag "Lozen en water" is een veelgevraagde functie (zie de marktanalyse van 3 december
+   2026), maar het zijn geen overnachtingsplekken. **Besluit nodig van Patrick** (README 157).
+
+## Volgorde en meten
+
+| Stap | Wat | Moeite | Verwachte opbrengst |
+|---|---|---|---|
+| 1 | Label-regel (deze PR) | Klein | +5 online, +8 concept |
+| 2 | Ronde op 117 concept-camperplaatsen | Klein | +20 tot 50 (aanname) |
+| 3 | OSM-groepen uitzoeken en query aanpassen | Klein tot middel | +10 tot 70 (aanname) |
+| 4 | Zoekagent per gemeente | Groot | Onbekend; grootste bron buiten OSM |
+| 5 | Google-hints laten bevestigen | Middel | +20 tot 40 (aanname) |
+| 6 | Jachthavens en boerderijen | Middel | Onbekend |
+
+Na elke stap tellen we opnieuw met dezelfde query als in de nulmeting en zetten we het getal in het implementatieplan.
+Verzinnen blijft verboden: een kandidaat zonder bron met adres en letterlijke zin komt niet online.

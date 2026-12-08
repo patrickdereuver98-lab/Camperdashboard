@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Gebruiksvoorwaarden", description: "
 export default function TermsPage() {
   const mail = <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a>;
   return (
-    <ProsePage title="Gebruiksvoorwaarden" intro="Wat je van VrijStaan mag verwachten en wat wij van jou vragen als je de site gebruikt of iets plaatst." updated="11 oktober 2026">
+    <ProsePage title="Gebruiksvoorwaarden" intro="Wat je van VrijStaan mag verwachten en wat wij van jou vragen als je de site gebruikt of iets plaatst." updated="1 december 2026">
       <Section title="1. Wie wij zijn">
         <p>
           <CompanyIdentity />
@@ -49,6 +49,18 @@ export default function TermsPage() {
         </p>
       </Section>
 
+      <Section title="3a. Een account">
+        <p>
+          Je hebt geen account nodig om VrijStaan te gebruiken. Met een account bewaar je je reis op al je apparaten, plan je
+          samen met anderen en schrijf je reviews. Een account is voor mensen van 16 jaar of ouder.
+        </p>
+        <p>
+          Je kunt je account altijd zelf verwijderen op <Link href="/account">Mijn account</Link>. Wat er dan gebeurt met je
+          gegevens, lees je in de <Link href="/privacy">privacyverklaring</Link>. Houd je je niet aan deze voorwaarden, dan
+          kunnen we je account blokkeren of verwijderen. We laten je dan weten waarom.
+        </p>
+      </Section>
+
       <Section title="4. Regels voor reviews, foto's en meldingen">
         <ul>
           <li>Schrijf alleen over je eigen ervaring op een plek waar je zelf bent geweest.</li>
@@ -58,6 +70,7 @@ export default function TermsPage() {
           <li>Geen haat, discriminatie, bedreigingen of beledigingen.</li>
           <li>Geen inhoud die in strijd is met de wet of met rechten van anderen, zoals auteursrecht.</li>
           <li>Ben je eigenaar van een plek of werk je er, schrijf dan geen review over die plek of over een concurrent.</li>
+          <li>Geef bij drukte en vertrektijden alleen door wat je zelf ziet of weet.</li>
         </ul>
       </Section>
 
@@ -76,9 +89,14 @@ export default function TermsPage() {
 
       <Section title="6. Controle en verwijderen">
         <p>
-          Reviews komen pas online nadat iemand van ons ze heeft gelezen. Bijdragen die niet aan deze regels voldoen of die
-          illegaal zijn, weigeren of verwijderen we. We passen een bijdrage niet aan: we plaatsen hem zoals hij is, of niet.
-          Dat besluit neemt altijd een mens, nooit een computer. Hoe we reviews controleren en wat we niet controleren, lees je
+          Reviews komen pas online nadat iemand van ons ze heeft gelezen. Foto&apos;s komen ook pas online na controle,
+          behalve van bezoekers met een account van minstens een dag oud, van wie we al minstens drie foto&apos;s hebben
+          goedgekeurd en nooit een hebben afgewezen: die staan direct online. Drukte die je doorgeeft, telt direct mee in het totaal van de laatste 3 uur, zonder je naam.
+          Wijzigingen in de gegevens van een plek, zoals een prijs of vertrektijd, controleren we voordat ze op
+          de site komen. Daarbij en bij het lezen van mail van eigenaren helpt een AI (Google Gemini) ons met een advies;
+          die beslist nooit zelf. Bijdragen die niet aan deze regels voldoen of die illegaal zijn, weigeren of verwijderen we.
+          We passen een bijdrage niet aan: we plaatsen hem zoals hij is, of niet. Dat besluit neemt altijd een mens, nooit een
+          computer. Hoe we reviews controleren en wat we niet controleren, lees je
           op <Link href="/reviews-en-ranking">Reviews en ranking</Link>.
         </p>
         <p>
@@ -105,7 +123,7 @@ export default function TermsPage() {
         <p>
           Als eigenaar of beheerder van een plek kun je je vermelding claimen, gegevens laten aanpassen of de plek laten
           verwijderen. Gebruik daarvoor <Link href="/plek-aanmelden?soort=eigenaar">het formulier voor eigenaren</Link> of de
-          knop &quot;Klopt er iets niet?&quot; op de pagina van de plek. We verwerken dit meestal binnen twee werkdagen. Op
+          knop &quot;Gegevens corrigeren of aanvullen&quot; onderaan de pagina van de plek. We verwerken dit meestal binnen twee werkdagen. Op
           foto&apos;s van je eigen website staat klein waar ze vandaan komen. Wil je dat een foto verdwijnt, meld het dan via{" "}
           <Link href="/melden">Meld inhoud</Link>. Dan halen we hem weg.
         </p>

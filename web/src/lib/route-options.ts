@@ -13,8 +13,6 @@ export interface RouteOptions {
   avoid: Avoid[];
 }
 
-export const NO_OPTIONS: RouteOptions = { avoid: [] };
-
 const RANGES = { heightM: [1.5, 4.5], weightKg: [500, 12000], lengthM: [3, 20], widthM: [1.5, 3] } as const;
 type Dim = keyof typeof RANGES;
 const DIMS = Object.keys(RANGES) as Dim[];

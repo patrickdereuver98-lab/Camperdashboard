@@ -15,7 +15,7 @@ gegevens. Bij elke keuze in bouwen of data gaat de vertrektijd voor.
 
 | Wat | VrijStaan | Campercontact, park4night, ACSI |
 |---|---|---|
-| Vertrektijd | Eigen veld en filter, drie vertrekpagina's | Alleen in vrije tekst of reviews |
+| Vertrektijd | Eigen veld en filter, vertrekpagina's (Uitslapers, Overige) | Alleen in vrije tekst of reviews |
 | Prijs | Nachtprijs plus alle losse toeslagen | Vaak alleen de basisprijs |
 | Kosten voor de camperaar | Gratis, alle filters | Deels betaald |
 | Advertenties en tracking | Geen | Wel |
@@ -105,7 +105,7 @@ Besluit 18 oktober 2026: alle bruikbare informatie wordt gebruikt, ook reviews e
 | Functie | Voordeel voor de gebruiker | Prioriteit |
 |---|---|---|
 | Vertrekregel per plek (vrij / per 24 uur / vast met tijd / onbekend); de letterlijke bronzin staat alleen in beheer (besluit eigenaar 23 oktober 2026, terug van 19 oktober); verder per pagina "Laatste update: datum" | Zekerheid of je kunt vertrekken wanneer je wilt | Must |
-| Drie vertrekpagina's: `/zonder-vertrektijd` (vrij of per 24 uur), `/uitslapers` (vertrek 12:00 of later), `/overige-plekken` (11:00 tot 12:00 "ruim", vóór 11:00 "vroeg", of onbekend, met keuze daartussen). Op Zoeken brengt de chip **Zonder vertrektijd** je met dezelfde zoekopdracht naar die pagina en weer terug (redesign 30 oktober 2026, vervangt de tabbladen; README 109); Uitslapers en Overige via de filtersheet en de footer; chips in Dichtbij | Direct de plekken die bij de belofte passen, zonder plekken te verbergen | Must |
+| Twee vertrekpagina's (besluit Patrick, 1 december 2026, README 152; was drie): `/uitslapers` (geen vaste vertrektijd, per 24 uur of vertrek 12:00 of later) en `/overige-plekken` (11:00 tot 12:00 "ruim", vóór 11:00 "vroeg", of onbekend). `/zonder-vertrektijd` stuurt door naar `/uitslapers`. Op Zoeken de chip **Uitslapen**; per plek blijft het label "Geen vaste vertrektijd" zichtbaar | Direct de plekken die bij de belofte passen, zonder plekken te verbergen | Must |
 | Groene vertrekregel uit een bron (website, zoekagent met letterlijk citaat, OpenStreetMap); beheer kan afwijzen of een voorwaarde markeren | Zekerheid op de belangrijkste pagina | Must |
 | Prijs met "vanaf", hoogste tarief en losse toeslagen. "Inclusief toeslagen" of "alles inbegrepen" alleen als elke bekende toeslag meetelt en stroom bekend is of er niet is; anders "incl. toeristenbelasting" of "+ toeslagen" (review R22, besloten 8 november 2026, README 105) | Geen verrassingen bij aankomst, en geen belofte die we niet waarmaken | Must |
 | Zoeken op plaats, streek of eiland, vergeeft typfouten | Snel vinden | Must |
@@ -118,10 +118,10 @@ Besluit 18 oktober 2026: alle bruikbare informatie wordt gebruikt, ook reviews e
 | Beheer: plekken, support, inzendingen, reviews, FAQ, logs, statistieken, instellingen, brondatabase | Site beheren zonder code | Must |
 | Zoekagenten en scrapers voor vertrektijden en prijzen (eigen sites, reviews, fora) | Alle plekken zonder vertrektijd vinden | Must |
 | SEO-pagina's per provincie en plaats, structured data, sitemap | Gevonden worden zonder advertentiebudget | Must |
-| Mijn reis: bewaren, volgorde, nachten, kosten, delen, offline; meerdere reizen op het toestel, eigen punten (adres of kaart), notities per stop (standaard privé, per notitie delen met reisgenoten), overnachtingen voorstellen als een dag te lang wordt (hoogstens 3, zonder vaste vertrektijd eerst, nooit vanzelf toegevoegd; README 137) | Vooruit plannen | Should |
+| Bewaard (hartje, "vind ik leuk") en Route (Mijn reis) gescheiden (besluit 1 december 2026, README 147). Binnen Bewaard eigen mappen, te kiezen of te maken vanuit de pop-up van het hartje (besluit 3 december 2026, README 156). Route: volgorde, nachten, kosten, delen, offline; meerdere reizen op het toestel, eigen punten (adres of kaart), notities per stop (standaard privé, per notitie delen met reisgenoten), overnachtingen voorstellen als een dag te lang wordt (hoogstens 3, zonder vaste vertrektijd eerst, nooit vanzelf toegevoegd; README 137) | Vooruit plannen | Should |
 | Optioneel account (Google, Apple, Facebook of code per mail) voor synchronisatie | Reis op meer apparaten | Should |
 | Doe mee: vertrektijden invullen per provincie | Hulp van de Facebookgroep | Should |
-| Camperprofiel met automatisch lengtefilter | Niet voor niets rijden | Should |
+| Camperprofiel voor de routeplanner (maten) en de kosten (verbruik). Geen filter op lengte: van te weinig plekken is de maximale lengte bekend (besluit Patrick, 3 december 2026, README 156); de plekpagina toont de lengte waar we hem kennen | Niet voor niets rijden | Should |
 | Kosten- en brandstoftracker, reisstatistieken | Overzicht van de reis | Should |
 | Samen een reis plannen (realtime) | Plannen met reisgenoten | Should |
 | Live drukte (meldingen van bezoekers) en pushmelding als een plek rustig wordt | Weten of er plek is | Could (niet per se nodig; werkt pas met veel bezoekers) |

@@ -8,6 +8,18 @@ import { cleanExpenses, type Expense } from "./expenses";
 import { cleanRouteEnds, cleanRoutePrefs, DEFAULT_ROUTE_PREFS, EMPTY_ENDS, type RouteEnds, type RoutePrefs } from "./route-prefs";
 import { createLocalStore, onStorageFailure, storageFailed, type StoreOptions } from "./local-store";
 import { addPoint, newPointSlug, removeNote, saveNote, type Stop, type TripNote, type TripPoint } from "./trip-merge";
+import {
+  createList,
+  decodeLists,
+  deleteList,
+  EMPTY_LISTS,
+  newListId,
+  removeEverywhere,
+  renameList,
+  toggleInList,
+  type ListError,
+  type SavedLists,
+} from "./saved-lists";
 import { addRecent, decodeRecentPlaces, decodeRecentSearches, type RecentPlace, type RecentSearch } from "./recent";
 import {
   activeTrip,
@@ -67,7 +79,6 @@ export function writeTripStops(id: string, stops: TripStop[]) {
 }
 
 /** De reis die nu open staat (buiten React, bijvoorbeeld na een await) */
-export const readTrip = () => activeTrip(tripsStore.read()).stops;
 export const writeTrip = (next: TripStop[]) => writeTripStops(activeTrip(tripsStore.read()).id, next);
 
 /**
@@ -144,6 +155,82 @@ export function useTrip() {
     },
     replace: writeTrip,
     clear: () => set([]),
+  };
+}
+
+// ── Bewaard ─────────────────────────────────────────────────────────────────
+// Bewaren ("vind ik leuk") staat los van de route (Mijn reis): besluit Patrick, 1 december 2026. Het hartje bewaart,
+// "Aan route toevoegen" zet een plek in de route. Alleen op dit toestel. Nieuwste eerst.
+// null = nog nooit geschreven: dan zijn de plekken uit je reizen je bewaarde plekken (wie vóór de splitsing iets met het
+// hartje bewaarde, raakt niets kwijt). De eerste wijziging schrijft de lijst vast.
+
+const savedStore = createStore<string[] | null>("vrijstaan:bewaarde-plekken", null, (v): v is string[] | null =>
+  v === null || (Array.isArray(v) && v.every((s) => typeof s === "string" && s.length <= 120)),
+);
+
+/** Plekken uit alle reizen op dit toestel, zonder eigen punten en zonder dubbelen */
+export function savedFromTrips(list: TripList): string[] {
+  const out: string[] = [];
+  for (const t of list.trips) for (const s of t.stops) if (!s.point && !out.includes(s.slug)) out.push(s.slug);
+  return out;
+}
+
+const currentSaved = () => savedStore.read() ?? savedFromTrips(tripsStore.read());
+const saveSlug = (slug: string) => {
+  const now = currentSaved();
+  if (!now.includes(slug)) savedStore.write([slug, ...now].slice(0, 500));
+};
+const unsaveSlug = (slug: string) => {
+  savedStore.write(currentSaved().filter((s) => s !== slug));
+  listsStore.write(removeEverywhere(listsStore.read(), slug));
+};
+
+export function useSaved() {
+  const stored = savedStore.use();
+  const trips = tripsStore.use();
+  const slugs = stored ?? savedFromTrips(trips);
+  return {
+    slugs,
+    has: (slug: string) => slugs.includes(slug),
+    save: saveSlug,
+    toggle: (slug: string) => (currentSaved().includes(slug) ? unsaveSlug(slug) : saveSlug(slug)),
+    /** Niet meer bewaren: ook uit elke eigen lijst */
+    remove: unsaveSlug,
+  };
+}
+
+// ── Eigen lijsten binnen Bewaard (besluit Patrick, 3 december 2026) ──────
+
+const listsStore = createStore<SavedLists>("vrijstaan:bewaard-lijsten", EMPTY_LISTS, (v): v is SavedLists => decodeLists(v) !== undefined, {
+  decode: decodeLists,
+});
+
+export function useSavedLists() {
+  const all = listsStore.use();
+  return {
+    lists: all.lists,
+    /** Nieuwe lijst; met `slug` komt die plek er meteen in (en is dan ook bewaard) */
+    create: (name: string, slug?: string): { id: string } | { error: ListError } => {
+      const r = createList(listsStore.read(), name, newListId(), slug);
+      if ("error" in r) return r;
+      listsStore.write(r.next);
+      if (slug) saveSlug(slug);
+      return { id: r.id };
+    },
+    rename: (id: string, name: string): { error: ListError } | null => {
+      const r = renameList(listsStore.read(), id, name);
+      if ("error" in r) return r;
+      listsStore.write(r);
+      return null;
+    },
+    remove: (id: string) => listsStore.write(deleteList(listsStore.read(), id)),
+    /** Plek in of uit een lijst; erin zetten bewaart hem ook */
+    toggle: (id: string, slug: string) => {
+      const next = toggleInList(listsStore.read(), id, slug);
+      listsStore.write(next);
+      if (next.lists.some((l) => l.id === id && l.slugs.includes(slug))) saveSlug(slug);
+    },
+    has: (id: string, slug: string) => all.lists.some((l) => l.id === id && l.slugs.includes(slug)),
   };
 }
 
@@ -374,10 +461,6 @@ export function readTripPlacesCopy(): TripPlacesCopy {
   } catch {
     return { places: [], savedAt: null };
   }
-}
-
-export function readTripPlaces(): PlaceSummary[] {
-  return readTripPlacesCopy().places;
 }
 
 // ── Welkom (onboarding) ─────────────────────────────────────────────────────

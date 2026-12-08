@@ -7,9 +7,8 @@ import { departureKind, FACILITIES, openStatus, type DepartureFacts } from "@/li
 import { looksLikeGraphic, upgradePhotoUrl } from "@/lib/photos";
 import { distanceKm, formatKm } from "@/lib/geo";
 import { useMyLocation } from "@/lib/my-location";
-import { arrivalText, cardPrice, departureShort, eur, scoreLabel, scoreWord } from "@/lib/format";
-import { nightTotal, TOTAL_PERSONS } from "@/lib/trip-extras";
-import { useTrip } from "@/lib/store";
+import { arrivalText, cardPrice, departureShort, scoreLabel, scoreWord } from "@/lib/format";
+import { useSaved, useTrip } from "@/lib/store";
 import { isIncomplete } from "@/lib/place-status";
 import { useHydrated } from "@/lib/use-media";
 import { track } from "@/lib/track";
@@ -20,6 +19,7 @@ import { Icon } from "./icons";
 import { QuickMenu, useLongPress } from "./quick-menu";
 import { KIND_SIGN, Sign, type SignName } from "./sign";
 import { NavigateButton } from "./navigate";
+import { SaveListsSheet } from "./save-lists-sheet";
 
 // ── Foto met nette terugval ─────────────────────────────────────────────────
 
@@ -38,6 +38,24 @@ export function fullPhotoSources(src: string): string[] {
   return [...new Set([...(ownStorage ? [] : [photoProxy(upgraded, 2000).replace("&fit=cover", "&fit=inside")]), upgraded, src])];
 }
 
+/**
+ * Fotomaten (breedte van de verkleinde WebP). Telefoon = smaller dan sm (640 px): daar is het vak kleiner, dus een
+ * kleinere foto via <picture> (meting 30 november 2026, trage 4G: zoekfoto's 69% en de galerijfoto 42% minder bytes).
+ * - thumb: vak van 64 px (Mijn reis, kaartpaneel)
+ * - row: rij in de zoeklijst, 84 × 63 px op de telefoon, 144 px breed vanaf sm
+ * - small: kaart (16:10) over de volle breedte van de telefoon of in een raster
+ * - large: galerij op de plekpagina; op de telefoon 960 (ruim 2× scherp op 412 px), groter 1280
+ */
+const PHOTO_WIDTH = {
+  thumb: { all: 320 },
+  row: { all: 640, phone: 320 },
+  small: { all: 640 },
+  large: { all: 1280, phone: 960 },
+} satisfies Record<string, { all: number; phone?: number }>;
+type PhotoSize = keyof typeof PHOTO_WIDTH;
+const PHONE_MEDIA = "(max-width: 639.98px)";
+const photoWidths = (size: PhotoSize): { all: number; phone?: number } => PHOTO_WIDTH[size];
+
 export function PlacePhoto({
   src,
   alt,
@@ -47,26 +65,34 @@ export function PlacePhoto({
   sizes = "small",
   eager = sizes === "large",
   onFail,
+  onLoad,
 }: {
   src?: string;
   alt: string;
   kind?: string;
   town?: string;
   className?: string;
-  sizes?: "small" | "large";
+  sizes?: PhotoSize;
   /** Bovenaan de pagina: meteen laden (grootste beeld bij openen, LCP) */
   eager?: boolean;
   onFail?: () => void;
+  /** De foto staat (scherp genoeg) in beeld */
+  onLoad?: () => void;
 }) {
   // Volgorde: verkleinde WebP van de grote versie (wsrv.nl), de grote versie zelf, het origineel van de site.
   // wsrv.nl vergroot nooit (&we), dus de echte breedte blijft meetbaar voor de scherptecheck hieronder. Bewust geen
-  // srcset: daarmee rekent de browser naturalWidth om naar schermpixels en lijkt elke foto te klein.
-  const w = sizes === "large" ? 1280 : 640;
+  // srcset met breedtes: daarmee rekent de browser naturalWidth om naar schermpixels en lijkt elke foto te klein. Een
+  // <source> per schermbreedte zonder breedte-aanduiding houdt naturalWidth gelijk aan de echte pixels.
+  const { all: w, phone: phoneW } = photoWidths(sizes);
   const upgraded = src ? upgradePhotoUrl(src) : undefined;
   const ownStorage = !!src?.startsWith(`${SUPABASE_URL}/storage/`);
   const sources = src && upgraded ? [...new Set([...(ownStorage ? [] : [photoProxy(upgraded, w)]), upgraded, src])] : [];
+  // Kleinere WebP voor de telefoon; alleen bij de eerste bron (mislukt die, dan valt ook deze af)
+  const phoneSrc = !ownStorage && upgraded && phoneW ? photoProxy(upgraded, phoneW) : undefined;
   const [stage, setStage] = useState(0);
   const [failed, setFailed] = useState(false);
+  // Welke bron de browser koos (telefoon of groter), voor de vervaagde rand bij een passend getoonde foto
+  const [shown, setShown] = useState<string>();
   // Logo, tekening of een foto met een heel andere verhouding: passend tonen in plaats van half bijsnijden
   const [fit, setFit] = useState<"cover" | "photo" | "graphic">(src && looksLikeGraphic(src) ? "graphic" : "cover");
   const ref = useRef<HTMLImageElement>(null);
@@ -87,6 +113,7 @@ export function PlacePhoto({
       onFail?.();
       return;
     }
+    setShown(img.currentSrc || undefined);
     const ratio = img.naturalWidth / img.naturalHeight;
     const box = img.parentElement ? img.parentElement.clientWidth / Math.max(1, img.parentElement.clientHeight) : 1.6;
     // Een PNG die groot is en een fotoverhouding heeft, is een foto (luchtfoto, sfeerbeeld), geen logo
@@ -94,9 +121,10 @@ export function PlacePhoto({
       setFit("cover");
       return;
     }
+    onLoad?.();
     // Alleen in de grote galerij; een smalle kaartfoto mag gewoon bijgesneden worden
     if (sizes === "large" && fit === "cover" && (ratio / box > 1.8 || box / ratio > 1.45)) setFit("photo");
-  }, [sizes, onFail, fit, src]);
+  }, [sizes, onFail, onLoad, fit, src]);
   // Een foto die al vóór de hydratatie laadde of faalde, mist het load- of error-event
   useEffect(() => {
     const img = ref.current;
@@ -122,12 +150,13 @@ export function PlacePhoto({
       {/* Bij een passend getoonde foto vult een vervaagde kopie de randen, zodat er geen lege balken staan */}
       {fit === "photo" && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={current} alt="" aria-hidden="true" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-xl" />
+        <img src={shown ?? current} alt="" aria-hidden="true" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-xl" />
       )}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {/* contents: de picture telt niet mee in de opmaak, de foto vult het vak zoals voorheen */}
+      <picture key={current} className="contents">
+      {stage === 0 && phoneSrc && <source media={PHONE_MEDIA} srcSet={phoneSrc} />}
       <img
         ref={ref}
-        key={current}
         src={current}
         alt={alt}
         loading={eager ? "eager" : "lazy"}
@@ -138,22 +167,47 @@ export function PlacePhoto({
         onLoad={loaded}
         className={`relative h-full w-full ${fit === "cover" ? "object-cover" : fit === "graphic" ? "object-contain p-[8%]" : "object-contain"}`}
       />
+      </picture>
     </div>
   );
 }
 
 /** Foto met bronvermelding; de vermelding verdwijnt als de foto niet laadt (dan staat er een tekening) */
-export function CreditedPhoto({ src, alt, credit, className = "" }: { src?: string; alt: string; credit?: string; className?: string }) {
-  const [failed, setFailed] = useState(false);
-  const onFail = useCallback(() => setFailed(true), []);
+/**
+ * Bestemmingstegel-foto op de start met naam, aantal en bronvermelding. Laadt een foto niet, dan de volgende kandidaat
+ * (design-audit 26 november 2026: Zeeland stond zonder foto tussen tegels met foto). De bron staat als rustige regel
+ * onder het aantal, zonder eigen vlak, zodat hij nooit over de tekst valt.
+ */
+export function CreditedPhoto({
+  photos,
+  alt,
+  title,
+  subtitle,
+  className = "",
+  eager = false,
+}: {
+  photos: { src: string; credit?: string }[];
+  alt: string;
+  title: string;
+  subtitle: string;
+  className?: string;
+  /** Bovenin beeld: meteen en met voorrang laden */
+  eager?: boolean;
+}) {
+  const [index, setIndex] = useState(0);
+  const onFail = useCallback(() => setIndex((i) => i + 1), []);
+  const photo = photos[index];
   return (
     <>
-      <PlacePhoto src={src} alt={alt} className={className} onFail={onFail} />
-      {src && credit && !failed && (
-        <span className="absolute top-2 right-2 max-w-[70%] truncate rounded-md bg-black/55 px-2 py-0.5 text-sm text-white">
-          Foto: {credit}
-        </span>
-      )}
+      <PlacePhoto key={photo?.src ?? "leeg"} src={photo?.src} alt={alt} className={className} eager={eager} onFail={onFail} />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#14281d]/80 via-[#14281d]/20 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4">
+        <h3 className="font-display text-h3 font-semibold text-[#fffcf6]">{title}</h3>
+        <p className="text-sm font-semibold text-[#efe9dc]">{subtitle}</p>
+        {/* Eén regel: een webadres midden in het woord breken is lelijker dan afkappen; de hele bron staat in title
+            (tekstcheck 27 november 2026) */}
+        {photo?.credit && <p className="truncate text-sm text-[#efe9dc]/85" title={`Foto: ${photo.credit}`}>Foto: {photo.credit}</p>}
+      </div>
     </>
   );
 }
@@ -184,39 +238,70 @@ export function ScoreBadge({ avg, count, size = "md" }: { avg?: number; count: n
 // ── Bewaren ─────────────────────────────────────────────────────────────────
 
 /**
- * Hartje: bewaren in Mijn reis. De naam van de knop noemt de plek en blijft gelijk; aria-pressed zegt of hij bewaard is
- * (review november R55, anders hoort een schermlezer in een lijst tien keer "Bewaren in mijn reis"). De brede knop op
- * de plekpagina houdt zijn zichtbare tekst als naam (WCAG 2.5.3); daar staat de plek al in de kop.
+ * Hartje: bewaren ("vind ik leuk"), los van de route (besluit Patrick, 1 december 2026). De naam van de knop noemt de
+ * plek en blijft gelijk; aria-pressed zegt of hij bewaard is (review november R55). De brede knop op de plekpagina houdt
+ * zijn zichtbare tekst als naam (WCAG 2.5.3); daar staat de plek al in de kop.
  */
-export function SaveButton({ slug, name, variant = "icon" }: { slug: string; name: string; variant?: "icon" | "full" | "plain" | "bar" | "tile" }) {
-  const trip = useTrip();
-  const saved = trip.has(slug);
+export function SaveButton(props: { slug: string; name: string; variant?: "icon" | "full" | "plain" | "bar" | "tile" }) {
+  const [open, setOpen] = useState(false);
+  // De pop-up (en zijn abonnement op de lijsten) pas na de eerste tik: anders luistert elke kaart in een lange lijst mee
+  const [used, setUsed] = useState(false);
+  return (
+    <>
+      <SaveHeart
+        {...props}
+        onOpen={() => {
+          setUsed(true);
+          setOpen(true);
+        }}
+      />
+      {/* De pop-up staat in een portal, maar React-events borrelen toch naar de kaart of rij eromheen (link, lang
+          indrukken, hover op de kaart). Hier houden ze op. */}
+      {used && (
+        <span className="contents" onClick={stop} onPointerDown={stop} onPointerUp={stop} onMouseDown={stop} onContextMenu={stop} onKeyDown={stop}>
+          <SaveListsSheet open={open} onClose={() => setOpen(false)} slug={props.slug} name={props.name} />
+        </span>
+      )}
+    </>
+  );
+}
+
+const stop = (e: React.SyntheticEvent) => e.stopPropagation();
+
+/**
+ * Het hartje zelf. Leeg: bewaart meteen en opent de pop-up met lijsten (besluit Patrick, 3 december 2026, zoals bij een
+ * webwinkel). Vol: opent de pop-up, met daarin "Niet meer bewaren". De pop-up vervangt de melding "Bewaard".
+ */
+function SaveHeart({ slug, name, variant = "icon", onOpen }: { slug: string; name: string; variant?: "icon" | "full" | "plain" | "bar" | "tile"; onOpen: () => void }) {
+  const list = useSaved();
+  const saved = list.has(slug);
   const toggle = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    trip.toggle(slug);
     if (!saved) {
+      list.save(slug);
       track("save", { slug });
-      window.dispatchEvent(new CustomEvent("vrijstaan:bewaard"));
     }
+    onOpen();
   };
   if (variant === "tile")
     return (
-      <button type="button" onClick={toggle} aria-pressed={saved} className={`${ACTION_TILE} aria-pressed:border-forest aria-pressed:bg-forest-tint aria-pressed:text-forest`}>
+      <button type="button" onClick={toggle} aria-pressed={saved} aria-haspopup="dialog" className={`${ACTION_TILE} aria-pressed:border-forest aria-pressed:bg-forest-tint aria-pressed:text-forest`}>
         <Icon name="heart" size={21} filled={saved} className={saved ? "animate-pop" : ""} />
-        {saved ? "Bewaard" : "Bewaar"}
+        {saved ? "Bewaard" : "Bewaren"}
       </button>
     );
   if (variant === "full")
     return (
       <button
+        aria-haspopup="dialog"
         type="button"
         onClick={toggle}
         aria-pressed={saved}
         className="flex h-12 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 font-semibold transition-colors hover:border-forest aria-pressed:border-forest aria-pressed:bg-forest-tint aria-pressed:text-forest"
       >
         <Icon name="heart" size={20} filled={saved} className={saved ? "animate-pop" : ""} />
-        {saved ? "Bewaard" : "Bewaar"}
+        {saved ? "Bewaard" : "Bewaren"}
       </button>
     );
   return (
@@ -224,13 +309,46 @@ export function SaveButton({ slug, name, variant = "icon" }: { slug: string; nam
       type="button"
       onClick={toggle}
       aria-pressed={saved}
-      aria-label={`${name} bewaren in Mijn reis`}
+      aria-haspopup="dialog"
+      aria-label={`${name} bewaren`}
       // "bar": zelfde vierkant met rand als bellen en website in de actiebalk; "icon": op een foto, daar helpt de schaduw
       className={`grid h-11 w-11 place-items-center transition-transform active:scale-90 ${
         variant === "bar" ? "rounded-lg border border-line bg-surface" : variant === "plain" ? "rounded-full" : "rounded-full bg-surface/95 shadow-lift"
       }`}
     >
       <Icon name="heart" size={21} filled={saved} className={saved ? "animate-pop text-forest" : "text-ink"} />
+    </button>
+  );
+}
+
+/**
+ * Plek in de route (Mijn reis) zetten of eruit halen. Los van bewaren: een route is de volgorde waarin je rijdt.
+ * `compact`: kleinere knop in een lijst (Bewaard).
+ */
+export function RouteButton({ slug, name, compact = false }: { slug: string; name: string; compact?: boolean }) {
+  const trip = useTrip();
+  const inRoute = trip.has(slug);
+  const toggle = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    trip.toggle(slug);
+    if (!inRoute) window.dispatchEvent(new CustomEvent("vrijstaan:bewaard", { detail: { kind: "route" } }));
+  };
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-pressed={inRoute}
+      aria-label={compact ? `${name} ${inRoute ? "staat in je route" : "aan route toevoegen"}` : undefined}
+      // In een lijst (compact) een rustige tekstknop zonder rand: anders lijkt elke rij een extra hoofdknop te hebben
+      className={
+        compact
+          ? "-mr-2 flex h-11 items-center gap-1.5 rounded-md px-2 font-semibold text-forest hover:bg-sunken aria-pressed:text-ink-2"
+          : "flex h-12 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 font-semibold transition-colors hover:border-forest aria-pressed:border-forest aria-pressed:bg-forest-tint aria-pressed:text-forest"
+      }
+    >
+      <Icon name={inRoute ? "check" : "route"} size={compact ? 18 : 20} />
+      {inRoute ? "In je route" : "Aan route toevoegen"}
     </button>
   );
 }
@@ -286,11 +404,14 @@ export function PlaceCard({
   onHover,
   layout = "row",
   eager,
+  leadDistance = false,
 }: {
   place: PlaceSummary;
   km?: number;
   /** Eigen afstandstekst (bijv. echte rijtijd); vervangt de hemelsbrede afstand */
   distanceLabel?: React.ReactNode;
+  /** Afstand direct onder de naam in plaats van onderaan (Dichtbij: rijtijd is daar het hoofdgegeven) */
+  leadDistance?: boolean;
   active?: boolean;
   onHover?: (slug: string | null) => void;
   layout?: "row" | "stack";
@@ -315,7 +436,7 @@ export function PlaceCard({
       )
     ));
   const arrival = arrivalShort(place);
-  if (!stack) return <PlaceRow place={place} distance={distance} active={active} onHover={onHover} eager={eager} />;
+  if (!stack) return <PlaceRow place={place} distance={distance} active={active} onHover={onHover} eager={eager} leadDistance={leadDistance} />;
   const hasWhen = Boolean(departureShort(place) || isIncomplete(place) || arrival);
   return (
     <article
@@ -353,7 +474,7 @@ export function PlaceCard({
       </div>
       {/* Waar: naam, soort en plaats, afstand */}
       <div className="min-w-0 px-4 pt-2">
-        <h3 className="line-clamp-2 font-display text-h3 font-semibold text-ink" title={place.name}>
+        <h3 className="line-clamp-2 font-display text-h3 font-semibold text-ink hyphens-auto" title={place.name}>
           <Link href={`/plek/${place.slug}`} className="after:absolute after:inset-0 focus-visible:outline-none" prefetch={false}>
             {place.name}
           </Link>
@@ -388,12 +509,14 @@ function PlaceRow({
   active,
   onHover,
   eager,
+  leadDistance = false,
 }: {
   place: PlaceSummary;
   distance: React.ReactNode;
   active?: boolean;
   onHover?: (slug: string | null) => void;
   eager?: boolean;
+  leadDistance?: boolean;
 }) {
   // Lang indrukken of rechtsklikken: snelmenu (G5)
   const [menu, setMenu] = useState(false);
@@ -408,15 +531,16 @@ function PlaceRow({
       onMouseLeave={() => onHover?.(null)}
       // Eén lijst met een lijn onder elke rij (besluit eigenaar 30 oktober en 1 november 2026): geen kaartjes, geen schaduw.
       // De lijn tekent de lijst (ResultList); de actieve rij (kaart) krijgt een bosgroene streep links.
-      className={`group relative flex min-h-[6.5rem] gap-3 py-2.5 select-none [-webkit-touch-callout:none] transition-colors duration-150 has-[a:focus-visible]:outline-3 has-[a:focus-visible]:-outline-offset-3 has-[a:focus-visible]:outline-forest ${
+      className={`group relative flex min-h-24 gap-3 py-3 select-none [-webkit-touch-callout:none] transition-colors duration-150 has-[a:focus-visible]:outline-3 has-[a:focus-visible]:-outline-offset-3 has-[a:focus-visible]:outline-forest ${
         active ? "bg-forest-tint shadow-[inset_3px_0_0_var(--color-forest)]" : "hover:bg-sunken/50"
       }`}
     >
-      {/* Hooguit 30% van de rij: met grote tekst op een smal scherm houdt de tekst zo ruimte (R31) */}
-      <div className="relative w-[min(6rem,30%)] shrink-0 self-stretch overflow-hidden rounded-md sm:w-36">
+      {/* Telefoon: vaste foto van 84 × 63 px (4:3, UI/UX-plan T9), hooguit 30% van de rij zodat grote tekst ruimte houdt
+          (R31); vanaf sm 144 px breed over de hele rijhoogte */}
+      <div className="relative h-[3.9375rem] w-[min(5.25rem,30%)] shrink-0 self-start overflow-hidden rounded-md sm:h-auto sm:w-36 sm:self-stretch">
         <ViewTransition name={`foto-${place.slug}`} share="photo-morph" default="none">
           {/* Absoluut: de foto bepaalt de hoogte van de rij niet, dus elke rij is even hoog (R55) */}
-          <PlacePhoto src={place.imageUrl} alt={`Foto van ${place.name}`} kind={place.kind} town={place.town} eager={eager} className="absolute inset-0 h-full w-full" />
+          <PlacePhoto src={place.imageUrl} alt={`Foto van ${place.name}`} kind={place.kind} town={place.town} sizes="row" eager={eager} className="absolute inset-0 h-full w-full" />
         </ViewTransition>
       </div>
       {/* Vertrektijd is het kernfeit: de regel krijgt de hele breedte naast de foto, alleen het hartje staat ernaast.
@@ -434,12 +558,13 @@ function PlaceRow({
         {/* Past de prijs er niet naast (grote tekst), dan gaat hij eronder */}
         <div className="flex min-w-0 flex-1 flex-wrap gap-x-2">
         <div className="flex min-w-0 flex-[1_1_6rem] flex-col gap-0.5">
-          <h3 className="truncate font-display text-h3 font-semibold text-ink">
+          <h3 className="line-clamp-3 font-display text-h3 font-semibold text-ink hyphens-auto">
             <Link href={`/plek/${place.slug}`} className="after:absolute after:inset-0 focus-visible:outline-none" prefetch={false}>
               {place.name}
             </Link>
           </h3>
-          <p className="truncate text-sm text-ink-2" title={`${place.town}, ${place.province}`}>
+          {leadDistance && distance && <p className="truncate text-ink" data-testid="lead-distance">{distance}</p>}
+          <p className="line-clamp-2 text-sm text-ink-2" title={`${place.town}, ${place.province}`}>
             {place.kind ? KIND_LABEL[place.kind] : "Camperplaats"} in {place.town}
           </p>
           <div className="mt-auto flex min-w-0 items-center gap-2 text-sm">
@@ -449,7 +574,7 @@ function PlaceRow({
                 <span className="text-muted">({place.ratingCount})</span>
               </span>
             ) : null}
-            {distance && <span className="truncate font-semibold text-ink-2">{distance}</span>}
+            {distance && !leadDistance && <span className="truncate font-semibold text-ink-2">{distance}</span>}
             <OpenChip place={place} onlyClosed />
           </div>
         </div>
@@ -463,20 +588,14 @@ function PlaceRow({
   );
 }
 
-/** Prijs in de rij: het bedrag en één regel eronder (totaal voor 2 personen, toeslagen of per nacht) */
+/**
+ * Prijs in de rij: één duidelijke prijsregel (UI/UX-plan T26, 26 november 2026): het bedrag met "per nacht", of
+ * "+ toeslagen" als er toeslagen bij komen. Het totaal voor 2 personen staat op de plekpagina.
+ */
 function RowPrice({ place }: { place: PlaceSummary }) {
   const price = cardPrice(place);
   if (!price) return <p className="max-w-16 text-right text-sm leading-tight text-muted">Prijs onbekend</p>;
-  const t = nightTotal(place);
-  const total = t.total !== undefined && t.parts.length > 1 ? t.total : undefined;
-  const sub =
-    total !== undefined
-      ? `${TOTAL_PERSONS} pers. ${t.from ? "vanaf " : ""}${eur(total)}`
-      : price.extras || place.touristTaxIncluded === false
-        ? "+ toeslagen"
-        : price.perNight
-          ? "per nacht"
-          : undefined;
+  const sub = price.extras || place.touristTaxIncluded === false ? "+ toeslagen" : price.perNight ? "per nacht" : undefined;
   return (
     <div className="text-right leading-tight">
       <p className="font-display text-lg leading-none font-semibold text-ink tabular-nums">{price.value}</p>
@@ -485,10 +604,40 @@ function RowPrice({ place }: { place: PlaceSummary }) {
   );
 }
 
+/**
+ * Laadstaat van een lijst met plekken: rijen in de vorm van de echte lijst, zodat er niets verspringt als de plekken
+ * binnenkomen (Patrick, 1 december 2026: "ik mis een goede skeleton"). Voor schermlezers één korte melding.
+ */
+export function ListSkeleton({ rows = 4, label = "Plekken laden…" }: { rows?: number; label?: string }) {
+  return (
+    <div role="status" aria-label={label} className="border-t border-line">
+      <span className="sr-only">{label}</span>
+      {Array.from({ length: rows }, (_, i) => (
+        <CardSkeleton key={i} />
+      ))}
+    </div>
+  );
+}
+
+/** Laadstaat van de route (Mijn reis): kop, samenvatting, tabs en stops in de echte vorm */
+export function TripSkeleton() {
+  return (
+    <div className="mx-auto max-w-6xl px-3 pt-3 min-[360px]:px-4 sm:px-6 sm:pt-5">
+      <div className="h-12 max-w-md animate-pulse rounded-lg bg-sunken" />
+      <div className="mt-6 h-8 w-40 animate-pulse rounded bg-sunken" />
+      <div className="mt-3 h-4 w-56 animate-pulse rounded bg-sunken" />
+      <div className="mt-6 h-12 animate-pulse border-b border-line" />
+      <div className="mt-4 max-w-3xl">
+        <ListSkeleton rows={3} label="Je route laden…" />
+      </div>
+    </div>
+  );
+}
+
 export function CardSkeleton() {
   return (
-    <div className="flex gap-3 border-b border-line py-2.5">
-      <div className="h-[5.75rem] w-24 shrink-0 animate-pulse rounded-md bg-sunken sm:w-36" />
+    <div className="flex min-h-24 gap-3 border-b border-line py-3">
+      <div className="h-[3.9375rem] w-21 shrink-0 animate-pulse rounded-md bg-sunken sm:h-[5.75rem] sm:w-36" />
       <div className="flex-1 space-y-3 py-1">
         <div className="h-4 w-24 animate-pulse rounded bg-sunken" />
         <div className="h-6 w-3/4 animate-pulse rounded bg-sunken" />
@@ -522,7 +671,23 @@ export function DepartureChip({ place, compact = false }: { place: DepartureFact
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-sm leading-tight font-semibold ${style} ${compact ? "max-w-full self-start" : ""}`}>
       <Sign name="clock" size={16} state={kind === "vrij" || kind === "uitslapers" ? "on" : "unknown"} tone={kind === "uitslapers" ? "lake" : "forest"} />
-      {compact ? <span className="truncate" title={label}>{label}</span> : label}
+      {/* Nooit afkappen: liever een tweede regel dan "Geen vaste vertr…" (stijlgids §11a) */}
+      {/* In een lijst kort: de groene badge zegt al dat er geen vaste tijd is; zo past hij op één regel en blijven rijen
+          even hoog (R55). De plekpagina toont de hele zin. */}
+      {compact ? <span className="min-w-0">{label === "Per 24 uur, geen vaste tijd" ? "Per 24 uur" : label}</span> : label}
+    </span>
+  );
+}
+
+/** Prijs op één regel ("vanaf € 18 per nacht"), voor het kaartpaneel waar de ruimte krap is */
+function InlinePrice({ place }: { place: PlaceSummary }) {
+  const price = cardPrice(place);
+  if (!price) return <span className="text-sm text-muted">Prijs onbekend</span>;
+  const sub = price.extras || place.touristTaxIncluded === false ? "+ toeslagen" : price.perNight ? "per nacht" : undefined;
+  return (
+    <span className="whitespace-nowrap">
+      <span className="font-display text-h3 font-semibold text-ink">{price.value}</span>
+      {sub && <span className="ml-1 text-sm text-ink-2">{sub}</span>}
     </span>
   );
 }
@@ -530,30 +695,21 @@ export function DepartureChip({ place, compact = false }: { place: DepartureFact
 function CardPrice({ place }: { place: PlaceSummary }) {
   const price = cardPrice(place);
   if (!price) return <p className="ml-auto max-w-20 shrink-0 text-right text-sm leading-tight text-muted">Prijs onbekend</p>;
-  // Toeslagen bekend (toeristenbelasting apart, extra persoon, hond …): klein onder de prijs, details op de plekpagina.
-  // Staat elk onderdeel vast, dan het totaal voor 2 personen met toeristenbelasting en stroom.
-  const t = nightTotal(place);
-  const total = t.total !== undefined && t.parts.length > 1 ? t.total : undefined;
-  const surcharges = total === undefined && (price.extras || place.touristTaxIncluded === false);
+  // Eén prijsregel, net als in de rij (UI/UX-plan T26): "+ toeslagen" als er iets bij komt, anders "per nacht".
+  // Het totaal voor 2 personen met toeristenbelasting en stroom staat op de plekpagina.
+  const sub = price.extras || place.touristTaxIncluded === false ? "+ toeslagen" : price.perNight ? "per nacht" : undefined;
   return (
     <div className="ml-auto shrink-0 text-right leading-tight">
       {place.priceFrom && <p className="text-sm text-muted">vanaf</p>}
       <p className="font-display text-xl leading-none font-semibold text-ink sm:text-2xl">{place.priceFrom ? price.value.replace(/^vanaf /, "") : price.value}</p>
-      {price.perNight && <p className="mt-0.5 text-sm text-muted">per nacht</p>}
-      {total !== undefined && (
-        <p className="text-sm text-muted">
-          {TOTAL_PERSONS} pers. {t.from ? "vanaf " : ""}
-          <span className="font-semibold text-ink-2">{eur(total)}</span>
-        </p>
-      )}
-      {surcharges && <p className="text-sm text-muted">+ toeslagen</p>}
+      {sub && <p className="mt-0.5 text-sm text-muted">{sub}</p>}
     </div>
   );
 }
 
 /**
  * Gekozen plek onderaan de kaart (concept "Kaart eerst", 29 oktober 2026): na een tik op een stip schuift één plek
- * omhoog met wat je onderweg wilt weten (vertrek, aankomst, prijs) en de knoppen Route en Bekijk plek. Vervangt op de
+ * omhoog met wat je onderweg wilt weten (vertrek, aankomst, prijs) en de knoppen Route openen en Bekijk plek, plus het hartje. Vervangt op de
  * telefoon de kleine popup van de kaart.
  */
 /** Hoe ver je het paneel moet vegen (px): omhoog opent de plek, omlaag sluit het */
@@ -569,8 +725,11 @@ export function MapPick({
   onPrev,
   onNext,
   position,
+  drive,
 }: {
   place: PlaceSummary;
+  /** Rijtijd vanaf je locatie (Dichtbij), onder de naam */
+  drive?: React.ReactNode;
   onClose: () => void;
   /** Vorige en volgende plek in de volgorde van de lijst (G3); ook met opzij vegen */
   onPrev?: () => void;
@@ -582,7 +741,7 @@ export function MapPick({
   const router = useRouter();
   const href = `/plek/${place.slug}`;
   // Vegen zoals in een kaart-app (redesign 18 november 2026): omhoog naar de plekpagina, omlaag dicht. De knoppen
-  // Route en Bekijk plek blijven de gewone weg; vegen is een snelkoppeling. Opzij vegen: vorige of volgende plek (G3).
+  // Route openen en Bekijk plek blijven de gewone weg; vegen is een snelkoppeling. Opzij vegen: vorige of volgende plek (G3).
   const drag = useRef<{ id: number; y: number; x: number; moved: boolean; axis?: "x" | "y" } | null>(null);
   const [dy, setDy] = useState(0);
   const [dx, setDx] = useState(0);
@@ -651,49 +810,57 @@ export function MapPick({
         opacity: leaving ? 0 : dy > 0 ? Math.max(0.4, 1 - dy / 240) : undefined,
         transition: dragging ? "none" : "transform 220ms var(--ease-out), opacity 220ms var(--ease-out)",
       }}
-      className="animate-rise absolute inset-x-2 bottom-2 z-20 touch-none rounded-2xl bg-surface p-3 pt-2 shadow-float select-none"
+      // Boven de cookiebalk zolang die er staat (--cookie-banner-h, gezet door cookie-banner.tsx)
+      className="animate-rise absolute inset-x-2 bottom-[calc(0.5rem+var(--cookie-banner-h,0px))] z-20 touch-none rounded-2xl bg-surface p-3 pt-1 shadow-float select-none"
     >
-      {/* Greepje: zegt "je kunt dit omhoog vegen"; de knop Bekijk plek doet hetzelfde */}
-      <span aria-hidden="true" className="mx-auto mb-2 block h-1 w-10 rounded-full bg-line" />
-      <div className="flex gap-3">
-        <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-lg bg-sunken">
-          <PlacePhoto src={place.imageUrl} alt={`Foto van ${place.name}`} kind={place.kind} town={place.town} className="h-full w-full" />
-        </div>
-        <div className="min-w-0 flex-1 space-y-1 pr-9">
-          <h2 className="font-display text-h3 font-semibold">{place.name}</h2>
-          <p className="truncate text-sm text-ink-2">
-            {place.kind ? KIND_LABEL[place.kind] : "Camperplaats"} in {place.town}
-          </p>
-          <DepartureChip place={place} />
-          {arrival && <p className="text-sm text-ink-2">{arrival}</p>}
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Sluiten"
-          className="absolute top-2.5 right-1.5 grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-sunken"
-        >
-          <Icon name="x" size={18} />
-        </button>
-      </div>
-      <div className="mt-3 flex items-end justify-between gap-3">
-        <FacilitySigns place={place} max={4} size={22} />
-        <CardPrice place={place} />
-      </div>
-      {(onPrev || onNext) && (
-        <div className="mt-2 flex items-center justify-between text-sm">
+      {/* Compact (kaartronde 30 november 2026): bovenregel met vorige, greepje en positie, volgende en sluiten; geen
+          aparte rij met pijlen en geen voorzieningen meer, zodat Route openen ook op een iPhone SE in beeld blijft.
+          Greepje: zegt "je kunt dit omhoog vegen"; de knop Bekijk plek doet hetzelfde */}
+      <div className="-mx-1 flex h-11 items-center">
+        {onPrev || onNext ? (
           <button type="button" onClick={onPrev} disabled={!onPrev} aria-label="Vorige plek" className="grid h-11 w-11 place-items-center rounded-lg hover:bg-sunken disabled:opacity-30">
             <Icon name="chevronLeft" size={20} />
           </button>
-          {position && <span className="text-muted tabular-nums">{position}</span>}
+        ) : (
+          <span className="w-11" />
+        )}
+        <div className="flex flex-1 flex-col items-center gap-1">
+          <span aria-hidden="true" className="block h-1 w-10 rounded-full bg-line" />
+          {position && <span className="text-sm leading-none text-muted tabular-nums">{position}</span>}
+        </div>
+        {onPrev || onNext ? (
           <button type="button" onClick={onNext} disabled={!onNext} aria-label="Volgende plek" className="grid h-11 w-11 place-items-center rounded-lg hover:bg-sunken disabled:opacity-30">
             <Icon name="chevronRight" size={20} />
           </button>
+        ) : (
+          <span className="w-11" />
+        )}
+        <button type="button" onClick={onClose} aria-label="Sluiten" className="grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-sunken">
+          <Icon name="x" size={18} />
+        </button>
+      </div>
+      {/* Zelfde volgorde als de plekpagina: wat en waar, vertrek, prijs, aankomst */}
+      <div className="flex gap-3">
+        <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-sunken">
+          <PlacePhoto src={place.imageUrl} alt={`Foto van ${place.name}`} kind={place.kind} town={place.town} sizes="thumb" className="h-full w-full" />
         </div>
-      )}
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <NavigateButton to={place} slug={place.slug} className="flex h-12 items-center justify-center gap-2 rounded-lg bg-forest font-semibold text-on-forest hover:bg-forest-deep">
-          <Icon name="route" size={18} /> Route
+        <div className="min-w-0 flex-1 space-y-1">
+          <h2 className="line-clamp-2 font-display text-h3 font-semibold">{place.name}</h2>
+          {drive && <p className="text-ink">{drive}</p>}
+          <p className="truncate text-sm text-ink-2">
+            {place.kind ? KIND_LABEL[place.kind] : "Camperplaats"} in {place.town}
+          </p>
+        </div>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <DepartureChip place={place} />
+        <InlinePrice place={place} />
+      </div>
+      {arrival && <p className="mt-1 text-sm text-ink-2">{arrival}</p>}
+      <div className="mt-3 grid grid-cols-[1fr_1fr_auto] items-center gap-2">
+        {/* Onder 360 px zonder icoon, zodat "Route openen" op één regel past (iPhone SE) */}
+        <NavigateButton to={place} slug={place.slug} className="flex h-12 items-center justify-center gap-2 rounded-lg bg-forest px-2 font-semibold whitespace-nowrap text-on-forest hover:bg-forest-deep">
+          <Icon name="route" size={18} className="hidden min-[360px]:block" /> Route openen
         </NavigateButton>
         <Link
           href={`/plek/${place.slug}`}
@@ -701,6 +868,7 @@ export function MapPick({
         >
           Bekijk plek
         </Link>
+        <SaveButton slug={place.slug} name={place.name} variant="bar" />
       </div>
     </section>
   );

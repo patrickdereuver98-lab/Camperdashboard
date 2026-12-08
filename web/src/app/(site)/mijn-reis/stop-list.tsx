@@ -12,7 +12,8 @@ import type { CorridorHit } from "@/lib/route-corridor";
 import type { PlaceSummary } from "@/lib/types";
 import { Chip } from "@/components/chip";
 import { Icon } from "@/components/icons";
-import { OpenChip, PlacePhoto } from "@/components/place-ui";
+import { DepartureChip, OpenChip, PlacePhoto } from "@/components/place-ui";
+import { isIncomplete } from "@/lib/place-status";
 
 /**
  * Een stop zoals de lijst hem toont. Bij een eigen punt (`point`) is `place` alleen naam en ligging (zie `pointPlace`
@@ -33,6 +34,7 @@ export function LegRow({
   maxDriveMin,
   onFindStop,
   suggestions,
+  fromPlace,
 }: {
   leg?: Leg;
   plan?: LegPlan;
@@ -44,7 +46,11 @@ export function LegRow({
   onFindStop?: () => void;
   /** Voorstellen om te overnachten rond het punt waar de dag vol is (OvernightList) */
   suggestions?: React.ReactNode;
+  /** De plek waar je vertrekt (niet bij een beginpunt of eigen punt): zonder bekende vertrektijd is de aankomst onzeker */
+  fromPlace?: PlaceSummary;
 }) {
+  // Rekent de planning met jouw eigen vertrektijd omdat de plek er geen noemt? Dan is de aankomst niet betrouwbaar
+  const unreliable = !!plan && plan.departSource === "jij" && !!fromPlace && isIncomplete(fromPlace);
   return (
     <div className="flex gap-3 py-2 pl-5 text-sm text-ink-2" data-testid="leg">
       <span className="w-0 shrink-0 border-l-[3px] border-dotted border-forest" aria-hidden="true" />
@@ -63,6 +69,11 @@ export function LegRow({
             Vertrek {clock(plan.departMin)}
             {plan.departSource === "plek" ? " (uiterlijke vertrektijd van de plek)" : plan.departSource === "tussenstop" ? " na de tussenstop" : ""}, aankomst rond{" "}
             {clock(plan.arriveMin)}
+          </p>
+        )}
+        {unreliable && (
+          <p className="mt-1" data-testid="leg-unknown-departure">
+            We kunnen de aankomsttijd niet betrouwbaar berekenen omdat de vertrektijd van deze plek onbekend is.
           </p>
         )}
         {plan?.per24Until !== undefined && (
@@ -291,7 +302,18 @@ export function StopItem({
     <Reorder.Item value={s.slug} dragListener={false} dragControls={controls} onDragEnd={onDragEnd} className="relative list-none" data-testid="trip-stop">
       {legRow}
       <div className="rounded-lg border border-line bg-surface p-3">
-        <div className="flex gap-3">
+        <div className="relative flex gap-3">
+          {/* Uit de route halen: rechtsboven, meteen te vinden (Patrick, 1 december 2026: "ik kan niet snel dingen
+              verwijderen"); met Ongedaan maken */}
+          <button
+            type="button"
+            aria-label={`${s.place.name} verwijderen`}
+            title="Uit je route halen"
+            onClick={() => actions.remove(s.slug)}
+            className="absolute -top-1.5 -right-1.5 z-10 grid h-11 w-11 place-items-center rounded-lg text-ink-2 hover:bg-alert-tint hover:text-alert"
+          >
+            <Icon name="x" size={20} />
+          </button>
           <button
             type="button"
             aria-label={`${s.place.name} verslepen`}
@@ -311,7 +333,7 @@ export function StopItem({
             </div>
           ) : (
             <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg">
-              <PlacePhoto src={s.place.imageUrl} alt="" kind={s.place.kind} className="h-full w-full" />
+              <PlacePhoto src={s.place.imageUrl} alt="" kind={s.place.kind} sizes="thumb" className="h-full w-full" />
               <span className="absolute top-1 left-1 grid h-6 w-6 place-items-center rounded-full bg-forest font-display text-sm font-semibold text-on-forest">
                 {index + 1}
               </span>
@@ -319,11 +341,17 @@ export function StopItem({
           )}
           <div className="min-w-0 flex-1">
             {own ? (
-              <p className="truncate py-0.5 font-display text-[1.0625rem] font-semibold sm:text-lg">{s.place.name}</p>
+              <p className="truncate py-0.5 pr-10 font-display text-[1.0625rem] font-semibold sm:text-lg">{s.place.name}</p>
             ) : (
-              <Link href={`/plek/${s.slug}`} className="-my-2 block truncate py-2.5 font-display text-[1.0625rem] font-semibold hover:text-forest sm:text-lg">
+              <Link href={`/plek/${s.slug}`} className="-my-2 block truncate py-2.5 pr-10 font-display text-[1.0625rem] font-semibold hover:text-forest sm:text-lg">
                 {s.place.name}
               </Link>
+            )}
+            {/* Vertrektijd is het kernfeit, ook in Mijn reis (ontwerpronde 2, 26 november 2026) */}
+            {!own && (
+              <div className="mt-0.5 mb-1">
+                <DepartureChip place={s.place} compact />
+              </div>
             )}
             {dated ? (
               <p className="text-sm font-semibold text-ink-2" data-testid="stop-dates">
@@ -357,7 +385,8 @@ export function StopItem({
             </span>
           </p>
         )}
-        <div className="mt-2 flex items-center gap-1">
+        {/* flex-wrap: op 320 px passen nachten en de knoppen niet naast elkaar (QA 27 november 2026) */}
+        <div className="mt-2 flex flex-wrap items-center gap-1">
           <div className="flex items-center rounded-lg border border-line" role="group" aria-label={`Nachten bij ${s.place.name}`}>
             <button
               type="button"
@@ -393,14 +422,6 @@ export function StopItem({
               className="grid h-11 w-11 place-items-center rounded-lg hover:bg-sunken disabled:opacity-25"
             >
               <Icon name="chevronDown" />
-            </button>
-            <button
-              type="button"
-              aria-label={`${s.place.name} verwijderen`}
-              onClick={() => actions.remove(s.slug)}
-              className="grid h-11 w-11 place-items-center rounded-lg text-alert hover:bg-alert-tint"
-            >
-              <Icon name="trash" size={19} />
             </button>
           </div>
         </div>

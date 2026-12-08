@@ -34,5 +34,5 @@ test("reisstatistieken: kilometers, nachten, stroom en uitgaven", async ({ page 
 
 test("reisstatistieken zonder reis: uitleg en terug naar Mijn reis", async ({ page }) => {
   await page.goto("/mijn-reis/statistieken");
-  await expect(page.getByRole("link", { name: "Naar Mijn reis" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Naar je route" })).toBeVisible();
 });

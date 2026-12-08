@@ -4,6 +4,73 @@ Elke versie is een stand van `main` met een tag (bijvoorbeeld `v0.9.1`). Wat liv
 
 ## Volgende versie (in de maak)
 
+**Overpass-servers** (3 december 2026, README 160)
+- OSM-ophalen per provincie wisselt tussen overpass-api.de en maps.mail.ru; twee andere servers gaven alleen nog een
+  foutpagina. Geen zichtbare wijziging op de site.
+
+**Opruimronde** (3 december 2026)
+- Ongebruikte functies en CSS weg, één escape-functie in plaats van drie, `playwright` vastgelegd als devDependency.
+- Oude reviews, de audit van oktober en vervangen plannen staan in `docs/archief/`.
+- Geen zichtbare wijziging op de site.
+- Na de code-review: notities bij een stop gaan niet meer verloren als je op twee toestellen bent ingelogd; `/admin` vraagt
+  alleen beheerders om een authenticator-app; een plek waar je tot na middernacht kunt aankomen verdwijnt 's avonds niet
+  meer uit Dichtbij.
+
+**Beveiliging** (audit 24 november 2026)
+- Redirect-allowlist van Supabase Auth zonder wildcard (H1, live); minimale wachtwoordlengte 12 (live).
+- Beheer vraagt een code uit een authenticator-app (TOTP). De database geeft beheerrechten pas bij aal2 met migratie
+  `20261124100000_beheer_alleen_met_tweestap` (nog niet live: eerst app koppelen).
+- Open redirect na het inloggen via `/%09/…` dicht (M1).
+
+**Feedback mobiel** (1 december 2026, README 152 tot en met 155)
+- Zonder vertrektijd is opgegaan in Uitslapers: één groep, één chip **Uitslapen**; oude adressen sturen door.
+- Kop op de telefoon: geen menu ⋯ meer buiten de plekpagina, maar losse knoppen voor Hulp, licht/donker, Bewaard en
+  account; op de plekpagina staat Bewaard in het menu. De themaknop zegt "Lichte modus" als het donker is.
+- Foto's op een aanraakscherm: tikken opent niets meer, vegen wel; een knop Vergroten rechtsboven.
+- Laden: Bewaard haalt alleen de bewaarde plekken op (4,7 → 2,5 s op trage 4G); skeletons in plaats van "Laden…"
+  op Bewaard, Route en Doe mee.
+- Inlogmail: eigen Nederlands sjabloon met de code; wacht op Resend als mailserver in Supabase.
+- Bewaking: een bewuste pauze van de scraper door de herlees-rem geeft een waarschuwing in plaats van elk uur een
+  foutmail; CI bewaart de testbrowser en probeert de installatie drie keer (README 155).
+- Logo: kop en voet tonen het liggende logo uit de set (beeldmerk met den en klokzon plus woordmerk) in plaats van
+  het kleine app-icoon (README 154).
+
+**Ontwerpaudit, Bewaard en snel zoeken** (1 december 2026, README 147)
+- Bewaren en de route zijn twee dingen: het hartje bewaart ("vind ik leuk"), **Aan route toevoegen** zet een plek in de
+  route. Eén tab **Bewaard** met een schakelaar **Bewaard | Route**; nieuwe pagina `/bewaard`. Wat al in een reis
+  stond, staat ook in Bewaard.
+- Zoeken: een filter aan- of uitzetten gaat niet meer langs de server (alleen het adres verandert, de browser filtert
+  zelf). Eerst rekende de server bij elke klik de hele pagina opnieuw uit.
+- Lege route: de naam met het menu Reizen staat bovenaan in plaats van los onder de lege staat.
+- Route (Mijn reis) met tabs Stops, Kaart, Kosten en Uitgaven (README 148): reisopties als zichtbare knoppen, een × per
+  stop om hem snel weg te halen, en niet meer twee keer de eerste stop bovenaan.
+- 320 px: "Kaart (2186)" breekt niet meer op in stukjes, vertrekbadges worden niet meer afgekapt, kortere tekst in het
+  zoekvak.
+- Zonder vertrektijd, Uitslapers en Overige: niets verspringt meer tijdens het laden (CLS was 0,2 tot 0,37 op tablet).
+
+**Poetsronde vóór de livegang** ([plan](plan.md), 1 december 2026, README 146)
+- Account verwijderen werkt weer: de functie `delete_my_account` stond niet live (migratie
+  `20261201100000_account_verwijderen`, live toegepast). Je e-mailadres bij reviews en inzendingen gaat nu ook weg.
+- Privacy en juridisch: Google-reviews als bron (art. 14 AVG) met een bewaartermijn van 24 maanden (migratie
+  `20261201100100`, live), Gemini en Resend met doorgifte, minimumleeftijd 16 jaar (voorwaarden, privacy, inloggen),
+  moderatiehulpmiddelen in de voorwaarden (DSA art. 14), cookiebeleid met alle 24 opslagsleutels (stond er 8),
+  ranking met de factor "bevestigd zonder vertrektijd" (Omnibus), disclaimer over routes met de maten van je camper,
+  toegankelijkheidsverklaring met grondslag, Over ons met de publicatieregel van 20 november.
+- FAQ: 8 antwoorden naar de huidige site, nieuwe vraag over account verwijderen (migratie `20261201100200`, live).
+- Tests: `e2e/site-sweep.spec.ts` controleert elke pagina uit de sitemap en elke interne link, plus per soort pagina
+  consolefouten, overflow, huisstijl, cookiekeuze en axe; `tests/opslag-sleutels.test.ts` houdt het cookiebeleid gelijk
+  met de code.
+- Handleiding: AI-lezer, publicatieregel, beheerpagina's, cron, outreach-variabelen en testen bijgewerkt.
+
+**UX-audit "volwassen maken"** ([plan](plan.md), README 145; geen migraties)
+- Plekpagina: eerst de vertrektijd (groot), dan de prijs, dan aankomst, open en reserveren. Eén hoofdknop Route
+  openen; geen rij met vier knoppen en geen springlinks meer. Op een computer staat de vertrektijd zonder scrollen in
+  beeld.
+- Eén knop onderaan om gegevens te corrigeren of aan te vullen (eerst kiezen wat), een eigen blok voor eigenaren, en
+  "mogelijk verouderd" niet meer in rood.
+- Dichtbij helpt verder met hoogstens twee voorstellen; zonder locatie meteen zoeken op een plaats. Kaartpaneel en
+  Mijn reis: Route openen.
+
 **Herlezing** (dataplan november, spoor 1.4)
 - Een vertrekregel verdwijnt nooit stil: zegt een lezing niets over het vertrek, dan blijven regel, tijd en bronzin
   staan en wordt het wissen een voorstel in de Triage Inbox (migratie `20261120400000_vertrek_niet_stil_wissen`). In de

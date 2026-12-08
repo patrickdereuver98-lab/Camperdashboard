@@ -21,7 +21,7 @@ function BarChart({ title, bars, caption }: { title: string; bars: Bar[]; captio
   if (max <= 0) return null;
   return (
     <figure className="rounded-lg border border-line bg-surface p-5">
-      <figcaption className="font-display text-xl font-semibold">{title}</figcaption>
+      <figcaption className="font-display text-h2 font-semibold">{title}</figcaption>
       {caption && <p className="mt-1 text-sm text-muted">{caption}</p>}
       <ul className="mt-4 space-y-3" role="list">
         {bars.map((b) => (
@@ -118,9 +118,9 @@ export function StatsApp() {
     return (
       <>
         <h1 className="font-display text-h1 font-semibold">Reisstatistieken</h1>
-        <p className="mt-3 text-lg text-ink-2">Bewaar plekken in Mijn reis of houd je uitgaven bij. Dan zie je hier je reis in cijfers.</p>
+        <p className="mt-3 text-lg text-ink-2">Zet plekken in je route of houd je uitgaven bij. Dan zie je hier je reis in cijfers.</p>
         <Link href="/mijn-reis" className="mt-6 inline-flex h-12 items-center gap-2 rounded-md bg-forest px-5 font-semibold text-on-forest">
-          <Icon name="heart" size={19} /> Naar Mijn reis
+          <Icon name="route" size={19} /> Naar je route
         </Link>
       </>
     );
@@ -130,7 +130,7 @@ export function StatsApp() {
   return (
     <>
       <Link href="/mijn-reis" className="inline-flex h-11 items-center gap-1 font-semibold text-forest">
-        <Icon name="chevronLeft" size={18} /> Mijn reis
+        <Icon name="chevronLeft" size={18} /> Route
       </Link>
       <h1 className="mt-2 font-display text-h1 font-semibold">Reisstatistieken</h1>
       <p className="mt-1 text-ink-2">

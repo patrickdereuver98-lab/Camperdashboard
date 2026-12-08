@@ -22,7 +22,7 @@ test("Mijn reis rekent prijs per persoon en toeristenbelasting van de plek mee, 
     },
     [a.slug, b.slug, c.slug],
   );
-  await page.goto("/mijn-reis");
+  await page.goto("/mijn-reis?tab=kosten");
   // Overnachtingen: 20×2 + 10×1 + 6×2×3 = 86. Belasting: a bekend 2×2×2 = 8, c geschat 2×1,5×3 = 9, b zit in de prijs → 17
   const overview = page.locator("div", { has: page.getByRole("heading", { name: "Overzicht" }) }).first();
   await expect(overview.locator("dd").nth(1)).toContainText("€ 86");
@@ -44,6 +44,6 @@ test("totaal in Mijn reis noemt plekken zonder bekende prijs in het bedrag zelf"
     ([x, y, z]) => localStorage.setItem("vrijstaan:reis", JSON.stringify([{ slug: x, nights: 1 }, { slug: y, nights: 1 }, { slug: z, nights: 1 }])),
     [known.slug, u1.slug, u2.slug],
   );
-  await page.goto("/mijn-reis");
+  await page.goto("/mijn-reis?tab=kosten");
   await expect(page.getByTestId("trip-total")).toContainText("+ 2 onbekend");
 });

@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Disclaimer", description: "Over de j
 
 export default function DisclaimerPage() {
   return (
-    <ProsePage title="Disclaimer" updated="11 oktober 2026">
+    <ProsePage title="Disclaimer" updated="1 december 2026">
       <Section title="Informatie">
         <p>
           De gegevens op VrijStaan komen uit OpenStreetMap, van de openbare websites van de plekken en van bezoekers en
@@ -27,8 +27,9 @@ export default function DisclaimerPage() {
       <Section title="Routes en afstanden">
         <p>
           We rekenen rijtijden en afstanden uit met open routeplanners die de kaart van OpenStreetMap gebruiken. Die houden
-          geen rekening met verkeer, wegwerkzaamheden of beperkingen voor grote voertuigen, zoals hoogte of gewicht. Volg
-          altijd de verkeersborden.
+          geen rekening met verkeer of wegwerkzaamheden. Vul je bij Mijn camper de hoogte, het gewicht, de lengte of de
+          breedte in, dan probeert je route lage bruggen en te zware wegen te mijden. Dat lukt alleen waar de kaart
+          die beperking kent. Volg altijd de verkeersborden.
         </p>
       </Section>
       <Section title="Foto's">
@@ -46,8 +47,8 @@ export default function DisclaimerPage() {
       <Section title="Contact">
         <p>
           <CompanyIdentity /> Zie je een fout, mail dan
-          naar <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a> of gebruik de knop &quot;Klopt er iets niet?&quot; op
-          de pagina van de plek.
+          naar <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a> of gebruik de knop &quot;Gegevens corrigeren of
+          aanvullen&quot; onderaan de pagina van de plek.
         </p>
       </Section>
     </ProsePage>

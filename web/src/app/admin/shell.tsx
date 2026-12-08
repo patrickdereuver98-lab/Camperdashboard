@@ -3,100 +3,80 @@
 import type { Session } from "@supabase/supabase-js";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon, Logo, type IconName } from "@/components/icons";
+import { adminMfaStep, qrDataUrl, totpCode } from "@/lib/admin-mfa";
 import { errorMessage } from "@/lib/supabase-browser";
 import { supabaseClient as supabase } from "@/lib/supabase-client";
-import { ErrorNote, OverviewProvider, input, primary, useOverview, type Overview } from "./ui";
+import { ErrorNote, input, primary } from "./ui";
 
-type NavItem = { href: string; label: string; icon: IconName; count?: (c: Overview["support"]) => number };
-
-const GROUPS: { title: string; items: NavItem[] }[] = [
+// Gegroepeerd (beheerdashboard, 26 november 2026): eerst het werk dat binnenkomt, dan de gegevens, dan het systeem.
+// `count` is de sleutel van een wachtrij uit public.admin_dashboard(); het getal staat dan achter het menu-item.
+const NAV: { title?: string; items: { href: string; label: string; icon: IconName; count?: string }[] }[] = [
+  { items: [{ href: "/admin", label: "Overzicht", icon: "chart" }] },
   {
     title: "Werk",
     items: [
-      { href: "/admin", label: "Overzicht", icon: "chart" },
-      { href: "/admin/inzendingen", label: "Inzendingen", icon: "plus", count: (c) => c.new_submissions },
-      { href: "/admin/reviews", label: "Reviews", icon: "star", count: (c) => c.pending_reviews },
-      { href: "/admin/support", label: "Support", icon: "inbox", count: (c) => c.open_tickets },
-      { href: "/admin/fotos", label: "Foto's", icon: "eye" },
-      { href: "/admin/vertrektijden", label: "Vertrektijden", icon: "clock" },
+      { href: "/admin/mission-control", label: "Voorstellen", icon: "inbox", count: "triage" },
+      { href: "/admin/vertrektijden", label: "Vertrektijden", icon: "clock", count: "vertrektijden" },
+      { href: "/admin/inzendingen", label: "Inzendingen", icon: "plus", count: "inzendingen" },
+      { href: "/admin/support", label: "Support", icon: "mail", count: "support" },
+      { href: "/admin/reviews", label: "Reviews", icon: "star", count: "reviews" },
+      { href: "/admin/fotos", label: "Foto's", icon: "eye", count: "fotos" },
+      { href: "/admin/dubbelen", label: "Dubbelen", icon: "map" },
     ],
   },
   {
-    title: "Data",
+    title: "Gegevens",
     items: [
       { href: "/admin/plekken", label: "Plekken", icon: "pin" },
-      { href: "/admin/dubbelen", label: "Dubbelen", icon: "map" },
-      { href: "/admin/faq", label: "FAQ", icon: "help" },
-    ],
-  },
-  {
-    title: "Groei",
-    items: [
-      { href: "/admin/marketing", label: "Marketing", icon: "share" },
-      { href: "/admin/statistieken", label: "Statistieken", icon: "eye" },
+      { href: "/admin/datakwaliteit", label: "Datakwaliteit", icon: "database" },
+      { href: "/admin/statistieken", label: "Statistieken", icon: "chart" },
     ],
   },
   {
     title: "Systeem",
     items: [
-      { href: "/admin/mission-control", label: "Mission Control", icon: "shield" },
-      { href: "/admin/logs", label: "Logs", icon: "log", count: (c) => c.errors_24h },
+      { href: "/admin/logs", label: "Logs", icon: "log" },
       { href: "/admin/instellingen", label: "Instellingen", icon: "settings" },
+      { href: "/admin/faq", label: "FAQ", icon: "help" },
     ],
   },
+  { title: "Marketing", items: [{ href: "/admin/marketing", label: "Marketing", icon: "share" }] },
 ];
 
-type State = "laden" | "uit" | "geen-admin" | "admin" | "herstel" | "fout";
+/** Aantallen per wachtrij voor het menu; ververst bij elke paginawissel */
+function useQueueCounts(enabled: boolean, pathname: string): Record<string, number> {
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  useEffect(() => {
+    if (!enabled) return;
+    let live = true;
+    supabase()
+      .rpc("admin_dashboard")
+      .then(({ data }) => {
+        const q = (data as { queues?: { key: string; count: number }[] } | null)?.queues;
+        if (live && q) setCounts(Object.fromEntries(q.map((x) => [x.key, x.count])));
+      });
+    return () => {
+      live = false;
+    };
+  }, [enabled, pathname]);
+  return counts;
+}
+
+type State = "laden" | "uit" | "mfa-code" | "mfa-instellen" | "geen-admin" | "admin" | "herstel" | "fout";
 
 export function AdminShell({ children }: { children: ReactNode }) {
-  return <AdminGate>{children}</AdminGate>;
-}
-
-function NavList({ isActive, onNavigate }: { isActive: (href: string) => boolean; onNavigate: () => void }) {
-  const { overview } = useOverview();
-  return (
-    <div className="space-y-5">
-      {GROUPS.map((g) => (
-        <div key={g.title}>
-          <p className="mb-1 px-3 text-sm font-semibold text-muted" id={`nav-${g.title}`}>{g.title}</p>
-          <ul aria-labelledby={`nav-${g.title}`} className="space-y-0.5">
-            {g.items.map((n) => {
-              const count = overview && n.count ? n.count(overview.support) : 0;
-              return (
-                <li key={n.href}>
-                  <Link
-                    href={n.href}
-                    onClick={onNavigate}
-                    aria-current={isActive(n.href) ? "page" : undefined}
-                    className="flex h-11 items-center gap-3 rounded-lg px-3 font-semibold text-ink-2 hover:bg-sunken aria-[current=page]:bg-forest-tint aria-[current=page]:text-forest"
-                  >
-                    <Icon name={n.icon} size={20} />
-                    <span className="flex-1">{n.label}</span>
-                    {count > 0 && (
-                      <span className="min-w-6 rounded-full bg-forest px-1.5 text-center text-sm font-semibold tabular-nums text-on-forest">
-                        <span className="sr-only">{count} open: </span>
-                        <span aria-hidden="true">{count > 99 ? "99+" : count}</span>
-                      </span>
-                    )}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function AdminGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>("laden");
   const [session, setSession] = useState<Session | null>(null);
   const [menu, setMenu] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const pathname = usePathname();
+  // Herstellink geopend: eerst (zo nodig) de code, dan het nieuwe wachtwoord. Een herstelsessie is aal1, en Supabase
+  // weigert een wachtwoordwijziging zonder aal2 als het account een factor heeft. Een ref, zodat een check() die al
+  // liep (SIGNED_IN komt vóór PASSWORD_RECOVERY) het herstel niet overschrijft.
+  const recovering = useRef(false);
+  const counts = useQueueCounts(state === "admin", pathname);
 
   useEffect(() => {
     const sb = supabase();
@@ -106,6 +86,26 @@ function AdminGate({ children }: { children: ReactNode }) {
       // Een netwerk- of serverfout is iets anders dan "geen beheerder": dan tonen we een foutmelding met opnieuw proberen
       // (R32). Ook een verzoek dat helemaal mislukt (geen antwoord) is een fout, geen "geen beheertoegang".
       try {
+        // Eerst de tweede stap: de database geeft beheerrechten alleen aan een aal2-sessie (audit 24 november, H2)
+        const levels = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+        if (levels.error) return setState("fout");
+        const step = adminMfaStep(levels.data);
+        if (recovering.current) return setState(step === "code" ? "mfa-code" : "herstel");
+        // Geen beheerder? Dan ook geen tweede stap: alleen beheerders krijgen de vraag om een authenticator-app. Het eigen
+        // profiel is ook op aal1 leesbaar en de rol kan de gebruiker zelf niet wijzigen.
+        if (step !== "rechten") {
+          const role = await sb.from("profiles").select("role").eq("id", s.user.id).maybeSingle();
+          if (role.error) return setState("fout");
+          if (role.data?.role !== "admin") {
+            const admin = await sb.rpc("is_admin");
+            if (admin.error) return setState("fout");
+            if (admin.data !== true && !recovering.current) return setState("geen-admin");
+          }
+          // Tijdens het wachten kan een herstellink binnengekomen zijn (PASSWORD_RECOVERY na SIGNED_IN): die gaat voor
+          if (recovering.current) return setState(step === "code" ? "mfa-code" : "herstel");
+        }
+        if (step === "code") return setState("mfa-code");
+        if (step === "instellen") return setState("mfa-instellen");
         const { data, error } = await sb.rpc("is_admin");
         setState(error ? "fout" : data === true ? "admin" : "geen-admin");
       } catch {
@@ -117,8 +117,11 @@ function AdminGate({ children }: { children: ReactNode }) {
       () => setState("fout"),
     );
     const { data: sub } = sb.auth.onAuthStateChange((event, s) => {
-      if (event === "PASSWORD_RECOVERY") return setState("herstel");
-      if (event === "SIGNED_IN" || event === "SIGNED_OUT") void check(s);
+      if (event === "PASSWORD_RECOVERY") {
+        recovering.current = true;
+        return void check(s);
+      }
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "MFA_CHALLENGE_VERIFIED") void check(s);
     });
     return () => sub.subscription.unsubscribe();
   }, [attempt]);
@@ -144,7 +147,23 @@ function AdminGate({ children }: { children: ReactNode }) {
       </Gate>
     );
   if (state === "uit") return <Login />;
-  if (state === "herstel") return <NewPassword onDone={() => setState("admin")} />;
+  // Na een nieuw wachtwoord opnieuw controleren: een herstellink geeft een aal1-sessie, dus eerst de tweede stap
+  const recheck = () => {
+    setState("laden");
+    setAttempt((a) => a + 1);
+  };
+  if (state === "herstel")
+    return (
+      <NewPassword
+        onDone={() => {
+          recovering.current = false;
+          recheck();
+        }}
+      />
+    );
+  if (state === "mfa-code")
+    return <MfaCode email={session?.user.email} onDone={() => (recovering.current ? setState("herstel") : recheck())} />;
+  if (state === "mfa-instellen") return <MfaEnroll email={session?.user.email} onDone={recheck} />;
   if (state === "geen-admin")
     return (
       <Gate>
@@ -160,11 +179,38 @@ function AdminGate({ children }: { children: ReactNode }) {
 
   const isActive = (href: string) => (href === "/admin" ? pathname === href : pathname.startsWith(href));
   const nav = (
-    <NavList isActive={isActive} onNavigate={() => setMenu(false)} />
+    <div className="space-y-4">
+      {NAV.map((g, gi) => (
+        <div key={gi}>
+          {g.title && <p className="mb-1 px-3 text-sm font-semibold text-muted">{g.title}</p>}
+          <ul className="space-y-0.5">
+            {g.items.map((n) => {
+              const c = n.count ? counts[n.count] : undefined;
+              return (
+                <li key={n.href}>
+                  <Link
+                    href={n.href}
+                    onClick={() => setMenu(false)}
+                    aria-current={isActive(n.href) ? "page" : undefined}
+                    className="flex h-11 items-center gap-3 rounded-md px-3 font-semibold text-ink-2 hover:bg-sunken aria-[current=page]:bg-forest-tint aria-[current=page]:text-forest"
+                  >
+                    <Icon name={n.icon} size={19} /> {n.label}
+                    {!!c && (
+                      <span className="ml-auto rounded-sm bg-forest px-1.5 text-sm font-semibold text-on-forest tabular-nums" aria-label={`${c} open`}>
+                        {c > 999 ? "999+" : c}
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </div>
   );
 
   return (
-    <OverviewProvider>
     <div className="flex min-h-dvh flex-col lg:flex-row">
       <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-surface px-4 lg:hidden">
         <button onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-label="Menu" className="-ml-2 grid h-11 w-11 place-items-center rounded-lg hover:bg-sunken">
@@ -174,14 +220,14 @@ function AdminGate({ children }: { children: ReactNode }) {
         <span className="font-display font-semibold text-forest">Beheer</span>
         <Link href="/" className="ml-auto text-sm font-semibold text-forest">Naar de site</Link>
       </header>
-      {menu && <nav className="max-h-[70dvh] overflow-y-auto border-b border-line bg-surface p-3 lg:hidden" aria-label="Beheermenu">{nav}</nav>}
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col overflow-y-auto border-r border-line bg-surface p-4 lg:flex">
+      {menu && <nav className="border-b border-line bg-surface p-3 lg:hidden" aria-label="Beheermenu">{nav}</nav>}
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-surface p-4 lg:flex">
         <Link href="/admin" className="mb-6 flex items-center gap-2.5 px-2">
           <Logo size={30} />
           <span className="font-display text-lg font-semibold text-forest">Beheer</span>
         </Link>
-        <nav aria-label="Beheermenu">{nav}</nav>
-        <div className="mt-auto pt-6 space-y-2 border-t border-line pt-4 text-sm">
+        <nav aria-label="Beheermenu" className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">{nav}</nav>
+        <div className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
           <p className="truncate px-2 text-muted">{session?.user.email}</p>
           <Link href="/" className="flex h-10 items-center gap-2 rounded-lg px-2 font-semibold hover:bg-sunken">
             <Icon name="external" size={18} /> Naar de site
@@ -193,7 +239,6 @@ function AdminGate({ children }: { children: ReactNode }) {
       </aside>
       <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-10">{children}</main>
     </div>
-    </OverviewProvider>
   );
 }
 
@@ -254,11 +299,11 @@ function Login() {
               name="password"
               type="password"
               required
-              minLength={mode === "registreren" ? 10 : 1}
+              minLength={mode === "registreren" ? 12 : 1}
               autoComplete={mode === "registreren" ? "new-password" : "current-password"}
               className={input}
             />
-            {mode === "registreren" && <span className="mt-1 block text-sm text-muted">Minimaal 10 tekens.</span>}
+            {mode === "registreren" && <span className="mt-1 block text-sm text-muted">Minimaal 12 tekens.</span>}
           </label>
         )}
         <ErrorNote message={err} />
@@ -299,11 +344,132 @@ function NewPassword({ onDone }: { onDone: () => void }) {
       <form onSubmit={submit} className="mt-6 space-y-4">
         <label className="block">
           <span className="mb-1.5 block font-semibold">Nieuw wachtwoord</span>
-          <input name="password" type="password" required minLength={10} autoComplete="new-password" className={input} />
+          <input name="password" type="password" required minLength={12} autoComplete="new-password" className={input} />
         </label>
         <ErrorNote message={err} />
         <button disabled={busy} className={`${primary} h-12 w-full`}>Opslaan</button>
       </form>
+    </Gate>
+  );
+}
+
+function SignOut() {
+  return (
+    <button type="button" className="mt-6 min-h-11 font-semibold text-forest" onClick={() => supabase().auth.signOut()}>
+      Uitloggen
+    </button>
+  );
+}
+
+function CodeField() {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block font-semibold">Code uit je app</span>
+      <input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} required className={input} />
+    </label>
+  );
+}
+
+/** Tweede stap bij het inloggen: de zescijferige code van een al ingestelde authenticator-app */
+function MfaCode({ email, onDone }: { email?: string; onDone: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const code = totpCode(String(new FormData(e.currentTarget).get("code") ?? ""));
+    if (!code) return setErr("Typ de zes cijfers uit je authenticator-app.");
+    setBusy(true);
+    setErr(null);
+    const mfa = supabase().auth.mfa;
+    const factors = await mfa.listFactors();
+    const factor = factors.data?.totp[0];
+    if (factors.error || !factor) {
+      setBusy(false);
+      return setErr(factors.error ? errorMessage(factors.error) : "Geen authenticator-app gevonden voor dit account.");
+    }
+    const { error } = await mfa.challengeAndVerify({ factorId: factor.id, code });
+    setBusy(false);
+    if (error) return setErr(/invalid|expired/i.test(error.message) ? "Deze code klopt niet of is verlopen. Probeer de nieuwe code." : errorMessage(error));
+    onDone();
+  }
+  return (
+    <Gate>
+      <h1 className="font-display text-2xl font-semibold">Tweede stap</h1>
+      <p className="mt-2 text-ink-2">Open je authenticator-app en typ de code voor VrijStaan{email ? ` (${email})` : ""}.</p>
+      <form onSubmit={submit} className="mt-6 space-y-4">
+        <CodeField />
+        <ErrorNote message={err} />
+        <button disabled={busy} className={`${primary} h-12 w-full`}>{busy ? "Bezig…" : "Bevestigen"}</button>
+      </form>
+      <SignOut />
+    </Gate>
+  );
+}
+
+/**
+ * Eerste keer: een authenticator-app koppelen (QR-code of sleutel), daarna één code invullen. Na de bevestiging is de
+ * sessie aal2 en logt Supabase andere sessies uit. Halve pogingen (ongeverifieerde factoren) ruimen we eerst op.
+ */
+function MfaEnroll({ email, onDone }: { email?: string; onDone: () => void }) {
+  const [factor, setFactor] = useState<{ id: string; qr: string; secret: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  // Eén registratie per scherm, ook als React de effect in de ontwikkelmodus twee keer draait
+  const started = useRef(false);
+
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    // Geen opruimfunctie: na de dubbele effect in de ontwikkelmodus moet dit ene resultaat het scherm nog vullen
+    void (async () => {
+      const mfa = supabase().auth.mfa;
+      const list = await mfa.listFactors();
+      for (const f of list.data?.all ?? []) if (f.status === "unverified") await mfa.unenroll({ factorId: f.id });
+      const { data, error } = await mfa.enroll({ factorType: "totp", friendlyName: `Beheer ${new Date().toISOString().slice(0, 10)} ${crypto.randomUUID().slice(0, 8)}` });
+      if (error) return setErr(errorMessage(error));
+      setFactor({ id: data.id, qr: qrDataUrl(data.totp.qr_code), secret: data.totp.secret });
+    })();
+  }, []);
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!factor) return;
+    const code = totpCode(String(new FormData(e.currentTarget).get("code") ?? ""));
+    if (!code) return setErr("Typ de zes cijfers uit je authenticator-app.");
+    setBusy(true);
+    setErr(null);
+    const { error } = await supabase().auth.mfa.challengeAndVerify({ factorId: factor.id, code });
+    setBusy(false);
+    if (error) return setErr(/invalid|expired/i.test(error.message) ? "Deze code klopt niet of is verlopen. Probeer de nieuwe code." : errorMessage(error));
+    onDone();
+  }
+
+  return (
+    <Gate>
+      <h1 className="font-display text-2xl font-semibold">Tweestapsverificatie instellen</h1>
+      <p className="mt-2 text-ink-2">
+        Beheer vraagt naast je wachtwoord een code uit een authenticator-app, zoals Google Authenticator, 1Password of
+        Microsoft Authenticator{email ? ` (voor ${email})` : ""}. Scan de QR-code en typ daarna de code die de app toont.
+      </p>
+      {factor ? (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element -- QR-code als data-URL van Supabase, geen extern beeld */}
+          <img src={factor.qr} alt="QR-code om VrijStaan toe te voegen aan je authenticator-app" width={200} height={200} className="mx-auto mt-6 rounded-lg bg-white p-2" />
+          <p className="mt-3 text-sm text-muted">Scannen lukt niet? Typ deze sleutel in de app:</p>
+          <p className="font-mono text-sm break-all">{factor.secret}</p>
+          <form onSubmit={submit} className="mt-6 space-y-4">
+            <CodeField />
+            <ErrorNote message={err} />
+            <button disabled={busy} className={`${primary} h-12 w-full`}>{busy ? "Bezig…" : "Koppelen"}</button>
+          </form>
+        </>
+      ) : err ? (
+        <div className="mt-6"><ErrorNote message={err} /></div>
+      ) : (
+        <p className="mt-6 text-muted" role="status">QR-code maken…</p>
+      )}
+      <SignOut />
     </Gate>
   );
 }

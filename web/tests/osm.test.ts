@@ -179,3 +179,17 @@ test("OSM: een tijd met onmogelijke minuten wordt niet overgenomen", () => {
   assert.equal(r.checkout_until, undefined);
   assert.equal(r.checkin_from, undefined);
 });
+
+test("soort: een camp_site die zich camperplaats of camperpark noemt is een camperplaats (plan 3 december 2026)", () => {
+  assert.equal(mapOsm(el({ tourism: "camp_site", name: "Camperplaats Erfdijk" }))?.kind, "camperplaats");
+  assert.equal(mapOsm(el({ tourism: "camp_site", name: "Camperpark Amsterdam" }))?.kind, "camperplaats");
+  assert.equal(mapOsm(el({ tourism: "camp_site", name: "Camping De Wei" }))?.kind, "camping");
+  // Boerderij en jachthaven gaan voor
+  assert.equal(mapOsm(el({ tourism: "camp_site", name: "Camperplaats Hoeve Zonneveld" }))?.kind, "boerderij");
+  assert.equal(mapOsm(el({ tourism: "camp_site", name: "Jachthaven De Kreek camperplaatsen" }))?.kind, "jachthaven");
+});
+
+test("soort: een gemengde naam met camperplaats telt als camperplaats (bewuste keuze, review 3 december 2026)", () => {
+  assert.equal(mapOsm(el({ tourism: "camp_site", name: "Camping en Camperplaats 't Eyveld" }))?.kind, "camperplaats");
+  assert.equal(mapOsm(el({ tourism: "camp_site", name: "Wohnmobilstellplatz am Deich" }))?.kind, "camperplaats");
+});

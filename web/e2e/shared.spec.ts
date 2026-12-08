@@ -33,7 +33,7 @@ test("meedoen zet de gedeelde reis als nieuwe reis naast je eigen reis", async (
   );
   await page.route(`${SUPABASE}/rest/v1/shared_trip_members**`, (r) => r.fulfill({ json: [{ user_id: "x", display_name: "Anja" }] }));
   await page.goto(`/samen/${CODE}`);
-  await expect(page.getByText("komt als nieuwe reis in Mijn reis")).toBeVisible();
+  await expect(page.getByText("komt als nieuwe route bij Route")).toBeVisible();
   await page.getByRole("button", { name: "Meedoen" }).click();
   await page.waitForURL(/\/mijn-reis$/);
   await expect(page.getByTestId("shared-card")).toContainText("samen met Anja");

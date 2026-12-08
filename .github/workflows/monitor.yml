@@ -33,7 +33,7 @@ jobs:
         if: env.SITE_URL != ''
         run: |
           fail=0
-          for path in / /zonder-vertrektijd /sitemap.xml /api/towns; do
+          for path in / /uitslapers /sitemap.xml /api/towns; do
             code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "$SITE_URL$path")
             echo "$path antwoordde met HTTP $code"
             case "$code" in

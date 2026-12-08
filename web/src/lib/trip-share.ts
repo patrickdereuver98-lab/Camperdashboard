@@ -91,8 +91,11 @@ const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.g
  * vannacht ergens, dan die stop. Buiten de reis: niets.
  */
 export function tripToday(dated: Dated[], today: Date): { tonight?: number; leaving?: number } | undefined {
+  // Per kalenderdag: tripDates zet aankomst en vertrek op 12:00, en ook om 9:00 op de eerste dag sta je vannacht daar
+  const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const now = day(today);
   const leaving = dated.findIndex((d) => sameDay(d.leave, today));
-  const tonight = dated.findIndex((d) => d.arrive <= today && today < d.leave && !sameDay(d.leave, today));
+  const tonight = dated.findIndex((d) => day(d.arrive) <= now && now < day(d.leave));
   const result = { ...(leaving >= 0 ? { leaving } : {}), ...(tonight >= 0 ? { tonight } : {}) };
   return Object.keys(result).length ? result : undefined;
 }

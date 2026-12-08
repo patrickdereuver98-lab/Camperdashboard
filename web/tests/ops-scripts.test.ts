@@ -88,3 +88,21 @@ test("health: veel gewiste kernvelden in 24 uur faalt (R62), wijzigingen alleen 
   assert.deepEqual(r.errors, []);
   assert.ok(r.lines.some((l) => /kernvelden gewijzigd \(24 uur\): 300, gewist: 5/.test(l)), r.lines.join("\n"));
 });
+
+// README 155: de herlees-rem pauzeerde de scraper op 20 november bewust; daarna faalde de bewaking twaalf dagen elk uur
+test("health: oude scrape is een waarschuwing als de herlees-rem de scraper bewust pauzeerde", () => {
+  const oud = { ...healthy, last_scrape: "2026-11-03T12:00:00Z" };
+  const rem = { ...oud, scrape_paused: true, rem_paused_at: "2026-11-03T12:20:00Z" };
+  const r = evaluate(null, rem, {}, NOW);
+  assert.deepEqual(r.errors, []);
+  assert.match(r.warnings.join(), /72 uur oud.*herlees-rem pauzeerde/);
+  // Taken uit zonder dat de rem iets meldde: fout, met de reden erbij
+  assert.match(evaluate(null, { ...oud, scrape_paused: true, rem_paused_at: null }, {}, NOW).errors.join(), /staan uit/);
+  // Een oude pauze van de rem verklaart een latere stilstand niet
+  assert.match(
+    evaluate(null, { ...oud, scrape_paused: true, rem_paused_at: "2026-10-01T00:00:00Z" }, {}, NOW).errors.join(),
+    /staan uit/,
+  );
+  // Taken draaien maar er komt niets binnen: fout zoals eerst
+  assert.match(evaluate(null, { ...oud, scrape_paused: false, rem_paused_at: "2026-11-03T12:20:00Z" }, {}, NOW).errors.join(), /72 uur oud/);
+});

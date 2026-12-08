@@ -27,10 +27,7 @@
   --alert-tint: #f8e1da;
   --scrim: rgb(31 43 36 / 0.45);
   --lift: 0 1px 2px rgb(40 35 20 / 0.05), 0 6px 20px rgb(40 35 20 / 0.09);
-  /* Diepte in drie lagen, warm getint zodat schaduw op zandpapier niet grauw wordt.
-     De binnenrand vervangt losse borders: kaarten blijven scherp zonder harde lijn. */
-  --elev-low: 0 1px 2px rgb(70 52 24 / 0.05), inset 0 0 0 1px rgb(70 52 24 / 0.08);
-  --elev-raised: 0 2px 4px -1px rgb(70 52 24 / 0.06), 0 12px 24px -10px rgb(70 52 24 / 0.18), inset 0 0 0 1px rgb(70 52 24 / 0.08);
+  /* Schaduw voor wat boven de pagina zweeft, warm getint zodat hij op zandpapier niet grauw wordt (stijlgids §7) */
   --elev-float: 0 4px 10px -2px rgb(50 38 18 / 0.08), 0 24px 48px -18px rgb(50 38 18 / 0.28), 0 0 0 1px rgb(50 38 18 / 0.06);
   color-scheme: light;
 }
@@ -60,8 +57,6 @@
   --scrim: rgb(0 0 0 / 0.6);
   --lift: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 30px rgb(0 0 0 / 0.45);
   /* In het donker: schaduw plus een zacht licht randje boven, zoals maanlicht op een dak */
-  --elev-low: 0 1px 2px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.04), inset 0 0 0 1px rgb(255 255 255 / 0.05);
-  --elev-raised: 0 12px 30px -10px rgb(0 0 0 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.06), inset 0 0 0 1px rgb(255 255 255 / 0.06);
   --elev-float: 0 28px 64px -16px rgb(0 0 0 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.07), 0 0 0 1px rgb(255 255 255 / 0.07);
   color-scheme: dark;
 }
@@ -94,8 +89,6 @@
   --font-display: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --shadow-lift: var(--lift);
-  --shadow-low: var(--elev-low);
-  --shadow-raised: var(--elev-raised);
   --shadow-float: var(--elev-float);
   --text-base: 1.0625rem;
   --text-base--line-height: 1.55;
@@ -191,6 +184,9 @@ body {
   h3 {
     text-wrap: balance;
   }
+  /* Overal geen los woord op de laatste regel (tekstcheck 27 november 2026): erft door naar elke span, li, dd en
+     label; koppen blijven gebalanceerd, `truncate` en `text-balance` gaan voor */
+  body,
   p {
     text-wrap: pretty;
   }
@@ -217,22 +213,6 @@ button:active:not(:disabled),
   transform: scale(0.98);
 }
 
-/* Kaart die je kunt aantikken: iets omhoog bij hover, iets in bij indrukken */
-.lift {
-  transition:
-    transform 220ms var(--ease-out),
-    box-shadow 220ms var(--ease-out);
-}
-@media (hover: hover) {
-  .lift:hover {
-    transform: translateY(-1px);
-    box-shadow: var(--elev-raised);
-  }
-}
-.lift:active {
-  transform: scale(0.985);
-}
-
 /* Content komt rustig binnen: lijsten en secties met een kleine vertraging per item */
 @keyframes enter {
   from {
@@ -253,12 +233,6 @@ button:active:not(:disabled),
 .cv-auto {
   content-visibility: auto;
   contain-intrinsic-size: auto 180px;
-}
-
-/* Iets van papierstructuur op grote vlakken */
-.grain {
-  background-image: radial-gradient(rgb(120 100 60 / 0.06) 1px, transparent 1px);
-  background-size: 3px 3px;
 }
 
 /* Gegenereerde landschappen iets gedempt in het donker */
@@ -308,6 +282,20 @@ button:active:not(:disabled),
 }
 .animate-fade-in {
   animation: fade-in 220ms var(--ease-out) both;
+}
+/* Gekozen filterchip op zoeken verschijnt (was motion; scheelt ±48 kB gz JavaScript op die pagina) */
+@keyframes chip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-chip {
+  animation: chip-in 160ms var(--ease-out) both;
 }
 /* Fotobijschrift en teller pas na de foto-overgang */
 .animate-fade-in-late {

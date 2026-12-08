@@ -3,7 +3,7 @@ import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { cardPrice, departureLong, departureShort, markerPrice } from "../src/lib/format.ts";
 import { perPersonPrice, stopSurcharges } from "../src/lib/trip-extras.ts";
-import { applyFilters, confirmedFirst, DEFAULT_FILTERS, departureKind, priceRank, timeToMinutes } from "../src/lib/search.ts";
+import { applyFilters, confirmedFirst, DEFAULT_FILTERS, departureKind, filtersToQuery, parseFilters, priceRank, timeToMinutes } from "../src/lib/search.ts";
 import { knownFacts } from "../src/lib/place-facts.ts";
 import type { PlaceSummary } from "../src/lib/types.ts";
 
@@ -138,10 +138,11 @@ test("W6: confirmedFirst is alleen een tweede sleutel", () => {
   assert.equal(confirmedFirst({ departure: "vrij", departureCheck: "voorwaardelijk" }, {}), 0);
 });
 
-test("W6: het lengtefilter laat plekken met onbekende lengte staan", () => {
+test("geen lengtefilter meer: een oud adres met lengte= filtert niets weg (besluit 3 december 2026)", () => {
   const places = [place("kort", { maxLengthM: 6 }), place("lang", { maxLengthM: 9 }), place("onbekend")];
-  const slugs = applyFilters(places, { ...DEFAULT_FILTERS, minLength: 7.4 }).map((r) => r.place.slug).sort();
-  assert.deepEqual(slugs, ["lang", "onbekend"]);
+  const f = parseFilters(new URLSearchParams("lengte=7.4"));
+  assert.equal(filtersToQuery(f), "");
+  assert.deepEqual(applyFilters(places, f).map((r) => r.place.slug).sort(), ["kort", "lang", "onbekend"]);
 });
 
 // ── W8: vertrektijden als minuten ───────────────────────────────────────────

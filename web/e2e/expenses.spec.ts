@@ -6,7 +6,7 @@ test("uitgaven bijhouden in Mijn reis, naast de begroting", async ({ page }) => 
     ([x, y]) => localStorage.setItem("vrijstaan:reis", JSON.stringify([{ slug: x, nights: 2 }, { slug: y, nights: 1 }])),
     [a.slug, b.slug],
   );
-  await page.goto("/mijn-reis");
+  await page.goto("/mijn-reis?tab=uitgaven");
   const panel = page.locator("section", { has: page.getByRole("heading", { name: "Uitgaven onderweg" }) });
   await expect(panel).toBeVisible();
 
@@ -41,7 +41,7 @@ test("uitgaven bijhouden in Mijn reis, naast de begroting", async ({ page }) => 
 
 test("uitgave zonder geldig bedrag wordt niet bewaard", async ({ page }) => {
   await page.addInitScript((s) => localStorage.setItem("vrijstaan:reis", JSON.stringify([{ slug: s, nights: 1 }])), PLACES[0].slug);
-  await page.goto("/mijn-reis");
+  await page.goto("/mijn-reis?tab=uitgaven");
   const panel = page.locator("section", { has: page.getByRole("heading", { name: "Uitgaven onderweg" }) });
   await panel.getByRole("button", { name: "Uitgave" }).click();
   await panel.getByLabel("Bedrag in euro").fill("0");

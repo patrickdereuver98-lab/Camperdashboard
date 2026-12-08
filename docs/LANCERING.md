@@ -3,11 +3,30 @@
 > Het enige statusbord tot de livegang (besluit R42, 8 november 2026). Wat hier staat, gaat voor statussen elders;
 > het [implementatieplan](specs/06-implementatieplan.md) en de [open punten](specs/README.md) blijven het archief.
 > Bron van de werkpakketten: [review november](review-2026-11.md) §4 en [review 16 november](review-2026-11-16.md) §6.
-> Bijgewerkt: 18 november 2026 (PR's #150 tot en met #156), live database gecontroleerd op 16 november.
+> Bijgewerkt: 3 december 2026 (opruimronde, alles opnieuw nagemeten); daarvoor 1 december (poetsronde, [`plan.md`](../plan.md)).
 > Dataplan van 20 november 2026 (stand van de data en vijf sporen tot de livegang): [`dataplan-2026-11.md`](dataplan-2026-11.md).
 
 Tekens: ✅ klaar in code (zie kolom Live), 🔄 bezig of deels, ⬜ nog niet begonnen.
 Eigenaar: **Agent** bouwt, **Patrick** beslist of zet instellingen.
+
+## Stand 3 december 2026: klaar voor beta testing?
+
+Nagemeten op 3 december (live database, GitHub Actions, de site zelf). Nog niet: vier dingen blokkeerden een beta met
+echte testers; de scraper (2) is dezelfde dag opgelost, de andere drie wachten op Patrick.
+
+| # | Blokkade | Stand 3 december | Wie |
+|---|---|---|---|
+| 1 | **Domein** | `vrijstaan.nl` verwijst naar een lege JouwWeb-pagina ("Website niet bereikbaar"). De site zelf staat publiek op `camperdashboard.vercel.app` (geen Vercel-login meer) | Patrick: DNS naar Vercel, daarna `NEXT_PUBLIC_SITE_URL` |
+| 2 | **Data ververst niet** | ✅ Opgelost 3 december (12:43 UTC): migratie `20261203100000_kernfeit_niet_stil_wissen` live, `scrape` en `scrape-refresh` weer aan. Prijs, seizoen, open hele jaar en vertrekregel verdwijnen niet meer stil; wissen wordt een voorstel in de Triage Inbox. Nog te doen: `stealth-enqueue` aan na een rustige eerste dag | Agent |
+| 3 | **Geen back-up** | `SUPABASE_DB_URL` en `BACKUP_PASSPHRASE` ontbreken: tot 8 november sloeg de workflow de dump over (groen, met een waarschuwing), sinds 15 november faalt hij. Er is nog nooit een back-up gemaakt | Patrick: twee geheimen zetten |
+| 4 | **Juridisch** | `lib/company.ts`: naam, adres, KvK en btw leeg; de pagina's tonen "[nog invullen]" | Patrick: gegevens aanleveren |
+
+Wel in orde: CI groen op lint, typecheck, 717 unit-tests en de offline build; e2e groen na de fix van 3 december
+(blok Volgende stop vóór 12:00). `health()` op 3 december: 2.385 gepubliceerd, 1.699 met vertrekregel (71%), 1.386 met
+prijs, Triage Inbox leeg, 0 gewiste kernfeiten in 24 uur.
+
+Ook open, niet blokkerend voor een kleine beta: eigen SMTP (inlogmail, besluit 3), Google-cijfers liepen op 3 december
+vast op een limiet van Google (429), de 90%-eis (besluit 4). Cron `review-lezer` staat bewust uit (besluit 26 november). Cron `ai-lezer` staat ook uit; de reden is niet vastgelegd (op 26 november waren alle opgeslagen teksten gelezen). Weer aanzetten zodra de scraper nieuwe teksten oplevert, na akkoord van Patrick.
 
 ## Besluiten die op Patrick wachten
 
@@ -31,10 +50,10 @@ prijsbelofte (R22), bevriezen (R41), sturing (R42), README 109, 113, 114 en 115.
 
 ## Lanceervoorwaarden (PRD)
 
-| Voorwaarde | Stand 16 november | Wat ontbreekt |
+| Voorwaarde | Stand | Wat ontbreekt |
 |---|---|---|
-| 1. Juridisch en beheer | ⬜ Niet gehaald | Bedrijfsgegevens leeg in `lib/company.ts` (Patrick), domein en contactadres, site achter Vercel-login (16 november nog 302). B1 dicht. Bewaartermijnen draaien. Nieuw: geen enkele back-up (R59), privacyverklaring noemt niet alle bronnen (R90) |
-| 2. Kernbelofte | 🔄 Deels | 18 november: Zonder vertrektijd 25 plekken, waarvan 20 door beheer bevestigd na lezing van de eigen site (was 0 van 32). 1.438 van 2.164 met vertrekregel (66%), prijs 1.115 (52%) na het legen van foute waarden. Stealth-lezer gerepareerd in #150, nog niet live. Besluit over de 90%-eis bij Patrick |
+| 1. Juridisch en beheer | 🔄 Teksten klaar (1 december) | Juridische pagina's en FAQ naast de code gelegd en bijgewerkt, account verwijderen werkt weer, bewaartermijn Google-reviews (README 146). Nog open: bedrijfsgegevens leeg in `lib/company.ts` (Patrick), domein en contactadres. Vercel-login is uit (3 december: `camperdashboard.vercel.app` geeft 200). B1 dicht. Bewaartermijnen draaien. Nieuw: geen enkele back-up (R59), privacyverklaring noemt niet alle bronnen (R90) |
+| 2. Kernbelofte | 🔄 Deels | 3 december (`health()`): 2.385 gepubliceerd, 1.699 met vertrekregel (71%), 1.386 met prijs (58%); scraper stil sinds 20 november (README 151). 18 november: Zonder vertrektijd 25 plekken, waarvan 20 door beheer bevestigd na lezing van de eigen site (was 0 van 32). 1.438 van 2.164 met vertrekregel (66%), prijs 1.115 (52%) na het legen van foute waarden. Stealth-lezer gerepareerd in #150, nog niet live. Besluit over de 90%-eis bij Patrick |
 | 3. Kwaliteit | 🔄 Niet aangetoond | Lab 16 november (trage 4G, CPU x4, 390 px): LCP onder 1,5 s behalve Mijn reis (2,9 s), TBT start 675 ms, Mijn reis 1.268 ms (R65); axe 0 meldingen op 8 pagina's in licht en donker. Eerder, lab na golf 2: plekpagina TBT 229 ms en LCP 1,1 s, start TBT 179 ms, zoeken TBT 594 ms en LCP 3,0 s (te hoog). WCAG AA-punten uit de review gebouwd. Productie niet meetbaar zolang de site achter een login staat |
 
 ## Live gezet na het samenvoegen van PR #143 en #144 (8 november 2026)
@@ -74,7 +93,7 @@ Volgorde zoals uitgevoerd:
 
 | Werkpakket | Status | Eigenaar | Live | Rest |
 |---|---|---|---|---|
-| 0.1 Bereikbaar (R1, R2) | ⬜ | Patrick | Nee | Domein, Vercel Authentication uit, DNS, `NEXT_PUBLIC_SITE_URL`. Code: ops-probe telt alleen 200 als goed, build waarschuwt zonder site-adres |
+| 0.1 Bereikbaar (R1, R2) | 🔄 | Patrick | Deels | 3 december: Vercel-login is uit, de site staat publiek op `camperdashboard.vercel.app`. Nog: domein (`vrijstaan.nl` wijst naar JouwWeb), DNS, `NEXT_PUBLIC_SITE_URL`. Code: ops-probe telt alleen 200 als goed, build waarschuwt zonder site-adres |
 | 0.2 Besluiten (R16, R22, R41, R42) | 🔄 | Patrick | n.v.t. | R22, R41 en R42 besloten op 8 november; R16 open |
 | 0.3 Juridisch (lanceervoorwaarde 1) | ⬜ | Patrick + Agent | Nee | Naam en contactadres aanleveren; agent vult `lib/company.ts` |
 | 0.4 Datalek (R9, B1, B19) | ✅ | Agent | Ja, 8 nov | `anon` en `authenticated` lezen `author_email` en `admin_note` niet meer |
@@ -103,21 +122,21 @@ Gaat vóór de rest van fase 1 en 2. Volgorde: eerst beheer beschermen en meten,
 | Werkpakket | Status | Eigenaar | Rest |
 |---|---|---|---|
 | A.1 Back-up maken en openen (R59) | ⬜ | Patrick | Geheimen zetten, workflow starten |
-| A.2 Stealth-lezer repareren, zelfstart begrenzen (R58, R72) | 🔄 | Agent | PR #150; naar `main` pas na #151 en #155. Patrick: workflow tot dan uitschakelen |
-| A.3 Beheerslot voor bevestigingen en nacontrole (R61) | 🔄 | Agent | PR #151 (migratie `20261118100000`) |
+| A.2 Stealth-lezer repareren, zelfstart begrenzen (R58, R72) | ✅ | Agent | PR #150 samengevoegd. De workflow draait, maar `stealth-enqueue` staat uit sinds de herlees-rem van 20 november: na de scraper weer aan (README 151) |
+| A.3 Beheerslot voor bevestigingen en nacontrole (R61) | ✅ | Agent | PR #151 samengevoegd, migratie `20261118100000` live |
 | A.4 Zonder vertrektijd: 32 plekken met de hand (R56) | ✅ | Agent | Live 18 november: 20 bevestigd en 3 voorwaardelijk na lezing van de eigen site; 3 naar hun echte vaste tijd (Gideonse 11:00, Heiderust 12:00, Mastendol 12:00), 4 naar onbekend; 2 niet te bevestigen (Duynparc, Landgoed Jonker). Op slot; back-up `private.a4_vertrek_20261118` |
 | A.5 Risicogroepen foute vertrektijden en prijzen nalopen of legen (R57, R60) | ✅ | Agent | Live 18 november: 14 vertrektijden uit aankomst-, huur- of toeslagzinnen geleegd, Willemshoeve naar 11:00; 59 prijzen geleegd (gelijk aan een toeslag, camping onder € 8 zonder akkoord, € 75), 5 gecorrigeerd; alles op slot. 12 plekken onder de drempel (nu concept). Back-up `private.a5_kernfeiten_20261118`. Nog open: 32 bronzinnen met twee tijden (B.3) |
-| A.6 Beloftes op start en FAQ, standaard 11:00 weg (R66, R83) | 🔄 | Agent | PR #153; FAQ live bijgewerkt op 18 november |
-| B.1 Wislog, momentopname, `health()` per kanaal (R62, R64) | 🔄 | Agent | PR #155 (op #151, migratie `20261118200000`) |
+| A.6 Beloftes op start en FAQ, standaard 11:00 weg (R66, R83) | ✅ | Agent | PR #153 samengevoegd; FAQ live bijgewerkt op 18 november |
+| B.1 Wislog, momentopname, `health()` per kanaal (R62, R64) | ✅ | Agent | Inhoud van #155 zit in main, migratie `20261118200000` live |
 | B.2 Gouden set en lezer in CI (R69) | ✅ | Agent | 20 november: 23 echte pagina's in `web/tests/golden/`, stealth-lezer in CI. `test_merge.ts` nog niet (heeft invoerlijsten nodig) |
 | B.3 Extractor met context en prijsetiketten (R63, R60) | ✅ | Agent | Parser 46 (20 november): gouden set van 16/23 vertrek en 11/20 prijs naar 23/23 en 20/20; live als pipeline 68 |
-| B.4 Herlezing in porties (R58, R62) | 🔄 | Agent | 20 november: parser 47 live (pipeline 69, nu 70 met AI-lezer en herlees-rem). Portie 1 (200) 3,5% gewist; portie 2 gepauzeerd bij 6,4%: 25 regels teruggezet uit het veldlog. Migratie `20261120400000`: vertrekregel nooit stil wissen, wissen wordt een voorstel. Daarna verder met de overige 250 (gewone lezer) en de stealth-plekken (200 in de wachtrij) |
-| B.5 Niets stil weggooien (R68, R71, R72, R73) | 🔄 | Agent | PR #156 (migratie `20261118300000`, daarna `discover` uitrollen); R72 in #150 |
-| Next.js 16.4.6 tegen twee middelzware cachelekken | 🔄 | Agent | PR #154 |
+| B.4 Herlezing in porties (R58, R62) | 🔄 | Agent | 20 november: parser 47 live (pipeline 69, nu 70 met AI-lezer en herlees-rem). Portie 1 (200) 3,5% gewist; portie 2 gepauzeerd bij 6,4%: 25 regels teruggezet uit het veldlog. Migratie `20261120400000`: vertrekregel nooit stil wissen, wissen wordt een voorstel. Daarna verder met de overige 250 (gewone lezer) en de stealth-plekken (200 in de wachtrij). **3 december:** gepauzeerd sinds 20 november; ±2.800 plekken nog op een oudere parser. PR #215 laat ook prijs, seizoen en open hele jaar nooit stil wissen (README 151); live en weer aan sinds 3 december 12:43 UTC (eerste 92 lezingen: 0 kernfeiten gewist). Stealth-plekken na een rustige eerste dag |
+| B.5 Niets stil weggooien (R68, R71, R72, R73) | ✅ | Agent | PR #156 samengevoegd, migratie `20261118300000` live, cron `discover` draait; R72 in #150 |
+| Next.js 16.4.6 tegen twee middelzware cachelekken | ✅ | Agent | PR #154 samengevoegd |
 | C.1 Mijn reis snel en offline (R65) | ⬜ | Agent | Fase 2 |
-| C.2 Back-up compleet, crons als migratie, constraints (R67, R79) | 🔄 | Agent | Constraints op het kernfeit in migratie `20261120100000` (na samenvoegen live); back-up en crons nog open |
+| C.2 Back-up compleet, crons als migratie, constraints (R67, R79) | 🔄 | Agent | Constraints in migratie `20261120100000` live. Back-up en crons nog open. 3 december: versies in `schema_migrations` wijken af van de bestanden (`vertrek_niet_stil_wissen` live als `20261120500000`, `faq_nieuwe_knoppen` als `20261127104847`; de Google-migraties `20261121*` en `20261122*` staan er niet in, `place_google` wel). Gelijktrekken vóór de herstelproef (3.4) |
 | C.3 Draaiboek, uptime-check, Dependabot (R89, R91) | ⬜ | Agent + Patrick | Fase 2 |
-| C.4 Privacy, bronnen, limieten (R75, R76, R77, R90) | 🔄 | Agent | Fase 2. R77 klaar en live 7 december (migratie `20261207090000`: "volgens n bezoekers" telt alleen verwerkt). R75, R76, R90 open |
+| C.4 Privacy, bronnen, limieten (R75, R76, R77, R90) | 🔄 | Agent | R77 klaar en live 7 december (migratie `20261207090000`: "volgens n bezoekers" telt alleen verwerkt). R75, R76, R90 open |
 | D.1 Tweede steekproef van 30 plekken vóór de livegang | ⬜ | Agent | Fase 3; doel vertrekregel ≥ 90% juist, Zonder vertrektijd 100% |
 
 ## Fase 2: gebruik, ontwerp en snelheid (5 tot en met 18 december)
@@ -126,20 +145,21 @@ Gaat vóór de rest van fase 1 en 2. Volgorde: eerst beheer beschermen en meten,
 |---|---|---|---|---|
 | 2.1 Eén merk (R49, R50, R52, R53) | ✅ | Agent | Ja, 8 nov | Hoofdactie op de start zonder schaduw (stijlgids §7) |
 | 2.2 Toegankelijk (R30, R31) | ✅ | Agent | Ja, 8 nov | Admin-`Segmented` gebruikt nog `role="radio"` op knoppen (alleen beheer) |
-| 2.3 Snel op 4G (R33 tot en met R36) | 🔄 | Agent | Ja, 8 nov | R34 en R35 af; R33 en R36 zo ver als besloten (README 114 en 115). Zoeken haalt het doel nog niet (TBT 594 ms, LCP 3,0 s) |
+| 2.3 Snel op 4G (R33 tot en met R36) | 🔄 | Agent | Ja, 8 nov | R34 en R35 af; R33 en R36 zo ver als besloten (README 114 en 115). Zoeken haalt het doel nog niet (TBT 594 ms, LCP 3,0 s). Ronde 30 november (lab, offline build, 412 px, 1,6 Mbit/s en 150 ms, CPU 4×, mediaan van 3): motion uit de bundel van zoeken (filterchips met CSS, 266 → 212 kB JS), galerijfoto 2 en verder pas na foto 1 of bij vegen (plek-LCP 4,2 → 3,1 s), grote bestemmingstegels op de start met voorrang (LCP 3,3 → 2,4 s). Daarna foto's op maat (`PlacePhoto`, `<picture>` met een telefoonbron, naturalWidth blijft de echte breedte): zoekrij op de telefoon 320 px breed in plaats van 640, galerij op de telefoon 960 in plaats van 1280, vakjes van 64 px 320. Zoeken: foto's 631 → 204 kB, LCP 4,5 → 3,5 s; plekpagina: foto's 436 → 278 kB, LCP 3,1 → 2,6 s. Zoeken haalt LCP < 2,5 s nog niet: `/api/places` (261 kB br) deelt de lijn met de eerste foto's |
 | 2.4 Reizen zonder wrijving (R51, R54) | ✅ | Agent | Ja, 8 nov | Geen |
 | 2.5 Inbox en limieten (R11 tot en met R14, R26) | ✅ | Agent | Ja, 8 nov | Geen |
 | 2.6 Vindbaar (R38, R39) | 🔄 | Agent | Ja, 8 nov | R38 af; R39 deels (SEO-06 tot en met 15 per punt) |
-| 2.7 Gebaren en lijst (UX-audit november G1, G2, K1; [audit](audit-ux-2026-11.md)) | ✅ | Agent | Nee, na samenvoegen | Terug sluit de sheet, tik op het actieve tabblad, "Toon meer" onthouden. Gebouwd op verzoek van Patrick (18 november) ondanks de bevriezing; geen data of schema. Overige auditpunten na 1 januari |
-| 2.8 Rest van de UX-audit (zoekvak, kaart, plekpagina, Mijn reis, PWA; [audit](audit-ux-2026-11.md)) | ✅ | Agent | Nee, na samenvoegen | Versie 0.9.1. Op verzoek van Patrick (18 november). Geen data of schema. Statusbalk van de iPhone wacht op de test op een echt toestel (3.2) |
-| 2.9 Routeplanner Mijn reis (opdracht Patrick 19 nov, buiten de bevriezing: README 133) | ✅ | Agent | Nee, PR open | `ORS_API_KEY` in Production nakijken (README 134); testen op een echte iPhone (slepen, 3.2) |
+| 2.7 Gebaren en lijst (UX-audit november G1, G2, K1; [audit](audit-ux-2026-11.md)) | ✅ | Agent | Ja | Terug sluit de sheet, tik op het actieve tabblad, "Toon meer" onthouden. Gebouwd op verzoek van Patrick (18 november) ondanks de bevriezing; geen data of schema. Overige auditpunten na 1 januari |
+| 2.8 Rest van de UX-audit (zoekvak, kaart, plekpagina, Mijn reis, PWA; [audit](audit-ux-2026-11.md)) | ✅ | Agent | Ja | Versie 0.9.1. Op verzoek van Patrick (18 november). Geen data of schema. Statusbalk van de iPhone wacht op de test op een echt toestel (3.2) |
+| 2.9 Routeplanner Mijn reis (opdracht Patrick 19 nov, buiten de bevriezing: README 133) | ✅ | Agent | Ja | `ORS_API_KEY` in Production nakijken (README 134); testen op een echte iPhone (slepen, 3.2) |
 
 ## Fase 3: bevriezen en live (19 tot en met 31 december)
 
 | Werkpakket | Status | Eigenaar | Rest |
 |---|---|---|---|
 | 3.1 Alleen fixes, geen nieuwe functies of ontwerpwijzigingen | ⬜ | Agent | Vanaf 19 december |
-| 3.2 Testplan op een echte iPhone (Safari) en Android (Chrome): PRD-acceptatiecriteria en de vijf persona-reizen | ⬜ | Patrick + Agent | Site moet publiek zijn |
+| 3.1a Poetsronde: volledige e2e-sweep, juridische pagina's, FAQ, handleiding (1 december) | ✅ | Agent | Zie `plan.md` §9; open punten voor Patrick in README 146 |
+| 3.2 Testplan op een echte iPhone (Safari) en Android (Chrome): PRD-acceptatiecriteria en de vijf persona-reizen | ⬜ | Patrick + Agent | Kan nu al op `camperdashboard.vercel.app` (publiek, gecontroleerd op 3 december) |
 | 3.3 Lab-meting op productie: LCP < 2,5 s en CLS < 0,1 op start, zoeken, Zonder vertrektijd, plekpagina en Dichtbij; axe 0 meldingen | ⬜ | Agent | Domein en publieke site |
 | 3.4 Hersteloefening van de back-up in een tweede gratis project | ⬜ | Agent + Patrick | Na 1.5 |
 | 3.5 Search Console aanmelden, sitemap insturen | ⬜ | Patrick | Domein |
@@ -149,6 +169,7 @@ Gaat vóór de rest van fase 1 en 2. Volgorde: eerst beheer beschermen en meten,
 
 - Alleen werk voor een lanceervoorwaarde of een Kritiek- of Hoog-punt (R41). Marketingdashboard en Mission Control
   blijven aan, zonder vlag: alleen beheer ziet ze, bezoekers merken er niets van.
-- Elke PR noemt het R-nummer, heeft een test en gaat via `acceptatie`. Migraties pas live na samenvoegen.
+- Elke PR noemt het R-nummer en heeft een test. Sinds #188 gaat alles rechtstreeks naar `main`; `acceptatie` is vervallen
+  met #214 (README 150). Migraties pas live na samenvoegen.
 - Werk dit bord bij in dezelfde commit als het werk. De README splitsen en het implementatieplan inkorten gebeurt pas
   in fase 4 (R42).

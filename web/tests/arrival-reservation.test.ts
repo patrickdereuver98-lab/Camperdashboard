@@ -65,6 +65,11 @@ test("Nu nog aankomen: alleen dicht als de laatste aankomst bekend en voorbij is
   assert.equal(arrivalClosed({ checkinUntil: "22:00" }, at(22, 1)), true);
   assert.equal(arrivalClosed({ checkinUntil: "22:00", access24h: true }, at(23)), false);
   assert.equal(arrivalClosed({}, at(23)), false);
+  // Aankomen tot na middernacht: 's avonds nog open, pas na die tijd tot de ochtend dicht
+  assert.equal(arrivalClosed({ checkinUntil: "00:30" }, at(21)), false);
+  assert.equal(arrivalClosed({ checkinUntil: "00:30" }, at(0, 15)), false);
+  assert.equal(arrivalClosed({ checkinUntil: "00:30" }, at(1)), true);
+  assert.equal(arrivalClosed({ checkinUntil: "00:30" }, at(7)), false);
 });
 
 test("aankomst en reserveren in tekst", () => {

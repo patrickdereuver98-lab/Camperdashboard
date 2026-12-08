@@ -1,25 +1,21 @@
 import { expect, test } from "./fixtures";
 import { signIn, SUPABASE, USER } from "./session";
 
-test("camper opslaan zet het lengtefilter bij zoeken vanzelf aan, en uitzetten blijft uit", async ({ page }) => {
+test("camper opslaan bewaart de maten, en Zoeken filtert er niet op", async ({ page }) => {
   await page.goto("/mijn-camper");
   await page.getByLabel("Lengte in meter").fill("7,4");
   await page.getByLabel("Verbruik per 100 km (liter of kWh)").fill("12");
   await page.getByRole("button", { name: "Bewaren" }).click();
-  await expect(page.getByText("Bij het zoeken zie je nu plekken voor 7,4 meter.")).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Bewaard." })).toBeVisible();
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("vrijstaan:camper") ?? "{}"));
   expect(stored).toEqual({ lengthM: 7.4, consumption: 12 });
   const settings = await page.evaluate(() => JSON.parse(localStorage.getItem("vrijstaan:reisinstellingen") ?? "{}"));
   expect(settings.litersPer100).toBe(12);
 
-  await page.goto("/zoeken");
-  const chip = page.getByRole("button", { name: "Filter Mijn camper (7,4 m) verwijderen" });
-  await expect(chip).toBeVisible();
-  await chip.click();
-  await expect(page).toHaveURL(/lengte=0/);
-  await expect(page.getByRole("button", { name: /Mijn camper/ })).toHaveCount(0);
-  await page.reload();
-  await expect(page.getByRole("button", { name: /Mijn camper/ })).toHaveCount(0);
+  // Lengtefilter weg (besluit Patrick, 3 december 2026): geen chip, ook niet met een oud adres met lengte=
+  await page.goto("/zoeken?lengte=8");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Mijn camper|Camper 8/ })).toHaveCount(0);
 });
 
 test("onzinnige maten worden niet bewaard", async ({ page }) => {

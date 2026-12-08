@@ -12,7 +12,7 @@ const HEAD = ["Doel", "Gegevens", "Grondslag (AVG)", "Bewaartermijn"];
 const ROWS: string[][] = [
   [
     "Account (optioneel)",
-    "E-mailadres, naam en profielfoto zoals Google, Apple of Facebook die doorgeven, de manier van inloggen, je bewaarde reis en tijdstippen van aanmaken en inloggen",
+    "E-mailadres, naam en profielfoto zoals Google, Apple of Facebook die doorgeven, de manier van inloggen, je route en tijdstippen van aanmaken en inloggen",
     "Uitvoering van de overeenkomst (art. 6 lid 1 sub b): je kiest zelf voor een account",
     "Tot je je account verwijdert",
   ],
@@ -107,6 +107,12 @@ const ROWS: string[][] = [
     "Zolang nodig voor dat doel",
   ],
   [
+    "Reviews op Google lezen",
+    "De tekst, het cijfer en de datum van openbare Google-reviews over een plek, zonder de naam van de schrijver. Alleen reviews die iets zeggen over vertrek, prijs, maten of sluiting gaan naar de AI",
+    "Gerechtvaardigd belang: de vertrektijd en prijs van een plek kloppend houden (art. 6 lid 1 sub f)",
+    "Tot de review 24 maanden oud is; zonder datum 30 dagen",
+  ],
+  [
     "Gegevens van plekken en eigenaren",
     "Gegevens die de plek zelf openbaar heeft gemaakt: naam, adres, telefoon, e-mail, website, prijzen en voorzieningen. Bij een plek van een particulier of eenmanszaak zijn telefoon en e-mail persoonsgegevens",
     "Gerechtvaardigd belang: een gratis, openbare gids maken (art. 6 lid 1 sub f)",
@@ -146,7 +152,7 @@ function Table({ head, rows }: { head: string[]; rows: string[][] }) {
         ))}
       </ul>
       <div className="hidden overflow-hidden rounded-lg outline-1 outline-line outline sm:block">
-        <table className="w-full text-left text-sm">
+        <table className="w-full text-left text-sm hyphens-auto">
           <thead className="bg-sunken">
             <tr>
               {head.map((h) => (
@@ -175,7 +181,7 @@ export default function PrivacyPage() {
     <ProsePage
       title="Privacyverklaring"
       intro="We verwerken zo weinig persoonsgegevens als we kunnen. Hier lees je welke, waarom, op welke grondslag en hoe lang."
-      updated="19 november 2026"
+      updated="1 december 2026"
     >
       <Section title="Wie zijn wij">
         <p>
@@ -194,7 +200,7 @@ export default function PrivacyPage() {
           <li>Statistieken verzamelen we alleen als je dat toestaat, zonder IP-adres en zonder cookies.</li>
           <li>We verkopen geen gegevens en delen ze niet voor reclame.</li>
           <li>
-            Zonder account staan je bewaarde reis en instellingen alleen op je eigen apparaat; wij kunnen ze niet zien. Met
+            Zonder account staan je bewaarde plekken, je route en je instellingen alleen op je eigen apparaat; wij kunnen ze niet zien. Met
             een account bewaren we je reis ook in onze database.
           </li>
         </ul>
@@ -221,16 +227,24 @@ export default function PrivacyPage() {
           of na een week is dat concept weg.
         </p>
         <p>
-          Met een account bewaren we je reis (de plekken en het aantal nachten) zodat je hem op al je apparaten ziet. Om
+          Met een account bewaren we je route (de plekken en het aantal nachten) zodat je hem op al je apparaten ziet. Je bewaarde plekken (de hartjes) blijven alleen op je toestel. Om
           ingelogd te blijven staat er een sessiesleutel in de lokale opslag van je browser; dat is strikt noodzakelijk en
           geen tracking-cookie. Je verwijdert je account zelf op <Link href="/account">Mijn account</Link>; je profiel en reis
-          verdwijnen dan direct.
+          verdwijnen dan direct, net als je papieren, reviews die nog niet online staan en inzendingen die we nog niet
+          hebben verwerkt. Goedgekeurde reviews en foto&apos;s blijven staan, zonder je e-mailadres en zonder koppeling aan
+          je account; een foto die nog wacht op controle komt niet meer online. Berichten aan support hangen aan je
+          e-mailadres en volgen hun eigen termijn (zie de tabel). Wijzigingen die je als beheerder deed, blijven in het
+          logboek staan.
+        </p>
+        <p>
+          Een account is voor mensen van 16 jaar of ouder. Ben je jonger, gebruik de site dan zonder account. Merken we dat
+          een account van iemand onder de 16 is, dan verwijderen we het.
         </p>
       </Section>
 
       <Section title="Statistieken">
         <p>
-          Alleen als je kiest voor &quot;Statistieken toestaan&quot;, houden we bij hoe de site wordt gebruikt. Dat staat in onze
+          Alleen als je bij de vraag over statistieken &quot;Ja&quot; kiest, houden we bij hoe de site wordt gebruikt. Dat staat in onze
           eigen database (tabel <em>events</em>): de soort gebeurtenis, het pad van de pagina, een klein detail zoals de zoekterm
           of de plek, een willekeurig sessienummer en het tijdstip. We slaan geen IP-adres op, gebruiken geen cookies, koppelen
           het niet aan andere gegevens en delen het met niemand.
@@ -266,10 +280,10 @@ export default function PrivacyPage() {
           We gebruiken de afgeronde locatie alleen voor die berekening. We slaan hem niet op in onze database en koppelen hem
           niet aan andere gegevens over jou. Zodat de routeplanner niet te veel vragen krijgt, bewaart de server de uitkomst
           (de rijtijd bij een afgerond punt) een paar dagen in een technische cache. Daarin staat niets wat naar jou te
-          herleiden is. De knop &quot;Open in navigatie&quot; opent Google Maps. Daar gelden de privacyregels van Google.
+          herleiden is. De knop &quot;Route openen&quot; opent de navigatie-app die je kiest, bijvoorbeeld Google Maps. Daar gelden de privacyregels van Google.
         </p>
         <p>
-          In Mijn reis kun je een begin- en eindpunt kiezen, bijvoorbeeld je huisadres. Dat punt staat alleen op je eigen
+          Bij je route kun je een begin- en eindpunt kiezen, bijvoorbeeld je huisadres. Dat punt staat alleen op je eigen
           apparaat. Het gaat niet mee naar je account of in een gedeelde link, en naar de routeplanner gaat het afgerond op
           ongeveer 1 kilometer. Een eigen punt in je reis (een adres of een punt op de kaart) gaat ook afgerond naar de
           routeplanner. Het gaat wel mee naar je account (alleen in de bovenste reis in je lijst) en, als je samen plant, naar je reisgenoten. Je notities zijn
@@ -335,10 +349,28 @@ export default function PrivacyPage() {
           </li>
           <li>
             Bezwaar maken, iets laten verbeteren of laten verwijderen kan via het{" "}
-            <Link href="/plek-aanmelden?soort=eigenaar">formulier voor eigenaren</Link>, met de knop &quot;Klopt er iets
-            niet?&quot; op de pagina van de plek, of per mail naar {mail}.
+            <Link href="/plek-aanmelden?soort=eigenaar">formulier voor eigenaren</Link>, met de knop &quot;Gegevens
+            corrigeren of aanvullen&quot; op de pagina van de plek, of per mail naar {mail}.
           </li>
         </ul>
+      </Section>
+
+      <Section title="Reviews op Google">
+        <p>
+          Voor veel plekken staat de vertrektijd of prijs nergens anders dan in reviews van bezoekers. Daarom lezen we de
+          openbare reviews die Google bij een plek toont. We bewaren de tekst, het cijfer en de datum, niet de naam van de
+          schrijver. Een review die iets zegt over vertrek, prijs, maten of sluiting laten we lezen door een AI (Google Gemini),
+          die zoekt naar een letterlijke vertrektijd of prijs. Pas als minstens twee reviews hetzelfde zeggen, komt er een
+          voorstel, en een medewerker beslist of het op de site komt. We tonen de tekst van die reviews nergens.
+        </p>
+        <p>
+          Grondslag: gerechtvaardigd belang, omdat camperaars willen weten hoe laat ze weg moeten en wat het kost. De gevolgen
+          voor de schrijver zijn klein: we kennen de naam niet, tonen niets en gebruiken de review alleen voor een feit over de
+          plek. We kunnen de schrijvers niet persoonlijk laten weten dat we hun review lezen, want we weten niet wie ze zijn
+          (art. 14 lid 5 sub b AVG); daarom staat het hier. Een review telt alleen mee tot hij 24 maanden oud is; daarna
+          verwijderen we de tekst. Wil je niet dat we jouw review lezen, mail dan naar {mail} met de plek en de datum, dan halen
+          we hem weg.
+        </p>
       </Section>
 
       <Section title="Met wie we gegevens delen">
@@ -366,14 +398,15 @@ export default function PrivacyPage() {
             rijtijd laat berekenen.
           </li>
           <li>
-            <strong>Resend</strong> (Verenigde Staten) verstuurt de eenmalige vraag aan eigenaren, ontvangt de mail die zij naar
-            ons sturen en geeft die door aan onze server.
+            <strong>Resend</strong> (Verenigde Staten) verstuurt de eenmalige vraag aan eigenaren, ontvangt de mail die eigenaren naar ons sturen en geeft die door aan onze server. Voor de doorgifte naar
+            de VS gelden de standaardcontractbepalingen van de Europese Commissie.
           </li>
           <li>
             <strong>Google</strong> (Gemini) leest het onderwerp en de tekst van zo&apos;n mail, zonder het afzenderadres, en
             zegt ons of de eigenaar iets bevestigt of nieuwe gegevens noemt, zoals een prijs, aankomst- of vertrektijd. Een mens beslist daarna of we
-            iets aanpassen. Gemini helpt ons ook bij het controleren van wijzigingen die bezoekers doorgeven; daarbij gaan
-            alleen gegevens van de plek mee, niets over jou.
+            iets aanpassen. Gemini leest ook de Google-reviews hierboven, zonder naam. En Gemini helpt ons bij het controleren
+            van wijzigingen die bezoekers doorgeven; daarbij gaan alleen gegevens van de plek mee, niets over jou. Google LLC
+            zit in de Verenigde Staten en staat in het EU-US Data Privacy Framework.
           </li>
           <li>
             <strong>PDOK</strong> (Kadaster) krijgt via onze server de zoekterm als je op een adres, postcode of plaats
@@ -389,7 +422,7 @@ export default function PrivacyPage() {
 
       <Section title="Op je eigen apparaat">
         <p>
-          Je bewaarde reis, je instellingen en je cookiekeuze staan in de lokale opslag van je browser. De service worker bewaart
+          Je bewaarde plekken, je route, je instellingen en je cookiekeuze staan in de lokale opslag van je browser. De service worker bewaart
           pagina&apos;s en gegevens van plekken op je apparaat, zodat de site ook zonder bereik werkt. Wij kunnen daar niet bij.
           Wat we precies opslaan, lees je in het <Link href="/cookies">cookiebeleid</Link>.
         </p>

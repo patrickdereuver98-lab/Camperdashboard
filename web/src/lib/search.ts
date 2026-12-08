@@ -79,12 +79,16 @@ const OTHER: DepartureKind[] = ["ruim", "vroeg", "onbekend"];
 
 export function inDepartureGroup(p: DepartureFacts, g: DepartureGroup): boolean {
   const k = departureKind(p);
+  // Uitslapers omvat ook "geen vaste vertrektijd" (besluit Patrick, 1 december 2026, README 152: ±40 plekken was te
+  // weinig voor een eigen groep). De groep "vrij" bestaat nog als filter voor oude links en de filtersheet.
+  if (g === "uitslapers") return k === "uitslapers" || k === "vrij";
   return g === "overig" ? OTHER.includes(k) : k === g;
 }
 
 /** De drie pagina's: elke vertrekgroep heeft een eigen adres */
 export const DEPARTURE_PAGES = {
-  vrij: { path: "/zonder-vertrektijd", title: "Zonder vertrektijd", tab: "Zonder vertrektijd" },
+  // Geen eigen pagina meer (README 152): /zonder-vertrektijd stuurt door naar /uitslapers (next.config.ts)
+  vrij: { path: "/uitslapers", title: "Zonder vertrektijd", tab: "Zonder vertrektijd" },
   uitslapers: { path: "/uitslapers", title: "Voor uitslapers", tab: "Uitslapers" },
   overig: { path: "/overige-plekken", title: "Overige plekken", tab: "Overige" },
 } as const;
@@ -108,9 +112,6 @@ export interface Filters {
   maxPrice?: number;
   /** Bij een prijsfilter ook plekken tonen waarvan de prijs onbekend is */
   priceUnknown: boolean;
-  minLength?: number;
-  /** Lengtefilter bewust uitgezet (`lengte=0`): dan zet het camperprofiel het niet automatisch aan */
-  lengthOff?: boolean;
   /** Vertrekgroep; bepaalt ook op welke pagina je zit (zie DEPARTURE_PAGES) */
   departure?: DepartureGroup;
   openNow: boolean;
@@ -156,8 +157,7 @@ export function parseFilters(p: Params): Filters {
     free: p.get("gratis") === "1",
     maxPrice: num("maxprijs"),
     priceUnknown: p.get("onbekend") === "1",
-    minLength: num("lengte"),
-    lengthOff: p.get("lengte") === "0" || undefined,
+    // `lengte` (oud lengtefilter, weg sinds 3 december 2026) negeren we: van te weinig plekken is de lengte bekend
     departure: parseDeparture(p.get("vertrek")) ?? (p.get("vrij") === "1" ? "vrij" : undefined),
     openNow: p.get("open") === "1",
     minScore: num("score"),
@@ -186,8 +186,6 @@ export function filtersToQuery(f: Filters): string {
   if (f.free) p.set("gratis", "1");
   if (f.maxPrice) p.set("maxprijs", String(f.maxPrice));
   if (f.priceUnknown && (f.free || f.maxPrice)) p.set("onbekend", "1");
-  if (f.minLength) p.set("lengte", String(f.minLength));
-  else if (f.lengthOff) p.set("lengte", "0");
   if (f.departure && OTHER.includes(f.departure as DepartureKind)) p.set("vertrek", f.departure);
   if (f.openNow) p.set("open", "1");
   if (f.minScore) p.set("score", String(f.minScore));
@@ -214,7 +212,6 @@ export function refinementCount(f: Filters): number {
     f.kinds.length +
     (f.free ? 1 : 0) +
     (f.maxPrice ? 1 : 0) +
-    (f.minLength ? 1 : 0) +
     (f.openNow ? 1 : 0) +
     (f.minScore ? 1 : 0)
   );
@@ -253,6 +250,9 @@ function clampedDate(year: number, month: number, day: number, h = 0, m = 0): Da
   return new Date(year, month, Math.min(Math.max(1, day), last), h, m);
 }
 
+/** Een laatste aankomsttijd vóór 06:00 hoort bij de avond ervoor (na middernacht) */
+const AFTER_MIDNIGHT_UNTIL = 6 * 60;
+
 /**
  * Kun je hier vandaag zeker niet meer aankomen? Alleen als de laatste aankomsttijd bekend is en voorbij is, en de plek
  * niet dag en nacht open is. Onbekend telt niet als dicht (Dichtbij verbergt alleen wat zeker niet meer kan).
@@ -261,7 +261,10 @@ export function arrivalClosed(p: Pick<PlaceSummary, "checkinUntil" | "access24h"
   if (!p.checkinUntil || p.access24h) return false;
   const until = timeToMinutes(p.checkinUntil);
   if (until === undefined) return false;
-  return now.getHours() * 60 + now.getMinutes() > until;
+  const minutes = now.getHours() * 60 + now.getMinutes();
+  // Aankomen tot na middernacht (bv. "00:30"): 's avonds kan het nog; dicht alleen tussen die tijd en de ochtend
+  if (until < AFTER_MIDNIGHT_UNTIL) return minutes > until && minutes < AFTER_MIDNIGHT_UNTIL;
+  return minutes > until;
 }
 
 export function isOpenOn(p: Pick<PlaceSummary, "openAllYear" | "season">, date = nowInNL()): boolean | undefined {
@@ -326,7 +329,6 @@ export function applyFilters(places: PlaceSummary[], f: Filters, now: Date = now
     const unknownPriceOk = f.priceUnknown && p.priceEur === undefined;
     if (f.free && p.priceEur !== 0 && !unknownPriceOk) continue;
     if (f.maxPrice && !unknownPriceOk && (p.priceEur === undefined || p.priceEur > f.maxPrice)) continue;
-    if (f.minLength && p.maxLengthM !== undefined && p.maxLengthM < f.minLength) continue;
     if (f.departure && !inDepartureGroup(p, f.departure)) continue;
     // "Nu open" verbergt alleen plekken die volgens hun seizoen zeker dicht zijn; onbekend blijft staan
     if (f.openNow && isOpenOn(p, now) === false) continue;
@@ -369,7 +371,6 @@ export function relaxations(places: PlaceSummary[], f: Filters): { label: string
     ...(f.free ? [{ label: "Tot € 10 per nacht", next: { ...f, free: false, maxPrice: 10 } }] : []),
     ...(f.free || f.maxPrice ? [{ label: "Ook met onbekende prijs", next: { ...f, priceUnknown: true } }] : []),
     ...(f.maxPrice ? [{ label: "Zonder prijsgrens", next: { ...f, maxPrice: undefined } }] : []),
-    ...(f.minLength ? [{ label: "Zonder lengtefilter", next: { ...f, minLength: undefined, lengthOff: true } }] : []),
     ...(f.departure === "vrij" ? [{ label: "Bekijk uitslapers", next: { ...f, departure: "uitslapers" as const } }] : []),
     ...(f.departure ? [{ label: "Alle vertrektijden", next: { ...f, departure: undefined } }] : []),
     ...(f.openNow ? [{ label: "Ook gesloten plekken", next: { ...f, openNow: false } }] : []),
@@ -429,8 +430,4 @@ export function editDistance(a: string, b: string, max = 2): number {
     prev = cur;
   }
   return prev[b.length] <= max ? prev[b.length] : Infinity;
-}
-
-export function closeEnough(a: string, b: string, max = 2): boolean {
-  return editDistance(a, b, max) <= max;
 }

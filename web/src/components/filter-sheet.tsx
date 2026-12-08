@@ -5,14 +5,11 @@ import { pluralize } from "@/lib/format";
 import { useMemo, useState } from "react";
 import { applyFilters, DEFAULT_FILTERS, FACILITIES, pageOf, relaxations, type DepartureGroup, type Filters } from "@/lib/search";
 import { KIND_LABEL, type PlaceKind, type PlaceSummary } from "@/lib/types";
-import Link from "next/link";
-import { useVehicle } from "@/lib/store";
 import { Sheet } from "./sheet";
 import { Chip } from "./chip";
 import { KIND_SIGN, Sign, type SignName } from "./sign";
 
 const PRICES = [10, 15, 20, 25];
-const LENGTHS = [7, 8, 9, 10];
 const SCORES = [7, 8, 9];
 const RADII = [10, 25, 50, 100];
 
@@ -29,7 +26,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   return (
     // Een zwevende legend gedraagt zich als gewone kop binnen de padding van de fieldset
     <fieldset className="border-b border-line py-5 first:pt-1 last:border-0">
-      <legend className="float-left mb-3 w-full font-display text-lg font-semibold">{title}</legend>
+      <legend className="float-left mb-3 w-full font-display text-h3 font-semibold">{title}</legend>
       <div className="clear-both">{children}</div>
     </fieldset>
   );
@@ -37,7 +34,6 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 const DEPARTURE_CHOICES: { value: DepartureGroup | undefined; label: string }[] = [
   { value: undefined, label: "Alle plekken" },
-  { value: "vrij", label: "Zonder vertrektijd" },
   { value: "uitslapers", label: "Uitslapers" },
   { value: "overig", label: "Overige" },
 ];
@@ -58,7 +54,6 @@ export function FilterSheet({
   showScore?: boolean;
 }) {
   const [draft, setDraft] = useState(filters);
-  const [vehicle] = useVehicle();
   const [lastOpen, setLastOpen] = useState(open);
   if (open !== lastOpen) {
     setLastOpen(open);
@@ -67,8 +62,9 @@ export function FilterSheet({
   const count = useMemo(() => (places ? applyFilters(places, draft).length : null), [places, draft]);
   const set = (patch: Partial<Filters>) => setDraft((d) => ({ ...d, ...patch }));
   // "Overige" omvat ook de deelkeuzes "vóór 12:00" en "onbekend" van die pagina
-  const chosen = (v: DepartureGroup | undefined) => (v === "overig" ? pageOf(draft.departure) === "overig" : draft.departure === v);
-  const knownLength = useMemo(() => places?.filter((p) => p.maxLengthM !== undefined).length ?? 0, [places]);
+  // "vrij" (oude links) valt onder Uitslapers (README 152)
+  const chosen = (v: DepartureGroup | undefined) =>
+    v === "overig" ? pageOf(draft.departure) === "overig" : v === "uitslapers" ? draft.departure === "uitslapers" || draft.departure === "vrij" : draft.departure === v;
   // Bij nul resultaten: welke ene verruiming levert het meeste op?
   const suggestion = useMemo(() => (places && count === 0 ? (relaxations(places, draft)[0] ?? null) : null), [places, draft, count]);
   const unknownPriceCount = useMemo(
@@ -136,29 +132,28 @@ export function FilterSheet({
         </Section>
       )}
 
-      <Section title="Aankomen en vertrekken">
+      <Section title="Vertrekken">
         <div className="grid grid-cols-2 gap-2">
           {DEPARTURE_CHOICES.map((c) => (
             <Toggle key={c.label} pressed={chosen(c.value)} onClick={() => set({ departure: c.value })}>
-              <Sign name="clock" size={30} state={chosen(c.value) && c.value ? "on" : "unknown"} />
+              <Sign name="clock" size={24} bare />
               {c.label}
             </Toggle>
           ))}
         </div>
         <p className="mt-2 text-sm text-muted">
-          Zonder vertrektijd: je vertrekt wanneer je wilt, of je betaalt per 24 uur vanaf aankomst. Plekken waar dat alleen soms geldt, staan er niet bij. Uitslapers: vertrek om 12:00 of later.
+          Uitslapers: geen vaste vertrektijd (je vertrekt wanneer je wilt of betaalt per 24 uur) of vertrek om 12:00 of
+          later. Plekken waar dat alleen soms geldt, staan er niet bij.
         </p>
       </Section>
 
-      <Section title="Voorzieningen">
-        <div className="grid grid-cols-2 gap-2">
-          {FACILITIES.map((f) => (
-            <Toggle key={f.key} pressed={draft.facilities.includes(f.key)} onClick={() => set({ facilities: toggleIn(draft.facilities, f.key) })}>
-              <Sign name={f.icon as SignName} size={30} state={draft.facilities.includes(f.key) ? "on" : "unknown"} />
-              {f.label}
-            </Toggle>
-          ))}
-        </div>
+
+
+      <Section title="Open">
+        <Toggle pressed={draft.openNow} onClick={() => set({ openNow: !draft.openNow })}>
+          <Sign name="calendar" size={24} bare />
+          Alleen plekken die nu open zijn
+        </Toggle>
       </Section>
 
       <Section title="Prijs per nacht">
@@ -188,54 +183,41 @@ export function FilterSheet({
         )}
       </Section>
 
+      <Section title="Voorzieningen">
+        <div className="grid grid-cols-2 gap-2">
+          {FACILITIES.map((f) => (
+            <Toggle key={f.key} pressed={draft.facilities.includes(f.key)} onClick={() => set({ facilities: toggleIn(draft.facilities, f.key) })}>
+              <Sign name={f.icon as SignName} size={24} bare />
+              {f.label}
+            </Toggle>
+          ))}
+        </div>
+      </Section>
+
       <Section title="Soort plek">
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {(Object.keys(KIND_LABEL) as PlaceKind[]).map((k) => (
             <Toggle key={k} pressed={draft.kinds.includes(k)} onClick={() => set({ kinds: toggleIn(draft.kinds, k) })}>
-              <Sign name={KIND_SIGN[k]} size={30} state={draft.kinds.includes(k) ? "on" : "unknown"} />
+              <Sign name={KIND_SIGN[k]} size={24} bare />
               {KIND_LABEL[k]}
             </Toggle>
           ))}
         </div>
       </Section>
 
-      <Section title="Lengte van je camper">
-        <p className="-mt-1 mb-3 text-sm text-muted">
-          Van {knownLength} plekken is de maximale lengte bekend. Plekken met een lagere maximale lengte vallen weg; plekken waarvan we het niet weten blijven staan.
-        </p>
-        <div className="grid grid-cols-4 gap-2">
-          {LENGTHS.map((l) => (
-            <Toggle key={l} pressed={draft.minLength === l} onClick={() => set(draft.minLength === l ? { minLength: undefined, lengthOff: true } : { minLength: l, lengthOff: undefined })}>
-              <span className="w-full text-center">{l} m</span>
-            </Toggle>
-          ))}
-        </div>
-        <p className="mt-3 text-sm text-ink-2">
-          {vehicle.lengthM ? (
-            <>Je camper is {String(vehicle.lengthM).replace(".", ",")} m. Aanpassen kan op <Link href="/mijn-camper" className="font-semibold text-forest underline">Mijn camper</Link>.</>
-          ) : (
-            <>Vul je camper één keer in op <Link href="/mijn-camper" className="font-semibold text-forest underline">Mijn camper</Link>, dan filteren we voortaan vanzelf op lengte.</>
-          )}
-        </p>
-      </Section>
 
-      <Section title="Overig">
-        <div className="grid gap-2">
-          <Toggle pressed={draft.openNow} onClick={() => set({ openNow: !draft.openNow })}>
-            <Sign name="calendar" size={30} state={draft.openNow ? "on" : "unknown"} />
-            Verberg plekken die nu dicht zijn
-          </Toggle>
-          {showScore && (
-            <div className="grid grid-cols-3 gap-2">
-              {SCORES.map((s) => (
-                <Toggle key={s} pressed={draft.minScore === s} onClick={() => set({ minScore: draft.minScore === s ? undefined : s })}>
-                  <span className="w-full text-center">Score {s}+</span>
-                </Toggle>
-              ))}
-            </div>
-          )}
-        </div>
-      </Section>
+
+      {showScore && (
+        <Section title="Overig">
+          <div className="grid grid-cols-3 gap-2">
+            {SCORES.map((s) => (
+              <Toggle key={s} pressed={draft.minScore === s} onClick={() => set({ minScore: draft.minScore === s ? undefined : s })}>
+                <span className="w-full text-center">Score {s}+</span>
+              </Toggle>
+            ))}
+          </div>
+        </Section>
+      )}
     </Sheet>
   );
 }

@@ -15,7 +15,7 @@ export default function ReviewsRankingPage() {
     <ProsePage
       title="Reviews en ranking"
       intro="Hoe reviews op VrijStaan komen, wat we wel en niet controleren, en waarom de ene plek boven de andere staat."
-      updated="22 oktober 2026"
+      updated="1 december 2026"
     >
       <Section title="Wie een review kan schrijven">
         <p>
@@ -62,6 +62,24 @@ export default function ReviewsRankingPage() {
         </p>
       </Section>
 
+      <Section title="Het cijfer van Google">
+        <p>
+          Bij sommige plekken staat ook het cijfer van Google Maps, op een schaal van 1 tot 5. Dat is een ander cijfer van andere
+          mensen dan het cijfer van VrijStaan, en we rekenen ze nooit door elkaar. We halen het bij Google op en bewaren het met de datum van de check. Na 30 dagen
+          halen we het opnieuw op, en is het ouder dan 30 dagen, dan tonen we het niet. Alleen het cijfer en het aantal reviews tonen we, geen teksten of
+          namen. De reviewteksten die Google meegeeft, bewaren we zonder naam van de schrijver en gebruiken we alleen intern om onze
+          eigen gegevens te controleren, bijvoorbeeld een vertrektijd of een gesloten plek. We tonen ze niet. Zoeken we een plek bij Google en twijfelen we of het dezelfde plek is, dan tonen we niets. Jouw bezoek aan
+          VrijStaan gaat niet via Google: onze server vraagt het cijfer op, jouw browser praat niet met Google.
+        </p>
+      </Section>
+
+      <Section title="Check voor vertrek">
+        <p>
+          Boven de ervaringen staan drie regels met wat we van de plek weten: vertrektijd, prijs en reserveren, aankomst of
+          honden. Ze komen uit onze plekgegevens, niet uit een taalmodel. Kennen we iets niet, dan staat dat erbij.
+        </p>
+      </Section>
+
       <Section title="Je eigen review laten verwijderen">
         <p>
           Mail naar {mail} met de naam van de plek en de naam bij je review. Gebruik als het kan het e-mailadres waarmee je de review
@@ -100,6 +118,11 @@ export default function ReviewsRankingPage() {
           <strong>Aanbevolen</strong> is de standaard. Elke plek krijgt punten:
         </p>
         <ul>
+          <li>
+            <strong>Bevestigd zonder vertrektijd, 10 punten.</strong> Als iemand van ons op de eigen website van de plek heeft
+            nagelezen dat je vertrekt wanneer je wilt. Zulke plekken staan daardoor bovenaan. Ook bij sorteren op afstand of
+            prijs gaan ze voor bij een gelijke stand.
+          </li>
           <li>
             <strong>Volledigheid, tot 2 punten.</strong> Hoeveel we weten van 15 belangrijke gegevens: een echte naam, soort
             plek, woonplaats, prijs, stroom, water, lozen, toilet, douche, honden, aantal plekken, seizoen, website of telefoon,
@@ -154,15 +177,13 @@ export default function ReviewsRankingPage() {
         </ul>
       </Section>
 
-      <Section title="Zonder vertrektijd, uitslapers en overige plekken">
-        <p>We verdelen de plekken in drie groepen, elk met een eigen pagina:</p>
+      <Section title="Uitslapers en overige plekken">
+        <p>We verdelen de plekken in twee groepen, elk met een eigen pagina:</p>
         <ul>
           <li>
-            <Link href="/zonder-vertrektijd">Zonder vertrektijd</Link>: de website van de plek zegt dat je vertrekt wanneer
-            je wilt, of je betaalt per 24 uur vanaf je aankomst.
-          </li>
-          <li>
-            <Link href="/uitslapers">Uitslapers</Link>: de vaste vertrektijd is 12:00 of later.
+            <Link href="/uitslapers">Uitslapers</Link>: de website van de plek zegt dat je vertrekt wanneer je wilt of per
+            24 uur betaalt vanaf je aankomst, of de vaste vertrektijd is 12:00 of later. Bij elke plek staat welke van de
+            twee het is.
           </li>
           <li>
             <Link href="/overige-plekken">Overige plekken</Link>: je vertrekt om 11:00 of 11:30, eerder dan 11:00, of we
@@ -170,7 +191,7 @@ export default function ReviewsRankingPage() {
           </li>
         </ul>
         <p>
-          Een plek komt alleen bij &quot;Zonder vertrektijd&quot; als de website dat echt zegt. Tijden voor chalets, verhuur
+          Een plek krijgt alleen &quot;Geen vaste vertrektijd&quot; als de website dat echt zegt. Tijden voor chalets, verhuur
           of de receptie tellen niet mee. Staat er iets tegenstrijdigs op de website, dan laten we de vertrektijd leeg.
         </p>
       </Section>

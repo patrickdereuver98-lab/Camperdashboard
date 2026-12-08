@@ -6,6 +6,7 @@ import { departureKind } from "@/lib/search";
 import { usePlaces } from "@/lib/store";
 import { PROVINCES, type PlaceSummary } from "@/lib/types";
 import { Icon } from "@/components/icons";
+import { ListSkeleton } from "@/components/place-ui";
 import { DepartureForm } from "@/components/departure-form";
 
 const field = "h-12 w-full rounded-lg border border-field bg-surface px-3 focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest";
@@ -49,7 +50,10 @@ export function HelpList() {
       </label>
 
       {!places ? (
-        <p className="mt-4 text-muted">Plekken laden…</p>
+        // Ruimte voor de lijst houden, zodat het blok eronder niet wegschuift als de plekken binnenkomen (CLS)
+        <div className="mt-4 min-h-[36rem]">
+          <ListSkeleton rows={6} />
+        </div>
       ) : (
         <>
           <p className="mt-3 text-sm text-muted">{list.length.toLocaleString("nl-NL")} plekken</p>
@@ -57,10 +61,13 @@ export function HelpList() {
             {list.slice(0, shown).map((p) => (
               <li key={p.id} className="flex items-center gap-3 px-4 py-2.5">
                 <div className="min-w-0 flex-1">
-                  <Link href={`/plek/${p.slug}`} className="block truncate font-semibold hover:text-forest hover:underline">
-                    {p.name}
+                  {/* Tikvlak over naam en plaats samen (minstens 44 px hoog, design-audit 26 november 2026) */}
+                  {/* Het tikvlak (::after) zit op de link, de afkapping op de tekst erin: line-clamp zet overflow op hidden en
+                      knipte anders het vergrote tikvlak weg (ontwerpaudit 1 december 2026) */}
+                  <Link href={`/plek/${p.slug}`} className="relative block font-semibold after:absolute after:inset-x-0 after:-top-2.5 after:-bottom-6 after:content-[''] hover:text-forest hover:underline">
+                    <span className="line-clamp-2">{p.name}</span>
                   </Link>
-                  <span className="block truncate text-sm text-muted">{p.town}</span>
+                  <span className="block text-sm text-muted">{p.town}</span>
                 </div>
                 {sent.includes(p.id) ? (
                   <span className="flex h-11 shrink-0 items-center gap-1.5 text-sm font-semibold text-forest">

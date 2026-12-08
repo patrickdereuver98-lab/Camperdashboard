@@ -1,41 +1,35 @@
-import { DEFAULT_FILTERS, type Filters } from "./search";
-import type { LatLng } from "./geo";
+import type { Filters } from "./search";
 
-export type QuickChipKey = "dichtbij" | "vrij" | "gratis" | "score" | "stroom" | "lozen";
+export type QuickChipKey = "vrij" | "uitslapers" | "camperplaatsen" | "open" | "voorzieningen";
 export type QuickChip = { key: QuickChipKey; label: string; on: boolean; toggle: () => Filters };
 
 /**
- * Snelle filters op de zoekpagina (redesign 30 oktober 2026): de keuzes die een camperaar onderweg het vaakst wil.
- * "Zonder vertrektijd" is de kernbelofte en vervangt de tabbladen. Geen eigen kleur meer: een chip is uit (rand) of
- * aan (bosgroen), anders lijkt hij aan terwijl hij uit staat (review R49).
+ * Snelle filters op de zoekpagina. Sinds 26 november 2026 (UI/UX-plan, T13, besluit eigenaar) hoogstens vier: de
+ * vertrekgroep, Camperplaatsen (sinds 4 december 2026, besluit eigenaar: camping en camperplaats uit elkaar houden),
+ * Nu open en Voorzieningen (opent de filtersheet). Gratis, 8+, Stroom en Lozen staan in de
+ * filtersheet; Dichtbij in de tabbalk. Geen eigen kleur: een chip is uit (rand) of aan (bosgroen), review R49.
  */
-export function quickChips(f: Filters, near?: LatLng | null): QuickChip[] {
-  const has = (k: Filters["facilities"][number]) => f.facilities.includes(k);
-  const facility = (k: Filters["facilities"][number]) => ({
-    ...f,
-    facilities: has(k) ? f.facilities.filter((x) => x !== k) : [...f.facilities, k],
-  });
-  const mine = f.where === "Mijn locatie";
+/** Staat het filter op soort precies op camperplaats? (Dan toont de snelle chip het, niet de rij gekozen filters) */
+export const onlyCamperplaatsen = (f: Pick<Filters, "kinds">) => f.kinds.length === 1 && f.kinds[0] === "camperplaats";
+
+export function quickChips(f: Filters): QuickChip[] {
   return [
+    // Eén vertrekchip (README 152): uitslapen = geen vaste vertrektijd of vertrek om 12:00 of later
     {
-      key: "dichtbij",
-      label: "Dichtbij",
-      on: mine,
-      // Uit: terug naar heel Nederland en de standaardvolgorde
-      toggle: () =>
-        mine
-          ? { ...f, where: undefined, center: undefined, sort: DEFAULT_FILTERS.sort }
-          : { ...f, where: "Mijn locatie", center: near ?? undefined, province: undefined, sort: "afstand" },
+      key: "uitslapers",
+      label: "Uitslapen",
+      on: f.departure === "uitslapers" || f.departure === "vrij",
+      toggle: () => ({ ...f, departure: f.departure === "uitslapers" || f.departure === "vrij" ? undefined : "uitslapers" }),
     },
+    // Alleen de soort camperplaats; boer, jachthaven en camping kies je in de filtersheet onder Soort plek
     {
-      key: "vrij",
-      label: "Zonder vertrektijd",
-      on: f.departure === "vrij",
-      toggle: () => ({ ...f, departure: f.departure === "vrij" ? undefined : "vrij" }),
+      key: "camperplaatsen",
+      label: "Camperplaatsen",
+      on: onlyCamperplaatsen(f),
+      toggle: () => ({ ...f, kinds: onlyCamperplaatsen(f) ? [] : ["camperplaats"] }),
     },
-    { key: "gratis", label: "Gratis", on: f.free, toggle: () => ({ ...f, free: !f.free, maxPrice: undefined }) },
-    { key: "score", label: "8+", on: f.minScore === 8, toggle: () => ({ ...f, minScore: f.minScore === 8 ? undefined : 8 }) },
-    { key: "stroom", label: "Stroom", on: has("power"), toggle: () => facility("power") },
-    { key: "lozen", label: "Lozen", on: has("dumpStation"), toggle: () => facility("dumpStation") },
+    { key: "open", label: "Nu open", on: f.openNow, toggle: () => ({ ...f, openNow: !f.openNow }) },
+    // Geen schakelaar: opent de filtersheet (in QuickChips); "aan" zodra er een voorziening gekozen is
+    { key: "voorzieningen", label: "Voorzieningen", on: f.facilities.length > 0, toggle: () => f },
   ];
 }

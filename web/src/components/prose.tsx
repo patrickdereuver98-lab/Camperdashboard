@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 /** Leesbare tekstpagina (juridisch, over ons, hulp) */
 export function ProsePage({ title, intro, updated, children }: { title: string; intro?: string; updated?: string; children: ReactNode }) {
   return (
-    <article className="mx-auto max-w-2xl px-4 pt-8 pb-4 sm:px-6">
+    <article className="mx-auto max-w-6xl px-4 pt-8 pb-4 sm:px-6 *:max-w-2xl">
       <h1 className="font-display text-h1 font-semibold">{title}</h1>
       {intro && <p className="mt-3 text-lg text-ink-2">{intro}</p>}
       {updated && <p className="mt-2 text-sm text-muted">Laatste update: {updated}</p>}

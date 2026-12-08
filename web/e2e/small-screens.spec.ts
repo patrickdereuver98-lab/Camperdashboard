@@ -6,7 +6,7 @@ import { expect, PRERENDERED, test } from "./fixtures";
 // Alleen in het desktopproject: de breedte zetten we hier zelf.
 
 const WIDTHS = [320, 360, 390, 820];
-const PAGES = ["/", "/zoeken", `/plek/${PRERENDERED[0].slug}`, "/mijn-reis", "/plek-aanmelden"];
+const PAGES = ["/", "/zoeken", `/plek/${PRERENDERED[0].slug}`, "/mijn-reis", "/plek-aanmelden", "/doe-mee"];
 
 async function overflow(page: Page) {
   return page.evaluate(() => {
@@ -29,17 +29,25 @@ test.describe("kleine schermen", () => {
 
   for (const width of WIDTHS) {
     test(`${width} px: geen horizontaal schuiven, kop compleet`, async ({ page }) => {
+      // Alle pagina's in één test: ruimer dan 30 s. Netwerkstilte hooguit 5 s afwachten (kaarttegels en vooraf geladen
+      // links houden het netwerk onder volle belasting soms langer bezig); de maat meten we na het laden en de kop
+      test.setTimeout(120_000);
       await page.setViewportSize({ width, height: 800 });
       for (const path of PAGES) {
         await page.goto(path);
-        await page.waitForLoadState("networkidle");
+        await page.locator("h1").first().waitFor();
+        await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => undefined);
         const m = await overflow(page);
         expect(m.scroll, `${path} op ${width} px schuift: ${m.out.join(", ")}`).toBeLessThanOrEqual(m.client);
         expect(m.body, `${path} op ${width} px: body breder dan het scherm`).toBeLessThanOrEqual(m.client);
 
-        // Inloggen en de themaknop staan helemaal in beeld
-        for (const id of ["account-button", "theme-button"]) {
-          const box = await page.getByTestId(id).boundingBox();
+        // Inloggen en de themaknop staan helemaal in beeld; op de plekpagina staat onder md alles in het menu ⋯
+        // (UX-audit 27 november, V3; 1 december 2026: buiten de plekpagina geen menu meer, losse knoppen)
+        // Plekpagina tot lg: menu ⋯ (vanaf md ook Inloggen los); elders: Inloggen en de themaknop
+        const onPlace = path.startsWith("/plek/");
+        const ids = onPlace && width < 768 ? ["menu-button"] : onPlace && width < 1024 ? ["account-button", "menu-button"] : ["account-button", "theme-button"];
+        for (const id of ids) {
+          const box = await page.getByTestId(id).locator("visible=true").boundingBox();
           expect(box, `${id} op ${path}`).not.toBeNull();
           expect(box!.x, `${id} links op ${path}`).toBeGreaterThanOrEqual(0);
           expect(box!.x + box!.width, `${id} valt rechts weg op ${path} (${width} px)`).toBeLessThanOrEqual(width);
@@ -62,6 +70,16 @@ test.describe("kleine schermen", () => {
       expect(m.scroll, `${path} op 320 px en 200% schuift: ${m.out.join(", ")}`).toBeLessThanOrEqual(m.client);
       expect(m.body, `${path} op 320 px en 200%: body breder dan het scherm (${m.out.join(", ")})`).toBeLessThanOrEqual(m.client);
     }
+  });
+
+  test("320 px: Mijn reis met stops schuift niet zijwaarts", async ({ page }) => {
+    const slugs = PRERENDERED.slice(0, 3).map((p) => p.slug);
+    await page.addInitScript((s) => localStorage.setItem("vrijstaan:reis", JSON.stringify(s.map((slug) => ({ slug, nights: 2 })))), slugs);
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto("/mijn-reis");
+    await expect(page.getByRole("button", { name: "Later in de reis" }).first()).toBeVisible();
+    const m = await overflow(page);
+    expect(m.scroll, `Mijn reis op 320 px schuift: ${m.out.join(", ")}`).toBeLessThanOrEqual(m.client);
   });
 
   test("820 px (tablet): tabbalk onderaan, geen desktopmenu in de kop", async ({ page }) => {

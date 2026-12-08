@@ -20,13 +20,19 @@ export function AccountView() {
   const [deleting, setDeleting] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  if (loading) return <p role="status" className="text-muted">Laden…</p>;
+  if (loading)
+    return (
+      <>
+        <h1 className="font-display text-h1 font-semibold">Mijn account</h1>
+        <p role="status" className="mt-3 text-muted">Laden…</p>
+      </>
+    );
   if (!session)
     return (
       <>
         <h1 className="font-display text-h1 font-semibold">Mijn account</h1>
         <p className="mt-3 text-lg text-ink-2">Log in om je reis op al je apparaten te bewaren.</p>
-        <Link href="/inloggen?next=/account" className="mt-6 inline-flex h-12 items-center rounded-xl bg-forest px-5 font-semibold text-on-forest">
+        <Link href="/inloggen?next=/account" className="mt-6 inline-flex h-11 items-center rounded-lg bg-forest px-5 font-semibold text-on-forest">
           Inloggen
         </Link>
       </>
@@ -45,10 +51,15 @@ export function AccountView() {
     setErr(null);
     setDeleting(true);
     const sb = await supabase();
-    // Eerst je papieren uit de privé-map: die verdwijnen niet vanzelf met het account
-    const { data: docs } = await sb.storage.from("vehicle-docs").list(user.id);
-    const files = (docs ?? []).filter((d) => d.id).map((d) => `${user.id}/${d.name}`);
-    if (files.length) await sb.storage.from("vehicle-docs").remove(files);
+    // Eerst je papieren uit de privé-map: die verdwijnen niet vanzelf met het account. In porties tot de map leeg is;
+    // lukt dat niet, dan stopt de functie in de database ook (migratie 20261201100300), zodat er niets achterblijft.
+    for (let round = 0; round < 20; round++) {
+      const { data: docs, error: listError } = await sb.storage.from("vehicle-docs").list(user.id, { limit: 100 });
+      const files = (docs ?? []).filter((d) => d.id).map((d) => `${user.id}/${d.name}`);
+      if (listError || !files.length) break;
+      const { error: removeError } = await sb.storage.from("vehicle-docs").remove(files);
+      if (removeError) break;
+    }
     const { error } = await sb.rpc("delete_my_account", { p_confirm: typed });
     setDeleting(false);
     if (error) {
@@ -88,16 +99,16 @@ export function AccountView() {
       </div>
       <p className="mt-4 text-sm text-muted">Ingelogd via {via}.</p>
 
-      <Link href="/mijn-reis" className="mt-6 flex items-center justify-between rounded-2xl bg-surface p-4 outline-1 outline-line outline">
+      <Link href="/mijn-reis" className="mt-6 flex items-center justify-between rounded-lg border border-line bg-surface p-4">
         <span className="flex items-center gap-3 font-semibold">
-          <Icon name="heart" size={22} /> Mijn reis
+          <Icon name="route" size={22} /> Je route
         </span>
         <span className="text-ink-2">
-          {stops.length} {stops.length === 1 ? "plek" : "plekken"}, bewaard in je account
+          {stops.length} {stops.length === 1 ? "plek" : "plekken"}, in je account
         </span>
       </Link>
 
-      <Link href="/mijn-camper" className="mt-3 flex items-center justify-between rounded-2xl bg-surface p-4 outline-1 outline-line outline">
+      <Link href="/mijn-camper" className="mt-3 flex items-center justify-between rounded-lg border border-line bg-surface p-4">
         <span className="flex items-center gap-3 font-semibold">
           <Icon name="settings" size={22} /> Mijn camper
         </span>
@@ -109,7 +120,7 @@ export function AccountView() {
           await signOut();
           router.replace("/");
         }}
-        className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-line font-semibold hover:border-forest"
+        className="mt-6 flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-line font-semibold hover:border-forest"
       >
         <Icon name="logout" size={20} /> Uitloggen
       </button>
@@ -120,7 +131,7 @@ export function AccountView() {
             Account verwijderen
           </button>
         ) : (
-          <div className="rounded-2xl bg-alert-tint p-4">
+          <div className="rounded-lg bg-alert-tint p-4">
             <p className="font-semibold text-alert">Weet je het zeker?</p>
             <p className="mt-1 text-ink-2">
               Je account wordt direct en definitief verwijderd, met je reis, je camper, je uitgaven en je papieren. Dit kun je
@@ -134,11 +145,11 @@ export function AccountView() {
                 autoComplete="off"
                 autoCapitalize="characters"
                 spellCheck={false}
-                className="h-12 w-full rounded-xl border-2 border-field bg-surface px-3 font-semibold tracking-wide focus:border-alert focus:outline-none focus:ring-2 focus:ring-alert"
+                className="h-11 w-full rounded-lg border border-field bg-surface px-3 font-semibold tracking-wide focus:border-alert focus:outline-none focus:ring-2 focus:ring-alert"
               />
             </label>
             <div className="mt-3 flex gap-3">
-              <button onClick={remove} disabled={!typedOk || deleting} className="h-11 rounded-xl bg-alert px-4 font-semibold text-surface disabled:opacity-40">
+              <button onClick={remove} disabled={!typedOk || deleting} className="h-11 rounded-lg bg-alert px-4 font-semibold text-surface disabled:opacity-40">
                 {deleting ? "Verwijderen…" : "Account definitief verwijderen"}
               </button>
               <button
@@ -146,7 +157,7 @@ export function AccountView() {
                   setConfirm(false);
                   setTyped("");
                 }}
-                className="h-11 rounded-xl px-4 font-semibold"
+                className="h-11 rounded-lg px-4 font-semibold"
               >
                 Annuleren
               </button>

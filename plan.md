@@ -1,187 +1,205 @@
-# VrijStaan: plan naar een nieuwe base version (23 oktober 2026)
+# VrijStaan: plan laatste poetsronde vóór de livegang (1 december 2026)
 
-Er loopt veel tegelijk: elf agentsessies en dertien open PR's. Dit plan brengt alles in kaart, legt de volgorde vast
-waarin we het samenvoegen, en beschrijft wat er daarna komt: een beschrijving van de nieuwe base version, voor- en
-nadelen, een review van de site vanuit de gebruiker en een designronde met Claude Design.
+Opdracht Patrick (1 december 2026): alles op de site end-to-end testen, juridisch en qua privacy in orde volgens de
+Nederlandse en Europese regels (FAQ, cookies, over ons, voorwaarden, privacy, verwerking), strak en netjes ontwerp,
+handleidingen bijgewerkt naar de huidige site, frontend vandaag klaar voor de lancering. Geen enkele bug.
 
-Het vorige plan (16 oktober) staat in [`docs/archief/plan-2026-10-16.md`](docs/archief/plan-2026-10-16.md). De
-besluiten voor Patrick (§3) en de polishronde (§4 tot en met §6, codes K, P, S, N, E, C, D) blijven daar geldig tot
-ze in deze ronde zijn afgevinkt.
-
-Stand 23 oktober: §2 stap 1 tot en met 9 klaar, alles in PR #54.
-
-**Marketing (2 november 2026):** het plan voor het nieuwe marketing- en contentdashboard staat in
-[`docs/marketing/plan.md`](docs/marketing/plan.md).
+Uitgangspunt: branch `claude/nice-planck-by4kmz` gelijk aan `main` (`0bb026d`, PR #207). `acceptatie` loopt 10
+commits "voor", maar die zitten al als squash in `main` (o.a. `ai-lezer.test.ts`); er valt niets binnen te halen.
+Het vorige plan (UX-audit 27 november) staat in [`docs/archief/plan-2026-11-27.md`](docs/archief/plan-2026-11-27.md).
 
 Status: ✅ klaar · 🔄 bezig · ⬜ open · 👤 alleen Patrick.
 
 ---
 
-## 1. Stand van zaken
+## 1. Wat "klaar voor de lancering" vandaag betekent
 
-Alle open PR's zijn gebouwd vanaf `acceptatie` (e7b068e). Elk mergt los zonder botsing, maar onderling botsen ze, vooral
-op de plekpagina (`web/src/app/(site)/plek/[slug]/page.tsx`, zeven PR's), `place-ui.tsx` en de specs. `main` loopt 33
-commits achter op `acceptatie`.
+Klaar in code en tekst. Wat alleen Patrick kan, blijft 👤 en staat in §7; de site toont daar nu zichtbaar
+"[… nog invullen]" (bedrijfsgegevens). Dat is bewust zichtbaar, niet verstopt.
 
-### 1a. Open PR's
+Definitie van klaar:
+1. `npm run check`, `npm test` en `VRIJSTAAN_OFFLINE=1 npm run build` schoon.
+2. **Elke** openbare route (ook alle provincie-, plaats-, uitslapers- en zonder-vertrektijdpagina's uit de sitemap
+   en een steekproef van plekpagina's) laadt zonder fout, zonder consolefout, zonder zijwaarts schuiven, met één h1,
+   titel, beschrijving en canonical, met werkende interne links, op telefoon (390 px) en computer (1440 px).
+3. De volledige bestaande e2e-suite (30 bestanden, telefoon en computer) groen.
+4. axe 0 meldingen (WCAG 2.1 AA) op alle soorten pagina's, licht en donker.
+5. Juridische pagina's kloppen regel voor regel met wat de code doet (opslag, diensten, AI, bewaartermijnen).
+6. Geen tekst die de huisstijl breekt (gedachtestreepjes, verboden woorden, oude knopnamen).
+7. Handleiding, lanceringsbord, specs en changelog beschrijven de site zoals hij nu is.
 
-| PR | Inhoud | Sessie | Wat nog nodig is | Botst met |
-|---|---|---|---|---|
-| #53 | Eigenaar vult zijn plek aan | Iets mee doen | CI groen, wacht op review | #48, #46 |
-| #52 | Laatste aankomst en reserveren (pipeline en migratie) | Site progress | Migratie staat al live als `20261022092015` en `..092604`; bestandsnaam in de PR is `20261022100000` | #51, #47, #46 |
-| #51 | Totaalprijs per nacht voor 2 personen | Site progress | Review | #52, #49, #47, #46 |
-| #50 | Eerste 20 plekken op de server (B4), vertrektijd met één klik overnemen | Mobile UI redesign | CI groen op 3aa663d, wacht op test | geen |
-| #49 | WCAG 2.1 AA afronden (P13), 38 bestanden | onbekend | Review; raakt bijna alles | #51, #47 |
-| #48 | Reviews alleen met account of code per mail | Skills PRD assessment | Migratie `reviews_met_account` niet live; sessie wacht op toestemming voor SQL | #53, #47, #46, #37 |
-| #47 | SEO-pagina's per provincie, plaats, eiland en vertrekgroep | onbekend | Review | #52, #51, #49, #48, #46, #37 |
-| #46 | Onvolledige plekken grijs, "mogelijk verouderd" na 12 maanden | onbekend | Review | #53, #52, #51, #48, #47, #37 |
-| #45 | Stand tien punten, N+1-fix Beheer → Foto's | 10 punten evaluatie | Gericht op `main` en 33 commits achter; migratie `user_trust_lijst` niet live | geen |
-| #44 | Implementatieplan: contactregel en OSM-ronde (één regel) | afgerond | Mergen | geen |
-| #37 | PRD bijgewerkt na vragenronde, ook `CLAUDE.md` | Skills PRD assessment | Review | #48, #47, #46 (docs) |
-| #43 | Dependabot: drie kleine updates | | Mergen als CI groen is | geen |
-| #40 | Dataplan Fase 0: bronnenlaag, bronnenbeleid, MCP-server (2.935 regels) | | Voorstel: buiten deze base houden, apart beoordelen | geen |
-| #28 | TypeScript 5.9 naar 7.0 | | Voorstel: niet in deze base; later apart | |
+## 2. Werkstromen
 
-### 1b. Sessies
+### A. Volledige e2e-test (nieuw: `web/e2e/site-sweep.spec.ts`)
+- ⬜ A1 Routelijst uit de echte sitemap (`/sitemap.xml`) plus alle routes die niet in de sitemap staan (Mijn reis,
+  statistieken, delen, inloggen, account, mijn camper, doe mee, plek aanmelden, contact, melden, 404).
+- ⬜ A2 Per route: status 200 (of bewust 404), geen `pageerror`/consolefout, geen horizontale overflow, precies één h1,
+  `<title>` en `meta description`, canonical op dezelfde host, `lang="nl"`, elke `<img>` met `alt`, geen
+  plaatshouders als `undefined`, `NaN`, `null`, `[object`.
+- ⬜ A3 Linkcheck: alle interne `href`'s die de sweep tegenkomt, één keer opvragen; geen 404/500.
+- ⬜ A4 Huisstijlcontrole op de zichtbare tekst: geen `—`/`–` als stijlmiddel, geen "→" in knoppen, geen oude
+  knopnamen ("Klopt er iets niet", "Fout melden", "Opslaan", "Favoriet").
+- ⬜ A5 Juridische pagina's: elke pagina heeft "Laatste update", de footer linkt naar alle zeven, de cookiekeuze is
+  vanaf elke pagina te wijzigen, de cookiebalk heeft gelijkwaardige knoppen en meet niets vóór een keuze.
+- ⬜ A6 axe op één pagina van elke soort, licht en donker (aanvulling op `a11y.spec.ts`).
+- ⬜ A7 Hele suite draaien (`npx playwright test`, beide projecten) en elke rode test oplossen of als echte bug
+  melden. Unit-tests (`npm test`) erbij.
 
-| Sessie | Branch | Staat | Voorstel |
-|---|---|---|---|
-| Iets mee doen | `claude/eigenaar-aanvullen` | wacht op merge #53 | stoppen na opname |
-| Site progress | `claude/externe-bronnen` (#51, #52) | wacht op toestemming SQL | stoppen na opname |
-| Mobile UI redesign en foto's | `claude/mobile-ui-photos-ux-axxlae` (#50) | wacht op test | stoppen na opname |
-| Skills PRD assessment | `claude/prd-bijwerken` (#37, #48) | wacht op toestemming SQL | stoppen na opname |
-| 10 punten evaluatie | `claude/duizend-gebruikers` (#45) | wacht op SQL en geheimen 👤 | stoppen na opname |
-| Camperdashboard implementation plan | `claude/launch-hardening` | wacht op `NEXT_PUBLIC_SUPABASE_URL` 👤 | vraag beantwoorden, dan stoppen |
-| Feature review en plan | `feature/kernbelofte-acceptatie` | vraagt om B9, al besloten | archiveren |
-| Local host setup | `claude/local-host-setup-3xwg5y` | PR #6 al gemerged | archiveren |
-| Tool plan, audit en feedback | `claude/brave-wright-odz441` | sessielimiet, werk gemerged | archiveren |
-| Repository redesign | `redesign/nextjs` | vraagt om besluiten die al genomen zijn | archiveren |
-| Claude code integration | `claude/everything-claude-code` | PR #30 gemerged | archiveren |
+### B. Juridisch en privacy (AVG, Telecommunicatiewet, DSA, consumentenrecht)
+Toetsing per regel, tegen een inventaris van de code (opslagsleutels, externe diensten, AI, accounttabellen):
+- ⬜ B1 **Privacyverklaring** (art. 13 en 14 AVG): elke verwerking in de code staat in de tabel; ontvangers en
+  doorgifte buiten de EU per partij (Resend, Google Gemini, Vercel); bron van de gegevens; geen geautomatiseerde
+  besluiten of juist wél benoemd; minimumleeftijd; oude knopnaam "Klopt er iets niet?" weg.
+- ⬜ B2 **Cookiebeleid** (art. 11.7a Tw): de tabel bevat precies de sleutels die de code schrijft; de rij
+  `vrijstaan-auth` klopt niet meer (inloggen is er sinds oktober ook voor bezoekers); datum bijwerken.
+- ⬜ B3 **Gebruiksvoorwaarden** (DSA art. 14): account en verwijderen, samen plannen, foto's en drukte; welke
+  hulpmiddelen we bij moderatie gebruiken (AI-hulp, altijd een mens die beslist, als dat zo is); minimumleeftijd;
+  datum bijwerken.
+- ⬜ B4 **Disclaimer, Over ons, Meld inhoud, Reviews en ranking** (Omnibus: hoe reviews gecontroleerd worden en hoe
+  de volgorde werkt): kloppen met de code? Over ons noemt nog de oude publicatiescore (besluit 20 november:
+  alleen contact plus 2 van 4 kernfeiten, vertrekregel telt dubbel).
+- ⬜ B5 **Toegankelijkheidsverklaring**: klopt met wat de tests aantonen.
+- ⬜ B6 **FAQ** (staat in de database, tabel `faq`): elke vraag nalezen tegen de huidige site; aanpassen via SQL
+  (toegestaan) en de wijziging vastleggen in een migratie.
+- ⬜ B7 **Contact en e-commerce-informatie** (art. 3:15d BW): naam, geografisch adres, e-mail en (zodra er een is)
+  KvK en btw. Code toont ze zodra `lib/company.ts` is ingevuld; 👤 Patrick levert de gegevens.
 
-Archiveren en oude branches verwijderen gebeurt pas na akkoord van Patrick.
+### C. Ontwerp en tekst
+- ⬜ C1 Screenshotronde van alle soorten pagina's: 390 × 844 licht en donker, 1440 × 900 licht. Nalopen op
+  uitlijning, dubbele rand, tekst die afbreekt, tikdoelen, lege staten.
+- ⬜ C2 Alles wat C1 en A4 vinden, oplossen volgens stijlgids §2, §11a en het woordenboek.
 
-### 1c. Gaten die we eerst nalopen
+### D. Handleidingen en documenten
+- ⬜ D1 `docs/HANDLEIDING.md` naast de huidige beheer- en sitefuncties leggen.
+- ⬜ D2 `docs/LANCERING.md` (enige statusbord) bijwerken met de stand van vandaag.
+- ⬜ D3 Specs: app-flow (routes), implementatieplan (status), README (open punten en tegenstrijdigheden),
+  `CHANGELOG.md` en versienummer.
+- ⬜ D4 `web/e2e` en de testaanpak beschrijven in de handleiding (hoe draai je de volledige test).
 
-| # | Wat | Aanpak |
+## 3. Orchestratie (volgens `CLAUDE.md`)
+
+| Werk | Wie | Model, effort |
 |---|---|---|
-| G1 | Drie migraties met dezelfde versie `20261022100000` (#52, #48, #45) | #52 hernoemen naar de live versies; #48 en #45 een eigen, latere tijd |
-| G2 | `20261019070000_contact_beheerder.sql` staat in `acceptatie`, maar niet in de live migratielijst | In de database nagaan of de functie al live is (dan via SQL gezet); anders live zetten |
-| G3 | #45 is gericht op `main` | De fix en migratie overnemen in deze ronde; de plantekst gaat op in dit plan |
-| G4 | #47 en #49 passen het oude `plan.md` aan | Hun wijzigingen verwerken in `docs/archief/plan-2026-10-16.md` of in dit plan |
+| Plan, beslissen, juridische teksten, kleine fixes, sweep-test schrijven | hoofdsessie | Opus, high |
+| Inventaris opslag, externe diensten, AI, accounttabellen | `explorer` | Haiku, low |
+| Documenten naast de site leggen (handleiding, flow) | `explorer` / Explore | Haiku, low |
+| Grote reeks e2e-fouten oplossen | `e2e-runner` of `worker` | Sonnet, medium |
+| Review plan en eindresultaat | `code-reviewer` (één ronde) | Sonnet |
+| Juridische teksten en persoonsgegevens | `security-reviewer` | Opus, medium |
 
-### 1d. Alleen Patrick 👤
+Hoogstens twee agents tegelijk; nooit twee agents in dezelfde bestanden.
 
-Al eerder gevraagd, nog steeds open:
+## 4. Volgorde vandaag
 
-- Supabase SQL-editor: `web/supabase/retention.sql`, `delete_my_account` en `drop table private.probe, private.probe2;` (B5).
-- GitHub: geheimen `SUPABASE_DB_URL`, `BACKUP_PASSPHRASE` en variabele `SITE_URL` (B10).
-- Vercel: de waarde van `NEXT_PUBLIC_SUPABASE_URL` doorgeven (inloggen werkt niet).
-- Beheeraccount (B6), bedrijfsgegevens (B8), mailprovider (B7), domein, branch protection (E5).
+1. Inventaris (agent) parallel aan de sweep-test (hoofdsessie). Build staat al klaar.
+2. Plan laten reviewen, plan bijstellen (§8).
+3. Sweep en volledige suite draaien; fouten verzamelen.
+4. Juridische pagina's en FAQ bijwerken op basis van de inventaris.
+5. Ontwerp- en tekstfouten oplossen.
+6. Alles opnieuw draaien tot groen; screenshots nakijken.
+7. Documenten bijwerken, review, commit, push, draft-PR.
 
----
+## 5. Risico's
 
-## 2. Samenvoegen tot de nieuwe base version
+- Een e2e-run van de hele suite plus sweep op twee projecten duurt lang; de sweep krijgt per route een korte
+  time-out en draait plekpagina's als steekproef (1 per provincie), de rest volledig.
+- De offline build gebruikt de snapshot; live data kan afwijken. Live controles (FAQ-tabel) via SQL.
+- Teksten over AI en doorgifte mogen niets beloven wat we niet weten: alleen opschrijven wat de code doet.
 
-Werkbranch `claude/ecstatic-edison-64e02x`, vanaf `acceptatie`. Volgorde: klein en docs eerst, dan de keten op de
-plekpagina, WCAG als laatste omdat die bijna alles raakt. Na elke stap `cd web && npm run check && npm test`.
+## 6. Niet in deze ronde
 
-| Stap | PR's | Let op | Status |
+Nieuwe functies, schemawijzigingen buiten de FAQ, data-werk (scraper, AI-lezer), marketing. Bevriezing R41 geldt.
+
+## 7. 👤 Alleen Patrick (blokkeert lanceervoorwaarde 1)
+
+- 👤 Naam en contactadres (of postbus) voor `web/src/lib/company.ts`; KvK en btw zodra die er zijn.
+- 👤 Domein, Vercel Authentication uit, eigen SMTP, back-upgeheimen (LANCERING, besluiten 0 tot en met 3).
+- 👤 Verwerkersovereenkomsten nakijken: Vercel, Supabase, Resend, Google (Gemini API).
+
+## 8. Review van dit plan en bijsturing
+
+Review door een aparte agent (`reviewer`, Sonnet), 1 december 2026. Overgenomen:
+
+| Punt uit de review | Wat we doen |
+|---|---|
+| Art. 14 AVG: Google-reviews gaan naar Gemini zonder dat schrijvers het weten | Privacyverklaring: bron, doel, grondslag met afweging, waarom geen persoonlijke melding (art. 14 lid 5 sub b), bezwaar, ontvanger en doorgifte. **Plus** een bewaartermijn: er stonden 10.200 reviewteksten zonder termijn; migratie `20261201100100` ruimt alles ouder dan 24 maanden op (de grens van de review-lezer zelf) |
+| Minimumleeftijd 16 (art. 8 AVG, art. 5 UAVG) | Zin in voorwaarden, privacy en op het inlogscherm, met e2e-test. Geen vinkje: een account is op grond van de overeenkomst, niet van toestemming; de zin volstaat |
+| DSA art. 14 lid 1: moderatiehulpmiddelen benoemen | Voorwaarden: AI-hulp bij het lezen van mail en het voorbereiden van wijzigingen, foto's van vaste bijdragers direct online, een mens beslist bij weigeren of verwijderen. Art. 19: art. 20 tot en met 28 gelden niet voor een micro-onderneming; de bezwaarroute houden we toch (staat er al) |
+| Rechten, termijn, klacht bij de AP | Staat er al (een maand, AP). Overdraagbaarheid: op verzoek per mail; geen knop (bewust, past bij de omvang) |
+| Cookie-inventaris via grep in plaats van een agent | Unit-test `tests/opslag-sleutels.test.ts`: elke sleutel in `src` moet op `/cookies` staan |
+| Meting vóór toestemming | Sweep-test: geen `track`, geen sessienummer vóór een keuze en na "Nee" |
+| Toegankelijkheidswet | Verklaring noemt de grondslag (micro-onderneming, vrijwillig WCAG 2.1 AA) en claimt geen keuring |
+| Huisstijl-check niet op tekst uit bronnen | Was al zo: alleen pagina's met eigen tekst |
+| "Geen enkele bug" niet toetsbaar | Definitie: geen bekende blokkerende fout; de rest staat met reden in §9 |
+| `delete_my_account` | Migratie `20261201100000` staat in de repo, live toegepast en getest (verkeerd woord geweigerd, `anon` geweigerd, cascade per tabel gecontroleerd); e-mail bij reviews en inzendingen wordt nu ook leeg |
+| Handelaar-status en geografisch adres (art. 3:15d BW) | Open punt voor Patrick in `docs/specs/README.md` (146) |
+| Verwerkersovereenkomsten en doorgifte bepalen of de tekst waar is | Ik schrijf alleen wat vaststaat (Google LLC staat in het Data Privacy Framework); 👤 Patrick controleert de overeenkomsten met Resend en Google (betaalde API, geen training) |
+
+Niet overgenomen: een tweede reviewronde door elke agent (één ronde volstaat, `CLAUDE.md`); export-knop (nieuwe functie,
+bevriezing R41); rooktest tegen productie (site staat achter Vercel-login, LANCERING besluit 2).
+
+Eerste bevinding tijdens het werk: de hele e2e-suite faalde op het starten van de browser (Playwright 1.65 zoekt een
+nieuwere headless shell). Oplossing: `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium` (de config kende dat al); staat nu in
+de handleiding.
+
+## 9. Uitkomst (1 december 2026)
+
+Status per werkstroom: A ✅, B ✅ (behalve 👤 B7), C ✅, D ✅.
+
+**Gevonden en opgelost**
+| # | Wat | Ernst | Oplossing |
 |---|---|---|---|
-| 1 | #44, #43, #37 | Alleen docs en kleine updates | ✅ |
-| 2 | #50 | Zoeken met de eerste 20 plekken op de server | ✅ |
-| 3 | #52, dan #51, dan #46 | Migratie #52 hernoemen (G1); plekpagina en `place-ui.tsx` samenvoegen: aankomst, totaalprijs en status naast elkaar | ✅ |
-| 4 | #53, dan #48 | `departure-radios.tsx` uit beide; migratie #48 hernummeren (G1) | ✅ |
-| 5 | #47 | SEO-pagina's op de nieuwe plekpagina | ✅ |
-| 6 | #49 | WCAG over alles heen; a11y-e2e opnieuw | ✅ plus twee fixes na het samenvoegen: tikdoelen van de SEO-links, `connection()` in `zoeken/search.tsx` |
-| 7 | #45 | Alleen de N+1-fix en de migratie (G3) | ✅ |
-| 8 | Controle | `npm run check && VRIJSTAAN_OFFLINE=1 npm run build`, unit-tests, Playwright (met a11y) | ✅ 226 unit-tests, 192 Playwright-tests |
-| 9 | Live zetten | Migraties #48 en #45 en G2 in Supabase; edge function `pipeline` als #52 een nieuwere versie heeft dan live | ✅ `user_trust_lijst` live, G2 stond al live, pipeline v43 live. #48 pas na de deploy van `main` |
-| 10 | Opruimen | Eén PR naar `acceptatie` die #44 tot en met #53 vervangt; in elke oude PR een regel "opgenomen in …"; sessies laten stoppen | ✅ #54 en #55 gemerged, #37 en #43 tot en met #53 gesloten, sessies gearchiveerd |
-| 11 | Base version 👤 | Patrick test de Vercel-preview; `acceptatie` naar `main`; tag `v0.2-basis` | ✅ `main` 848536a (23 oktober), reviewmigratie live |
+| 1 | Account verwijderen werkte niet: `delete_my_account` stond niet live (AVG art. 17) | Hoog | Migraties `20261201100000` en `…100300`, live en getest; onzichtbare reviews en open inzendingen weg, wachtende foto's afgewezen, stopt als er nog papieren staan |
+| 2 | 10.200 Google-reviewteksten zonder bewaartermijn (art. 5) | Hoog | Cron `google-reviews-retention` (24 maanden), live |
+| 3 | Privacyverklaring noemde Google-reviews en de leeftijdsgrens niet; "akkoord met de privacyverklaring" bij inloggen | Midden | Teksten, art. 14 lid 5 sub b |
+| 4 | Cookiebeleid: 8 van 24 opslagsleutels, `vrijstaan-auth` "alleen beheerders" | Midden | Volledige tabel + unit-test op de broncode |
+| 5 | Ranking: zwaarste factor (+10 bevestigd) stond nergens (Omnibus) | Midden | Reviews en ranking + FAQ |
+| 6 | Voorwaarden zonder account, leeftijd en moderatiehulpmiddelen (DSA art. 14) | Midden | Nieuwe sectie 3a, sectie 6 aangevuld |
+| 7 | Disclaimer sprak privacy tegen over routes en camperhoogte | Laag | Tekst |
+| 8 | Over ons en FAQ met de publicatiescore van vóór 20 november; FAQ met "tekening", "Open in navigatie", "Statistieken toestaan" | Laag | Teksten, FAQ live (migratie `…100200`) |
+| 9 | Handleiding: AI-lezer "geschrapt", oude cron, ontbrekende beheerpagina's en Resend-variabelen | Laag | Bijgewerkt, met testhoofdstuk |
+| 10 | Cookietabel brak sleutelnamen midden in een woord | Laag | Afbreken alleen na `:` |
+| 11 | Twee lintwaarschuwingen in `scripts/` | Laag | Opgeruimd |
+| 12 | Mijn reis, statistieken en Mijn account stuurden in de server-HTML geen kop mee (laadstaat zonder h1) | Laag | Kop in de laadstaat (bij Mijn reis en statistieken alleen voor schermlezers) |
 
-Bij botsingen in de docs houden we beide kanten. Bij een inhoudelijke keuze in de code (twee PR's willen iets anders op
-dezelfde plek) stoppen we en vraagt de agent het aan Patrick. De specs worden bijgewerkt in dezelfde commits
-(implementatieplan, schema, app flow, open punten in `docs/specs/README.md`).
+**Tests**
+- `npm run check` en `npm test` (715, inclusief de nieuwe cookietest) schoon; offline build schoon.
+- `e2e/site-sweep.spec.ts`: alle pagina's uit de sitemap plus de routes daarbuiten over HTTP (status, h1, titel,
+  beschrijving, lang, lege waarden), elke interne link, en per soort pagina in de browser op telefoon en computer.
+- Volledige suite (482 tests, telefoon en computer): eerste run 444 groen, 12 rood, allemaal op de computer en aan
+  het eind van de run. Opnieuw gedraaid: 9 daarvan groen; de laatste 3 waren een fout in mijn eigen test (opgelost) en
+  twee tests die alleen onder volle belasting te traag zijn (3 van 3 groen in isolatie). Oorzaak: de HTTP-sweep liet
+  honderden plekpagina's tegelijk voor het eerst renderen; nu 4 tegelijk. Schone eindrun (2 workers): 454 groen, 2 rood: de kaarttest (WebGL onder belasting, groen in isolatie) en punt 12 hierboven (opgelost, daarna opnieuw gedraaid).
 
----
+**Blijft open (👤 Patrick, README 146)**: bedrijfsgegevens en geografisch adres, verwerkersovereenkomsten Resend en
+Google (gratis Gemini-laag), voorwaarden Google Maps Platform voor het bewaren van reviews, art. 30-register.
+Bestanden van foto's die bij het verwijderen nog wachtten, haalt beheer weg (gebruikers mogen in `place-photos` niets
+verwijderen). Deze teksten zijn zorgvuldig naast de wet en de code gelegd, maar niet door een jurist gelezen.
 
-## 3. Na de merge: rapport over de base version
+## 10. Vervolg: ontwerpaudit, Bewaard en snel zoeken (1 december 2026, middag)
 
-Komt in dit bestand (§5) en als pagina om te delen.
+Opdracht Patrick: volledige design/UI/UX-audit ("alles perfect uitgelijnd, geen glitches, geen halve teksten, niet te
+veel ruis"), plus drie punten tussendoor: de lege Mijn reis met het menu Reizen los onderaan, "Mijn reis" en "bewaren"
+moeten twee dingen zijn, en zoeken is traag ("herlaadt alles").
 
-- **Wat de base version is**: functies per scherm, aantal plekken live, wat in Supabase draait (migraties, edge functions,
-  cron), wat nog op Patrick wacht.
-- **Voor- en nadelen**: wat sterk is en wat zwak is, eerlijk en met cijfers waar die er zijn.
-- **Review vanuit de gebruiker**: de site doorlopen op iPhone-formaat (Playwright, lokale build), als camperaar uit de doelgroep (40+ volgens de PRD in #37):
-  zoeken, filteren, plek openen, vertrektijd en prijs lezen, bewaren, reis plannen, offline. Daarnaast de eigenaar die
-  zijn plek aanvult en iemand die meedoet. Per stap: wat werkt, wat stoort, met screenshot en prioriteit.
+**Aanpak.** Geautomatiseerde meting over 40 pagina's op 320, 390, 390 donker, 820 en 1440 px (afgekapte tekst, overlap,
+buiten beeld, kapotte afbeeldingen, tekst < 14 px, CLS, h1), daarna 200 screenshots beoordeeld door twee agents
+(telefoon; tablet en computer) tegen de stijlgids. Zoeken gemeten met een 4G-profiel en een verzoekenlog.
 
-## 4. Meedenken met Claude Design
-
-Na het rapport een designverkenning met Claude Design van de drie hoofdschermen: start, zoeken en plekpagina. Binnen de
-vaste stijlgids (`docs/stijlgids.md`, skill `vrijstaan-stijl`: zandpapier, bosgroen, avondzon, meerblauw, Geist).
-Input: de bevindingen uit de gebruikersreview. Twee of drie varianten; Patrick kiest, daarna wordt de keuze een taak in
-het implementatieplan.
-
-## 5. Base version: rapport en designronde
-
-- Rapport (wat erin zit, cijfers, sterk en zwak, gebruikersreview): https://claude.ai/artifact/2Nos9bWU62qykbAC2hKzvr
-- Designcanvas met varianten: https://claude.ai/artifact/Mu311sSaEa3nn85Uh9LHjc
-- Gebouwd uit de designronde: plekpagina B, zoeklijst A en de tekst van start A (implementatieplan, Mijlpaal 5).
-- Nog open voor Patrick 👤: `web/supabase/retention.sql` uitvoeren (database groeit ~19 MB per dag; de Supabase-tool van
-  de agents laat `delete` niet door), de oude `submit_review` droppen (README nummer 55), beheeraccount, mailprovider,
-  back-upgeheimen.
-- Herscrape met parser 43 klaar (23 oktober, 3.242 websites): +132 vertrektijden, 203 laatste aankomsttijden, 919 reserveringsregels; 15 verdwenen vertrektijden hersteld uit de baseline. Volgende: ronde 2 (forums, reviews, gidsen) voor de plekken zonder vertrektijd.
-- Scrape-taken samengevoegd tot één (migratie `20261023210000_scrape_een_taak.sql`): een tiende van de logregels.
-- Later, als de aankomsttijden gevuld zijn: zoeklijst B ("Hier kun je nog aankomen") en start B.
-- Ronde 2 proef (23 oktober): 0 van 8 steekproefplekken kreeg via zoeken of een tweede leesronde een vertrektijd; de tijd staat meestal nergens. Voorstel in `docs/specs/README.md` nummer 59.
-- Pipeline v48 live (24 oktober): lege startpagina wist niets meer; van de 18 teruggevallen plekken zijn er 7 weer gepubliceerd (prijs teruggezet uit de baseline), 11 blijven concept.
-- Kapotte websites (24 oktober): 7 nieuwe adressen gevonden, 5 plekken kregen daardoor een vertrektijd en staan online. 11 sites hebben een certificaatfout (niet omzeild), de rest blijft zonder adres.
-
----
-
-## 6. Naar beta (24 oktober 2026)
-
-**Beta = gesloten beta:** de site draait op het Vercel-adres van `main`, zonder eigen domein en zonder verplicht account;
-testers komen uit een paar Facebookgroepen en fora. Reviews staan uit tot er eigen mail is; vertrektijd doorgeven,
-eigenaar aanvullen, bewaren, reis en offline werken zonder account. Doel van de beta: laten zien dat de kernbelofte
-(hoe laat moet ik weg) klopt, en leren welke tijden ontbreken of fout zijn.
-
-### 6a. Stand base version (live cijfers)
-
-| | Nu | Beta-doel |
+| # | Bevinding | Oplossing |
 |---|---|---|
-| Gepubliceerde plekken | 2.095 (1.509 concept) | zo houden |
-| Met vertrektijd | 1.362 (65%), waarvan 1.331 vaste tijd | ≥ 70% van de camperplaatsen |
-| Camperplaatsen met vertrektijd | 137 van 295 (46%) | ≥ 60% of eerlijk "onbekend" met invulroute |
-| Met nachtprijs | 1.221 (58%) | 70% (PRD-release: 90%) |
-| Met laatste aankomst / reserveerregel | 189 / 741 | zo laten groeien |
-| Met contactgegevens | 1.990 (95%) | zo houden |
-| Door beheer bevestigd | 0 | 0 mag in beta, wel de route klaar |
-| Reviews / gebruikers | 0 / 0 | n.v.t. in beta |
-| Database | 198 MB van 500 MB, cron-logboek 156 MB | < 150 MB, groei < 2 MB per dag |
+| 1 | Zoeken: elke filterklik deed een serververzoek (`/zoeken?…&_rsc`) waarin de server de hele pagina opnieuw filterde | `history.replaceState` (Next 16 werkt `useSearchParams` bij); de browser filtert zelf. Plek openen 0,97 → 0,68 s |
+| 2 | Bewaren en route waren één ding | README 147: tab **Bewaard** met schakelaar **Bewaard \| Route**, hartje = bewaren, **Aan route toevoegen** apart; bestaande reizen ook in Bewaard |
+| 3 | Lege route: naam en Reizen los onder de lege staat | Bovenaan, zoals bij een gevulde route |
+| 4 | 320 px: "Kaa / rt (218 / 6)", "Filter / s", badges afgekapt, namen midden in een woord gebroken | `whitespace-nowrap`, icoon en aantal weg onder 360 px, badges lopen door, `hyphens-auto` |
+| 5 | Verspringen tijdens laden (CLS 0,2–0,37 op lijstpagina's, 0,12 op Doe mee) | Laadstaat houdt ruimte vast |
+| 6 | Linkerrand verschilt per pagina (desktop x = 168 tot 520) | Elke pagina op de kolom van de kop, leesbreedte binnenin |
+| 7 | Tabellen in cookies en privacy: "Noodzakelij / k" | Woordafbreking, sleutels alleen na `:` |
+| 8 | Plekpagina: soorticoon los op een regel; op tablet naam geperst naast drie knoppen | Icoon naast de eerste regel; knoppen onder de naam tot `lg` |
+| 9 | Twee gevulde knoppen tegelijk (schakelaar + Route openen, Mijn camper) | Schakelaar getint, inlogknop secundair |
+| 10 | Doe mee: line-clamp knipte het vergrote tikvlak weg | Afkapping op de tekst, tikvlak op de link |
 
-### 6b. Wat de base version is
-Sterk: vertrektijd centraal op kaart en plekpagina; prijs met toeslagen; geen tracking; snel en offline; eerlijk
-"onbekend"; 249 unit-tests en 192 Playwright-tests groen; scraper met controle tegen een baseline (geen verlies meer).
-Zwak: een derde van de camperplaatsen zonder tijd; geen beheeraccount en geen eigen mail (inzendingen en reviews
-bereiken niemand); bedrijfsgegevens staan nog als "[… nog invullen]" op de juridische pagina's; geen eigen domein;
-veel plaatsnamen uit OSM zijn gemeente in plaats van dorp.
+**Bewust niet gedaan** (staat er al zo door eerdere besluiten, of is een eigen ronde): het blok Volgende stop boven de
+stops (ontwerpronde 2), het tweede zoekveld op de vertrekpagina's, de lege ruimte op korte pagina's als Mijn account,
+de vervaagde zijkanten bij staande foto's, `select`-pijlen van het systeem. Bewaard gaat nog niet mee naar je account.
 
-### 6c. Verbeterplan en wie wat doet
-
-| # | Wat | Wie | Status |
-|---|---|---|---|
-| B1 | PR #56 en #57 (design, scraper v47/v48, eigenaarsroute, bronnenlaag) naar `acceptatie` en `main` | Agent | 🔄 |
-| B2 | Database niet laten volgroeien: cron-logboek opruimen en retentie activeren | Agent | 🔄 24 okt: logboek opgeruimd (gewone `delete` in blokken + `vacuum full`), database 202 MB → 51 MB, groei ~2 MB per dag. De dagelijkse functie `private.apply_retention()` met cron `retention` staat nog niet live: de Supabase-tool vraagt bij `create function` met `delete` om een bevestiging die niet komt (zie `web/supabase/retention.sql`) |
-| B3 | Plaatsnaam = officiële woonplaats voor alle plekken (PDOK, README 61) | Agent | ✅ 24 okt: 1.395 plekken aangepast, 2.256 klopten al |
-| B4 | Beheer-inzendingen afhandelen | Agent | 🔄 25 okt: uitnodiging voor de eigenaar staat klaar (`private.admin_invites`); inzendingen komen binnen zodra hij één keer inlogt |
-| B5 | Dode websites: nog ~100 plekken zonder adres; foutlijst voor Beheer | Agent | 🔄 25 okt: 228 concepten zijn één beslisfeit van publicatie verwijderd (README 66); patronen uitgeput, besluit over de harde eis bij Patrick |
-| B6 | Ronde 2: aanwijzingen zonder controle (8) en twijfelgevallen (18+14) handmatig afwerken voor zover mogelijk | Agent | ⬜ |
-| B7 | Prijzen: scraper v49 en v50 (patronen "N personen inclusief" en "all-inclusief"); prijsdekking 59% | Agent | 🔄 +9 prijzen bij ~1.700 herlezen plekken; 70% is zo niet haalbaar, doel beta 60% met "prijs onbekend" eerlijk zichtbaar |
-| B8 | Juridische pagina's: geen "[nog invullen]" meer | Agent | ✅ 25 okt: eerlijke hobbyproject-zin; naam en adres voor livegang blijven nodig (README 63) |
-| B9 | Alleen Patrick: naam en contactadres, domein, mailprovider, OAuth-sleutels, back-upgeheimen | Patrick | 👤 (niet nodig voor de gesloten beta, wel voor livegang) |
-
-Volgorde: B1 → B2 → B3 → B5 → B6 → B7 → B8 → B4.
-
-Open PR's per 25 oktober: alleen #60 (stealth-lezer, besluit eigenaar in open punt 62; uitrol door de sessie "Scraper evaluation"). #28 (TypeScript 7) gesloten tot `typescript-eslint` TS 7 ondersteunt.

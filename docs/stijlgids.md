@@ -45,6 +45,8 @@ Spelregels:
   voor water en uitslapers.
 - **Kaartstippen** hebben de kleur van de vertrekregel (bosgroen, meerblauw, donkergrijs); onbekend is een holle grijze
   ring. Gratis heeft geen eigen stipkleur (besluit 29 oktober 2026).
+- **Jouw locatie** op de kaart: wit midden, meerblauwe rand van 4 px en een lichte ring, als laag onder groepen en
+  stippen (kaartronde 30 november 2026). Nooit een gevulde meerblauwe stip: dat is een uitslaper.
 - **Kaartgroepen** (clusters) zijn bosgroen met een wit getal en groeien in drie stappen mee met het aantal plekken:
   < 10, 10–49 en ≥ 50 (16, 21, 27 px), van licht naar donker bosgroen (`clusterColors` in `src/lib/map-data.ts`, wit
   getal ≥ 4,5:1). Geen avondzon: die is voor de geselecteerde plek. Een tik zoomt in tot de groep uiteenvalt.
@@ -115,13 +117,13 @@ met haarlijnen ertussen (`gap-px` op `bg-line`), geen losse tegels. Schaduw alle
 zweeft (sheets, toast, kaartpop-up) en voor een knop op een foto. Sinds ronde 2 (1 november 2026) gebruiken de
 plekpagina, de zoekpagina en Dichtbij geen `shadow-low` of `shadow-raised` meer; sinds ronde 3 (7 november 2026,
 review R50) ook de start, Doe mee, Mijn reis (met statistieken en samen plannen) en de tabel op de landingspagina's
-niet. Daar is ook `rounded-xl`/`rounded-2xl` en de rand van 2 px weg. De tokens:
+niet. Daar is ook `rounded-xl`/`rounded-2xl` en de rand van 2 px weg. Sinds de opruimronde van 3 december 2026
+bestaan `shadow-low`, `shadow-raised`, `.lift` en `.grain` niet meer (nergens meer gebruikt). De tokens:
 
 | Token | Gebruik |
 |---|---|
-| `shadow-low` | Kaarten en blokken in rust: haarlijn + nauwelijks zichtbare schaduw |
-| `shadow-raised` | Hover op kaarten, dropdowns, kaartpop-up |
 | `shadow-float` | Sheets, zoekkaart, toast |
+| `shadow-lift` | Een knop op een foto |
 
 Een kaart bestaat alleen als hij iets groepeert; losse informatie staat op de achtergrond met witruimte of een
 scheidingslijn (`divide-y`). Geen kaart in een kaart in een kaart.
@@ -154,9 +156,12 @@ scheidingslijn (`divide-y`). Geen kaart in een kaart in een kaart.
   `on-forest` en een vinkje achteraan. Altijd `aria-pressed`. Geen getinte tussenvorm en geen chip met een eigen
   kleur: een chip die uit staat, mag er nooit aan uitzien. In een raster `wide` (vult de cel, tekst links).
   De verwijderbare chips met actieve filters op Zoeken hebben de aan-vorm met een kruisje.
-- **Logo** (`Logo` in `icons.tsx`): vanaf 33 px de versie met lichte heuvel; tot en met 32 px (kop, beheer, favicon
-  `app/icon.svg`) de kleine variant met een helemaal groen vlak, lichte camper op een grondlijn en een grotere zon,
-  zodat het merk in de lichte kop een onderkant houdt (de heuvel had daar contrast 1,00:1).
+- **Logo** (set van 26 november 2026 in `public/merk/`, README 154): in de kop en de voet het liggende logo, dus het
+  beeldmerk (`BrandMark` in `icons.tsx`: camper, den, heuvel en klokzon; kop 51 px, voet 77 px breed) met daarnaast
+  het woordmerk VrijStaan in Geist. In de voet staat de ondertitel "Camperplaatsengids van Nederland" eronder in
+  gewone letters van 14 px (de kapitalen uit de set zijn kleiner dan de huisregel); in de kop niet (te smal). Het beeldmerk volgt het thema (`--forest`, `--paper`). Het app-icoon (`Logo`, vanaf 33 px) en
+  de vereenvoudigde favicon (tot en met 32 px, `app/icon.svg`) zijn voor beheer, browsertab en startscherm; beide met
+  een bosgroene rand, zodat de lichte grond niet wegvalt (R53).
 - **Knop primair**: bosgroen vlak, witte tekst, 44 px hoog, 8 px hoek, geen rand, geen schaduw.
 - **Knop secundair**: `surface`, 1 px haarlijn (`border-line`), tekst `ink`.
 - **Tekstlink**: bosgroen, onderstreept met `underline-offset-2`.
@@ -172,6 +177,9 @@ scheidingslijn (`divide-y`). Geen kaart in een kaart in een kaart.
   Nieuwe kaarten of tegels naast elkaar: zelfde regel, nooit kaarten van wisselende hoogte (design-audit 2 november 2026).
 - **Vertrekbadge**: 6 px hoek, klein klokje, getint vlak (groen/blauw/grijs). Het enige gekleurde element op een kaart.
 - **Lege foto**: zandkleurig vlak met een klein lijnicoon van het soort plek; geen tekening.
+- **Lege staat** (Dichtbij zonder locatie, lege reis): het beeldmerk (`BrandMark` in `icons.tsx`, 128 px breed,
+  kleuren uit de tokens zodat het in donker meekleurt) boven de vraag. Geen landschapstekening meer (besluit Patrick,
+  27 november 2026).
 - **Lege staat, fout, laden**: zie Design Brief; laden altijd met skeletvormen van de echte layout.
 
 ## 11. Snelheid
@@ -182,6 +190,53 @@ scheidingslijn (`divide-y`). Geen kaart in een kaart in een kaart.
 - Zware onderdelen (kaart) pas laden als ze nodig zijn; geen nieuwe bibliotheken zonder reden.
 - Doelen: LCP < 2,5 s, CLS < 0,1, INP < 200 ms op een gemiddelde telefoon.
 
+## 11a. Informatiedichtheid (UX-audit 27 november 2026)
+
+Minder tegelijk in beeld, niet minder informatie. Per scherm:
+
+- **één primaire knop** (gevuld bosgroen of op de start avondzon) en hoogstens één of twee secundaire die zichtbaar
+  ondergeschikt zijn (rand van 1 px of tekstlink);
+- **één dominante statuskleur**; geen kleur zonder betekenis;
+- hoogstens **drie vlaklagen** (pagina, `surface`, `sunken`), geen kaart in een kaart;
+- een kaart alleen als groeperen het scannen beter maakt; losse waarden krijgen witruimte, een scheidingslijn of een
+  rij `label · waarde`;
+- geen vraag of knop bij elk gegeven: onbekend is een gewone waarde ("Onbekend"); corrigeren gaat via één knop
+  onderaan. Alleen de vertrektijd, het kernfeit, mag bij onbekend een eigen knop hebben;
+- niets dubbel tegelijk in beeld (prijs, vertrektijd, Route);
+- tekst breekt niet lelijk af: geen los woord op de laatste regel (staat globaal), namen in lijsten lopen door naar
+  een tweede regel in plaats van "…", getal en eenheid blijven bij elkaar; alleen een webadres (fotobron) mag
+  afkappen, met de hele tekst in `title`;
+- een icoon krijgt geen eigen regel in een blok: klein naast de titel of links in de rij.
+
+### Woordenboek (vaste termen)
+
+| Gebruik | Niet |
+|---|---|
+| Bewaren / Bewaard (hartje: "vind ik leuk") | Opslaan, Favoriet, Bewaren in Mijn reis |
+| Aan route toevoegen / In je route | Toevoegen aan reis, Bewaren in Mijn reis |
+| Route (de pagina met je stops op volgorde) | Mijn reis (alleen nog als standaardnaam van een route) |
+| Route openen | Route, Navigeer, Open in navigatie |
+| Naar de website (met het domein klein erbij) | Website, Reserveren via de website |
+| Bellen | Telefoneren |
+| Delen | Deel |
+| Gegevens corrigeren of aanvullen | Klopt dit niet?, Wijziging doorgeven, Fout melden |
+| Vertrektijd doorgeven | Weet jij het?, Weet jij dit? |
+| Gegevens aanpassen (eigenaar) | Ben je de eigenaar? Vul je gegevens aan |
+| Bekijk plek | Bekijk, Meer info |
+| Vertrektijd onbekend / Onbekend / Prijs onbekend | Weet jij dit?, -, n.v.t. |
+| Laatste update | Laatst gewijzigd, Bijgewerkt |
+| Mogelijk verouderd (`ink-2`, klokicoon) | rood, Verouderd! |
+
+### Statustaal
+
+| Staat | Tekst | Kleur |
+|---|---|---|
+| Onbekend | "Onbekend" of een korte zin ("We weten nog niet hoe laat je hier moet vertrekken.") | `muted` of `ink-2` |
+| Mogelijk verouderd | ", mogelijk verouderd" achter Laatste update | `ink-2` halfvet |
+| Dicht | "Dicht tot 1 april" | `alert` |
+| In behandeling | "Wacht op controle, meestal binnen twee werkdagen" | `forest` op `forest-tint` |
+| Fout | Wat ging mis en wat je nu kunt doen, bij het veld | `alert` |
+
 ## 12. Controle vóór elke push
 
 1. `npm run check` en `VRIJSTAAN_OFFLINE=1 npm run build` zijn schoon.
@@ -189,3 +244,7 @@ scheidingslijn (`divide-y`). Geen kaart in een kaart in een kaart.
 3. Geen van de punten uit §2 komt voor (zoek in de diff op `border-2`, `rounded-[`, `transition-all`, `font-display`
    met andere fonts, emoji).
 4. Tekst nagelezen volgens `.claude/skills/vrijstaan-stijl` (geen gedachtestreepjes, geen verkooppraat).
+5. Design-QA (UI/UX-plan T50, 26 november 2026): één primaire knop per scherm; elke kleur heeft één betekenis; geen
+   kaart in een kaart; geen tekst onder 14 px; elk tikvlak minstens 44 × 44 px; vertrek eerst, prijs tweede; laatste
+   update zichtbaar; onbekend nooit ingevuld; licht en donker met dezelfde componenten; randen van 1 px; geen schaduw
+   op gewone inhoud.

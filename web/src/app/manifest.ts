@@ -27,7 +27,8 @@ export default function manifest(): MetadataRoute.Manifest {
     shortcuts: [
       { name: "Zoeken op de kaart", short_name: "Zoeken", url: "/zoeken" },
       { name: "Plekken dichtbij", short_name: "Dichtbij", url: "/dichtbij" },
-      { name: "Mijn reis", url: "/mijn-reis" },
+      { name: "Bewaard", url: "/bewaard" },
+      { name: "Route", url: "/mijn-reis" },
     ],
   };
 }
