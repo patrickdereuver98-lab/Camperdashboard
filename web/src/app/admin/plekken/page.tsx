@@ -252,7 +252,7 @@ function Editor({ id, onClose, onSaved }: { id: string; onClose: () => void; onS
   useEffect(() => {
     // Snel naar een andere plek: het antwoord van de vorige mag de nieuwe niet overschrijven
     let live = true;
-    db().from("places").select("*").eq("id", id).single().then(({ data, error }) => {
+    db().from("places_beheer").select("*").eq("id", id).single().then(({ data, error }) => {
       if (!live) return;
       if (error) setErr(errorMessage(error));
       else setPlace(data as Full);

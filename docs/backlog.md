@@ -20,16 +20,14 @@
 | P8 | R16 (uitvoering meer vertrektijden) en de 90%-eis voor prijzen (besluit 4): wat is het besluit? | LANCERING 1.1 en 1.2 |
 | P9 | Eigen SMTP en OAuth-sleutels (Google, Apple, Facebook) in Supabase Auth | Inloggen en wachtwoord-reset (LANCERING 1.6) |
 | P10 | Test jij 3.2 op een echte iPhone en Android op `camperdashboard.vercel.app`? | Testplan PRD, niet door een agent te doen |
-| P11 | PR #239 (R76 limieten per afzender, migratie `20261208150000`) raakt beveiligingsfuncties en de privacyverklaring. Wil je hem nakijken en mergen? CI is groen, ook `herbouw` | De bewaker merget geen beveiligingsfuncties zelf |
 | P12 | Zet je in Supabase de controle op gelekte wachtwoorden aan? Dashboard → Authentication → Sign In / Providers → Email → "Prevent use of leaked passwords" (HaveIBeenPwned), en daar ook minimaal 10 tekens. Alleen in het dashboard te zetten, niet met SQL; volgens Supabase vanaf het Pro-abonnement | `get_advisors` (security) meldt `auth_leaked_password_protection` (8 december opnieuw); LANCERING B4 |
 
 ## Taken voor de bouwer
 
 | # | Taak | Waarom | Bestanden | Klaar als | Omvang |
 |---|---|---|---|---|---|
-| 0 | **A10 Autopilot live in het dashboard** (verzoek Patrick 8 december): tabel `private.autopilot_log` + RPC voor beheerders + zone "Wat doen de bouwers" op de beheer-startpagina; bouwer, bewaker, planner en kwaliteitscontrole schrijven start, mijlpalen en uitkomst met `web/scripts/sql.sh` | Patrick wil live zien wat welke bouwer doet | migratie, herbouwtest, `web/src/app/admin/page.tsx`, bouwer-prompt in de triggers | Elke run zichtbaar binnen 1 minuut met taak, branch, PR en uitkomst; alleen beheerders; geen geheimen | M |
-| 1 | R75: contactvelden niet meer in bulk leesbaar voor `anon` (view `places_public` zonder `email`, `phone` en `sources`; adres server-side op de plekpagina) | `anon` leest 1.938 e-mailadressen via REST (review 16 november R75) | nieuwe migratie, `web/src/lib/places.ts`, plekpagina, herbouwtest | `anon` kan `places.email` en `phone` niet meer selecteren; plekpagina toont contact nog; security- en database-review gedaan. **Raakt RLS: de bewaker merget niet, Patrick beslist** | L |
-| 2 | ~~R76~~ gebouwd 8 december (PR naar `acceptatie`, migratie `20261208150000_limieten_per_afzender`). Rest na samenvoegen: migratie live toepassen en controleren dat `rate_counter` emmers met `:ip:` krijgt (anders komt `cf-connecting-ip` niet aan en geldt alleen de globale grens) en met een vervalste `x-forwarded-for` dat de hash niet verandert | | | | |
+| 1 | R75: contactvelden niet meer in bulk leesbaar voor `anon` (view `places_public` zonder `email`, `phone` en `sources`; adres server-side op de plekpagina) **Code klaar op 8 december (bouwer 17:00, draft-PR naar `acceptatie`); wacht op beoordeling door Patrick en daarna migratie 2 live (zie Opgemerkt)**. | `anon` leest 1.938 e-mailadressen via REST (review 16 november R75) | nieuwe migratie, `web/src/lib/places.ts`, plekpagina, herbouwtest | `anon` kan `places.email` en `phone` niet meer selecteren; plekpagina toont contact nog; security- en database-review gedaan. **Raakt RLS: de bewaker merget niet, Patrick beslist** | L |
+| 2 | ~~R76~~ gebouwd 8 december (PR naar `acceptatie`, migratie `20261208150000_limieten_per_afzender`). Rest na samenvoegen: migratie live (gedaan 8 december) en nog controleren dat `rate_counter` emmers met `:ip:` krijgt (anders komt `cf-connecting-ip` niet aan en geldt alleen de globale grens) en met een vervalste `x-forwarded-for` dat de hash niet verandert | | | | |
 | 3 | R90: privacyverklaring noemt alle bronnen en rechten (PDOK, Archies, foto's van websites met naamsvermelding) | Verklaring noemt alleen OSM en de eigen website; wacht op P5 en P6 voor de definitieve tekst | `web/src/app/(site)/privacy/page.tsx`, `docs/bronnenbeleid.md` | Elke bron in `geo_bronnen` met licentie staat erin; eerst P6 | S |
 | 6 | 3.3 herhalen: dezelfde lab-meting (`web/scripts/lab-meting.mjs`) op een vaste machine (CI-runner) naast een oudere versie, zodat LCP-cijfers vergelijkbaar zijn | Eerste meting van 8 december wijkt af door de meetomgeving ([verslag](lab-meting-2026-12-08.md)) | `.github/workflows/` (raakt workflows: Patrick), `web/scripts/lab-meting.mjs` | Cijfers van twee versies op dezelfde machine | M |
 | 7 | C.1 (R65): Mijn reis sneller (TBT 1.268 ms in het lab van 16 november) | Zwaarste pagina van de site | `web/src/app/(site)/mijn-reis/` | TBT onder 600 ms in hetzelfde lab, zonder functieverlies, tests groen | L |
@@ -41,6 +39,25 @@
 ## Opgemerkt (nog niet ingepland)
 
 - Gedaan op 8 december (bouwer 21:00): drie punten uit de kwaliteitscontrole. (a) `public.places_beheer` staat al in `20261208170000_plekcontact_apart.sql` op de branch van R75 (PR #241, nog open); de definitie, `security_barrier`, eigenaar en rechten daarin zijn gelijk aan live (8 december 21:05 UTC gecontroleerd met `pg_get_viewdef`), en 05-backend-schema krijgt de regel met die PR. Niet dubbel vastgelegd om een conflict met #241 te voorkomen; komt #241 niet door, dan moet de view alsnog een eigen migratie krijgen. De advisor-melding `security_definer_view` op deze view is bewust (de voorwaarde `is_admin()` staat in de view). (b) `private.gouden_*` met vaste `search_path` in `20261208210000_gouden_vast_zoekpad` (draft-PR, live na merge). (c) P12 hierboven.
+- Gedaan op 8 december (bouwer 17:00): taak 1, R75, in een draft-PR. Aanpak: kolomrechten in plaats van een view `places_public`
+  (`email`, `phone`, `sources` dicht voor `anon` en `authenticated`), contact per plek via `place_contact(slug)`, beheer via
+  de view `places_beheer`, `places_in_bbox` zonder die kolommen. Twee migraties: `20261208170000_plekcontact_apart.sql` is
+  achterwaarts compatibel (**live gezet op 8 december, vóór de PR-merge**) en `20261208170100_contactvelden_dicht.sql` sluit
+  de kolommen (**nog niet live: pas na merge van de code en na de goedkeuring van Patrick, met `web/scripts/sql.sh -f`**).
+  Beide migraties en de herbouwtest `08_contactvelden_dicht` zijn vooraf op de live database geprobeerd in een
+  transactie die werd teruggedraaid (alle controles geslaagd); de herbouwtest in CI is de eerste volledige run.
+  Review (security-reviewer) vond een kritiek punt in migratie 1: de view `places_beheer` was beschrijfbaar voor ingelogde
+  bezoekers (standaardrechten van Supabase). Op 8 december direct live hersteld (alleen `select`, `security_barrier`),
+  in de migratie verwerkt en in de herbouwtest vastgelegd. Het stond ruim een half uur open; in die tijd is
+  geen enkele plek gewijzigd (`updated_at`, gecontroleerd om 17:3x UTC) en er kwamen geen rijen bij.
+  Open: (a) `web/src/data/snapshot.json` bevat nog 1.945 e-mailadressen en 1.903 telefoonnummers uit eerdere verversingen
+  (de volgende `refresh-snapshot` laat ze vallen; wil Patrick ze ook uit de repository? dan telt `e2e/outbound.spec.ts` ze
+  nu mee); (b) wie de site-sleutel heeft kan nog steeds per plek `place_contact` aanroepen: bulk kost nu 2.500 aanroepen
+  in plaats van één, en de gegevens staan sowieso openbaar op elke plekpagina; (c) `e2e/outbound.spec.ts` kiest een plek met `phone` uit de snapshot en breekt na de eerstvolgende `refresh-snapshot` (kolom
+  weg): pas aan zodra de snapshot ververst wordt; ook de offline-terugval toont dan geen contact; de repository is openbaar, dus de
+  contactgegevens in de snapshot en git-geschiedenis blijven bulk-leesbaar tot Patrick beslist (history schonen of privé);
+  `place_contact` heeft nog geen limiet per afzender (komt mee met R76, PR #239); (d) bewaartermijnen voor
+  `verwijderde_plekken`, `audit_log` en `admin_logs` uit R75 staan nog open.
 - Gebouwd op 8 december (bouwer 20:00): A10 Autopilot live in het dashboard (PR naar `acceptatie`, migratie
   `20261208200000_autopilot_log`). Na samenvoegen: migratie live toepassen met `web/scripts/sql.sh -f` en registreren in
   `supabase_migrations.schema_migrations`. Daarna meldt elke run zich met

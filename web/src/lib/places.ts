@@ -18,7 +18,7 @@ import type { Photo, Place, PlaceSummary, Review, Town } from "./types";
 const PLACE_COLUMNS =
   "id,slug,name,kind,lat,lng,street,postcode,town,province,description,description_source,price_eur,price_note," +
   "tourist_tax_included,power,water,dump_station,toilet,shower,wifi,dogs,capacity,max_length_m,surface,open_all_year," +
-  "season,reservation,max_stay_nights,website,phone,email,image_url,image_credit,photos,rating_avg,rating_count," +
+  "season,reservation,max_stay_nights,website,image_url,image_credit,photos,rating_avg,rating_count," +
   "completeness,verified_at,updated_at,departure,checkout_until,checkin_from,access_hours,access_24h,times_note,price_extras," +
   "departure_check,departure_checked_at,departure_checked_by,checkin_until,reservation_rule,max_height_m,max_weight_t,payment";
 
@@ -27,6 +27,21 @@ const SUMMARY_COLUMNS =
   "id,slug,name,kind,lat,lng,town,province,price_eur,price_note,tourist_tax_included,power,water,dump_station,toilet," +
   "shower,wifi,dogs,capacity,max_length_m,open_all_year,season,image_url,image_credit,rating_avg,rating_count," +
   "completeness,departure,checkout_until,price_extras,departure_check,checkin_from,checkin_until,access_24h,access_hours";
+
+/**
+ * Telefoon en e-mail van één plek (R75). Die kolommen zijn niet meer leesbaar voor anon; deze functie geeft ze per plek
+ * en alleen voor gepubliceerde plekken. Bij een storing valt getPlace terug op de snapshot, zoals voor de rest.
+ */
+async function fetchContact(slug: string): Promise<{ phone?: string; email?: string }> {
+  const res = await fetchWithRetry(`${SUPABASE_URL}/rest/v1/rpc/place_contact`, {
+    method: "POST",
+    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_slug: slug }),
+  });
+  if (!res.ok) throw new SupabaseError(res.status, await res.text());
+  const [row] = (await res.json()) as { phone: string | null; email: string | null }[];
+  return { ...(row?.phone ? { phone: row.phone } : {}), ...(row?.email ? { email: row.email } : {}) };
+}
 
 async function rest<T>(path: string, { all = true } = {}): Promise<T[]> {
   const out: T[] = [];
@@ -276,7 +291,7 @@ export async function getPlace(slug: string): Promise<Place | undefined> {
         `places?select=${PLACE_COLUMNS}&status=eq.published&slug=eq.${encodeURIComponent(slug)}`,
         { all: false },
       );
-      return row ? normalize(toCamel<Place>(row), website_photos) : undefined;
+      return row ? normalize({ ...toCamel<Place>(row), ...(await fetchContact(slug)) }, website_photos) : undefined;
     },
     () => {
       const p = SNAP.places.find((x) => x.slug === slug);
