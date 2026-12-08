@@ -62,9 +62,15 @@ from genummerd where (laag = 'vast' and rn <= ${vast}) or (laag = 'vrij_per24' a
 }
 
 /**
+ * @typedef {{ juist: number, fout: number, twijfel: number, site_zegt_niets: number, niet_leesbaar: number,
+ *   juistheid: { p: number, laag: number, hoog: number } | null }} Stand
+ */
+
+/**
  * Telt oordelen per laag. Elke uitkomst moet bij een plek uit de steekproef horen en een bekend oordeel hebben.
  * @param {{ slug: string, laag: string }[]} steekproef
  * @param {{ slug: string, vertrek: { oordeel: string } }[]} uitkomsten
+ * @returns {{ lagen: (Stand & { laag: string })[], totaal: Stand, ontbreekt: string[] }}
  */
 export function telling(steekproef, uitkomsten) {
   const laagVan = new Map(steekproef.map((p) => [p.slug, p.laag]));
@@ -82,9 +88,15 @@ export function telling(steekproef, uitkomsten) {
     perLaag[laag][o] += 1;
   }
   const ontbreekt = steekproef.filter((p) => !gezien.has(p.slug)).map((p) => p.slug);
-  const lagen = Object.entries(perLaag).map(([laag, t]) => ({ laag, ...t, juistheid: wilson(t.juist, t.juist + t.fout) }));
-  const tot = Object.fromEntries(OORDELEN.map((x) => [x, lagen.reduce((s, l) => s + l[x], 0)]));
-  return { lagen, totaal: { ...tot, juistheid: wilson(tot.juist, tot.juist + tot.fout) }, ontbreekt };
+  /** @param {Record<string, number>} t */
+  const stand = (t) =>
+    /** @type {Stand} */ ({
+      juist: t.juist, fout: t.fout, twijfel: t.twijfel, site_zegt_niets: t.site_zegt_niets, niet_leesbaar: t.niet_leesbaar,
+      juistheid: wilson(t.juist, t.juist + t.fout),
+    });
+  const lagen = Object.entries(perLaag).map(([laag, t]) => ({ laag, ...stand(t) }));
+  const tot = Object.fromEntries(OORDELEN.map((x) => [x, lagen.reduce((s, l) => s + l[/** @type {keyof Stand} */ (x)], 0)]));
+  return { lagen, totaal: stand(tot), ontbreekt };
 }
 
 const pct = (x) => `${Math.round(x * 100)}%`;
