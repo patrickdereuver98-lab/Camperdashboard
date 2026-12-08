@@ -19,6 +19,7 @@
 | P7 | Rol support: wat mag support wel en niet (README #1)? | Beheer-redesign fase 7 en R-rollen |
 | P8 | R16 (uitvoering meer vertrektijden) en de 90%-eis voor prijzen (besluit 4): wat is het besluit? | LANCERING 1.1 en 1.2 |
 | P9 | Eigen SMTP en OAuth-sleutels (Google, Apple, Facebook) in Supabase Auth | Inloggen en wachtwoord-reset (LANCERING 1.6) |
+| P11 | PR #239 (R76 limieten per afzender, migratie `20261208150000`) raakt beveiligingsfuncties en de privacyverklaring. Wil je hem nakijken en mergen? CI is groen, ook `herbouw` | De bewaker merget geen beveiligingsfuncties zelf |
 | P10 | Test jij 3.2 op een echte iPhone en Android op `camperdashboard.vercel.app`? | Testplan PRD, niet door een agent te doen |
 
 ## Taken voor de bouwer
