@@ -25,7 +25,7 @@
 
 | # | Taak | Waarom | Bestanden | Klaar als | Omvang |
 |---|---|---|---|---|---|
-| 1 | R75: contactvelden niet meer in bulk leesbaar voor `anon` (view `places_public` zonder `email`, `phone` en `sources`; adres server-side op de plekpagina) | `anon` leest 1.938 e-mailadressen via REST (review 16 november R75) | nieuwe migratie, `web/src/lib/places.ts`, plekpagina, herbouwtest | `anon` kan `places.email` en `phone` niet meer selecteren; plekpagina toont contact nog; security- en database-review gedaan. **Raakt RLS: de bewaker merget niet, Patrick beslist** | L |
+| 1 | R75: contactvelden niet meer in bulk leesbaar voor `anon` (view `places_public` zonder `email`, `phone` en `sources`; adres server-side op de plekpagina) **Code klaar op 8 december (bouwer 17:00, draft-PR naar `acceptatie`); wacht op beoordeling door Patrick en daarna migratie 2 live (zie Opgemerkt)**. | `anon` leest 1.938 e-mailadressen via REST (review 16 november R75) | nieuwe migratie, `web/src/lib/places.ts`, plekpagina, herbouwtest | `anon` kan `places.email` en `phone` niet meer selecteren; plekpagina toont contact nog; security- en database-review gedaan. **Raakt RLS: de bewaker merget niet, Patrick beslist** | L |
 | 2 | R76: limieten per gehasht IP in SQL plus globale bovengrens voor `submit_place`, `create_ticket` en `track` | De limieten zijn nu globaal (200 vertrektijden per uur voor de hele site) | migratie, RPC's, herbouwtest | Eén afzender kan niet alle ruimte opeten; test met twee afzenders. **Raakt beveiligingsfuncties** | M |
 | 3 | R90: privacyverklaring noemt alle bronnen en rechten (PDOK, Archies, foto's van websites met naamsvermelding) | Verklaring noemt alleen OSM en de eigen website; wacht op P5 en P6 voor de definitieve tekst | `web/src/app/(site)/privacy/page.tsx`, `docs/bronnenbeleid.md` | Elke bron in `geo_bronnen` met licentie staat erin; eerst P6 | S |
 | 6 | 3.3 herhalen: dezelfde lab-meting (`web/scripts/lab-meting.mjs`) op een vaste machine (CI-runner) naast een oudere versie, zodat LCP-cijfers vergelijkbaar zijn | Eerste meting van 8 december wijkt af door de meetomgeving ([verslag](lab-meting-2026-12-08.md)) | `.github/workflows/` (raakt workflows: Patrick), `web/scripts/lab-meting.mjs` | Cijfers van twee versies op dezelfde machine | M |
@@ -38,6 +38,19 @@
 | 15 | Zoek zelf de kleinste zinvolle verbetering (snelheid, toegankelijkheid, SEO, UX, tests) met bewijs uit de code of een meting | Vult de uurslots als 1 t/m 14 geblokkeerd zijn | n.v.t. | Bewijs in de PR-beschrijving | S |
 
 ## Opgemerkt (nog niet ingepland)
+
+- Gedaan op 8 december (bouwer 17:00): taak 1, R75, in een draft-PR. Aanpak: kolomrechten in plaats van een view `places_public`
+  (`email`, `phone`, `sources` dicht voor `anon` en `authenticated`), contact per plek via `place_contact(slug)`, beheer via
+  de view `places_beheer`, `places_in_bbox` zonder die kolommen. Twee migraties: `20261208170000_plekcontact_apart.sql` is
+  achterwaarts compatibel (**live gezet op 8 december, vóór de PR-merge**) en `20261208170100_contactvelden_dicht.sql` sluit
+  de kolommen (**nog niet live: pas na merge van de code en na de goedkeuring van Patrick, met `web/scripts/sql.sh -f`**).
+  Beide migraties en de herbouwtest `08_contactvelden_dicht` zijn vooraf op de live database geprobeerd in een
+  transactie die werd teruggedraaid (alle controles geslaagd); de herbouwtest in CI is de eerste volledige run.
+  Open: (a) `web/src/data/snapshot.json` bevat nog 1.945 e-mailadressen en 1.903 telefoonnummers uit eerdere verversingen
+  (de volgende `refresh-snapshot` laat ze vallen; wil Patrick ze ook uit de repository? dan telt `e2e/outbound.spec.ts` ze
+  nu mee); (b) wie de site-sleutel heeft kan nog steeds per plek `place_contact` aanroepen: bulk kost nu 2.500 aanroepen
+  in plaats van één, en de gegevens staan sowieso openbaar op elke plekpagina; (c) bewaartermijnen voor
+  `verwijderde_plekken`, `audit_log` en `admin_logs` uit R75 staan nog open.
 
 - Gedaan op 8 december (bouwer 16:00): taak 13, R39. Alle vijf punten bleken al gebouwd en getest; per punt nagelopen
   met bewijs in [`review/seo-r39-controle.md`](review/seo-r39-controle.md), LANCERING 2.6 op ✅. Geen codewijziging.

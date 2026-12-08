@@ -37,7 +37,7 @@ const COLUMNS =
 export default function Departures() {
   const [tab, setTab] = useState<Tab>("open");
   const { data, error, loading, reload } = useQuery(() => {
-    const q = db().from("places").select(COLUMNS).in("departure", ["vrij", "per24"]).neq("status", "hidden");
+    const q = db().from("places_beheer").select(COLUMNS).in("departure", ["vrij", "per24"]).neq("status", "hidden");
     return (tab === "open" ? q.is("departure_check", null) : q.eq("departure_check", tab)).order("name").limit(500);
   }, [tab]);
   const rows = (data as Row[] | null) ?? [];

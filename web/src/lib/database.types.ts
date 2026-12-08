@@ -1410,7 +1410,10 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      places_beheer: {
+        Row: Database["public"]["Tables"]["places"]["Row"]
+        Relationships: []
+      }
     }
     Functions: {
       admin_duplicate_candidates: {
@@ -1552,6 +1555,10 @@ export type Database = {
         }[]
       }
       osm_response: { Args: { p_id: number }; Returns: string }
+      place_contact: {
+        Args: { p_slug: string }
+        Returns: { phone: string | null; email: string | null }[]
+      }
       place_completeness: {
         Args: { p: Database["public"]["Tables"]["places"]["Row"] }
         Returns: number

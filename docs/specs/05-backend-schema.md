@@ -89,7 +89,7 @@
 | `access_hours` | text | | | slagboom of poort, bv. `07:30–23:00` |
 | `access_24h` | boolean | | | |
 | `times_note` | text | | | letterlijke zin(nen) van de bron, of "Volgens OpenStreetMap" |
-| `website`, `phone`, `email` | text | | | |
+| `website`, `phone`, `email` | text | | | `phone` en `email` (en `sources`) zijn sinds R75 niet meer leesbaar voor `anon` en `authenticated` (kolomrechten, migratie `20261208170100`). De plekpagina haalt ze per plek via `place_contact(slug)`; beheer leest ze via de view `places_beheer`; `service_role` ongewijzigd |
 | `operator` | text | | | Beheerder uit OSM (gemeente, ondernemer); telt als contact voor publicatie (besluit 19 oktober 2026) |
 | `image_url`, `image_credit`, `photos` | text, text, jsonb | | `[]` | foto's: `[{url, credit, permission?, license?, source?}]` |
 | `rating_avg`, `rating_count` | numeric, integer | | `0` | bijgewerkt bij goedgekeurde reviews |
@@ -262,6 +262,9 @@ besluit alleen op tekst die een sessie zelf instuurde, dan wordt het `controle`.
 | `outreach_next`, `outreach_sent`, `outreach_failed`, `outreach_event` | route met `OUTREACH_KEY` (anon + geheim, `internal_secrets.outreach_key`) | Uitgaande mail naar eigenaren (README 135): volgende plekken claimen (met dagquotum, verzendvenster en noodrem), uitkomst melden, bounce/klacht/bezorgd van Resend verwerken |
 | `outreach_unsubscribe(token)` | iedereen | Afmelden met het token uit de mail; antwoordt altijd hetzelfde |
 | `admin_outreach_overview()`, `admin_outreach_set(bool)` | `role = 'admin'` | Aantallen per status, afmeldlijst, wachtenden; campagne aan- of uitzetten |
+| `place_contact(slug)` | iedereen | Telefoon en e-mail van één gepubliceerde plek (R75, migratie `20261208170000`); geen lijst. Concepten geven niets terug |
+| `places_beheer` (view) | beheerder, `service_role` | Alle plekkolommen, ook concepten en contactvelden; leeg voor wie geen beheerder is. Bewust een view met eigenaarsrechten (`is_admin()` zit in de view). Nieuwe kolommen op `places` komen niet vanzelf mee |
+| `places_in_bbox(…)` | iedereen | Sinds R75 met eigenaarsrechten en zonder `email`, `phone` en `sources` in het antwoord |
 | `admin_manual_review()` | beheerder | Plekken voor handmatig nakijken (B3), bovenaan in Beheer, Plekken |
 | `admin_concept_redenen()` | beheerder, `service_role` | Concepten per hoofdreden (C1): geen contact, te weinig kernfeiten (met of zonder vertrekregel), onder de drempel, vastgezet. Regel in `private.concept_reden(p)`, gelijk aan `places_before_write` |
 | `next_scrape_batch(n)`, `next_stealth_batch(…)` | `service_role` | Geven sinds 31 okt ook `focus` (= geen vertrekregel): de scraper leest dan eerst huisregels, FAQ, reglement, praktisch en voorwaarden, en tot 4 PDF's (B1, B2). `enqueue_stale_scrape` en `enqueue_stealth` lezen plekken zonder vertrekregel na 14 in plaats van 30 dagen, en eerst. `private.forceer_kernfeit_scrape()` zet concepten met website en zonder regel eenmalig in de wachtrij (C2). `ingest_osm_points` koppelt een servicepunt alleen aan de dichtstbijzijnde plek binnen 150 m (D3) |
