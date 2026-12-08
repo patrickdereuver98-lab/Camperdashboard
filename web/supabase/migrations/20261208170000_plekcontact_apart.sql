@@ -22,12 +22,15 @@ comment on function public.place_contact(text) is
 
 -- 2. Beheer leest alle kolommen (ook email, phone, sources, ook concepten) via deze view; alleen voor beheerders.
 --    De view draait met de rechten van de eigenaar (bewust): de voorwaarde is_admin() staat in de view zelf.
-create or replace view public.places_beheer as
+create or replace view public.places_beheer with (security_barrier = true) as
   select p.*
     from public.places p
    where (select public.is_admin());
-revoke all on public.places_beheer from public, anon;
-grant select on public.places_beheer to authenticated, service_role;
+-- Alleen lezen: de standaardrechten van Supabase geven authenticated ook insert/update/delete op nieuwe objecten, en een
+-- view met eigenaarsrechten slaat de RLS van places over (review R75).
+revoke all on public.places_beheer from public, anon, authenticated;
+grant select on public.places_beheer to authenticated;
+grant all on public.places_beheer to service_role;
 comment on view public.places_beheer is
   'R75: alle plekkolommen voor beheer. Leeg voor wie geen beheerder is. Nieuwe kolommen op places komen niet vanzelf mee.';
 

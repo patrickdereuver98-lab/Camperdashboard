@@ -53,6 +53,14 @@ do $$ begin
   begin perform email from public.places; raise exception 'ingelogde bezoeker leest places.email';
   exception when insufficient_privilege then null; end;
   assert (select count(*) from public.places_beheer) = 0, 'places_beheer geeft rijen aan een niet-beheerder';
+  begin
+    insert into public.places_beheer (name, slug, lat, lng, status, status_locked) values ('Niet-beheerder', 'herbouw-niet-beheerder', 52.7, 5.7, 'published', true);
+    raise exception 'niet-beheerder schrijft via places_beheer';
+  exception when insufficient_privilege then null; end;
+  begin
+    update public.places_beheer set name = 'x';
+    raise exception 'niet-beheerder wijzigt via places_beheer';
+  exception when insufficient_privilege then null; end;
 end $$;
 reset role;
 

@@ -46,10 +46,17 @@
   de kolommen (**nog niet live: pas na merge van de code en na de goedkeuring van Patrick, met `web/scripts/sql.sh -f`**).
   Beide migraties en de herbouwtest `08_contactvelden_dicht` zijn vooraf op de live database geprobeerd in een
   transactie die werd teruggedraaid (alle controles geslaagd); de herbouwtest in CI is de eerste volledige run.
+  Review (security-reviewer) vond een kritiek punt in migratie 1: de view `places_beheer` was beschrijfbaar voor ingelogde
+  bezoekers (standaardrechten van Supabase). Op 8 december direct live hersteld (alleen `select`, `security_barrier`),
+  in de migratie verwerkt en in de herbouwtest vastgelegd. Het stond ruim een half uur open; in die tijd is
+  geen enkele plek gewijzigd (`updated_at`, gecontroleerd om 17:3x UTC) en er kwamen geen rijen bij.
   Open: (a) `web/src/data/snapshot.json` bevat nog 1.945 e-mailadressen en 1.903 telefoonnummers uit eerdere verversingen
   (de volgende `refresh-snapshot` laat ze vallen; wil Patrick ze ook uit de repository? dan telt `e2e/outbound.spec.ts` ze
   nu mee); (b) wie de site-sleutel heeft kan nog steeds per plek `place_contact` aanroepen: bulk kost nu 2.500 aanroepen
-  in plaats van één, en de gegevens staan sowieso openbaar op elke plekpagina; (c) bewaartermijnen voor
+  in plaats van één, en de gegevens staan sowieso openbaar op elke plekpagina; (c) `e2e/outbound.spec.ts` kiest een plek met `phone` uit de snapshot en breekt na de eerstvolgende `refresh-snapshot` (kolom
+  weg): pas aan zodra de snapshot ververst wordt; ook de offline-terugval toont dan geen contact; de repository is openbaar, dus de
+  contactgegevens in de snapshot en git-geschiedenis blijven bulk-leesbaar tot Patrick beslist (history schonen of privé);
+  `place_contact` heeft nog geen limiet per afzender (komt mee met R76, PR #239); (d) bewaartermijnen voor
   `verwijderde_plekken`, `audit_log` en `admin_logs` uit R75 staan nog open.
 
 - Gedaan op 8 december (bouwer 16:00): taak 13, R39. Alle vijf punten bleken al gebouwd en getest; per punt nagelopen

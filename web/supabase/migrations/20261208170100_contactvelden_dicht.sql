@@ -5,6 +5,8 @@
 
 revoke select on table public.places from anon, authenticated;
 
+-- Let op: de kolomlijst staat hiermee vast. Een nieuwe kolom op places is niet leesbaar voor anon en authenticated tot een
+-- migratie er `grant select (kolom)` voor geeft (bewust: veilig als standaard). Ook places_beheer (p.*) pakt hem niet vanzelf op.
 do $$
 declare cols text;
 begin
