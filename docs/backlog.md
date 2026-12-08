@@ -20,6 +20,7 @@
 | P8 | R16 (uitvoering meer vertrektijden) en de 90%-eis voor prijzen (besluit 4): wat is het besluit? | LANCERING 1.1 en 1.2 |
 | P9 | Eigen SMTP en OAuth-sleutels (Google, Apple, Facebook) in Supabase Auth | Inloggen en wachtwoord-reset (LANCERING 1.6) |
 | P10 | Test jij 3.2 op een echte iPhone en Android op `camperdashboard.vercel.app`? | Testplan PRD, niet door een agent te doen |
+| P13 | Mogen `backup.yml` en de deploy (Vercel of een CI-stap) zich melden in `admin_logs` (kind `backup` en `deploy`, één `insert` met `psql`)? Raakt `.github/workflows` | De statusbalk (A2) toont back-up en deploy grijs "Geen gegevens" tot er een melding is; nooit een verzonnen datum |
 | P12 | Zet je in Supabase de controle op gelekte wachtwoorden aan? Dashboard → Authentication → Sign In / Providers → Email → "Prevent use of leaked passwords" (HaveIBeenPwned), en daar ook minimaal 10 tekens. Alleen in het dashboard te zetten, niet met SQL; volgens Supabase vanaf het Pro-abonnement | `get_advisors` (security) meldt `auth_leaked_password_protection` (8 december opnieuw); LANCERING B4 |
 
 ## Taken voor de bouwer
@@ -37,6 +38,11 @@
 | 15 | Zoek zelf de kleinste zinvolle verbetering (snelheid, toegankelijkheid, SEO, UX, tests) met bewijs uit de code of een meting | Vult de uurslots als 1 t/m 14 geblokkeerd zijn | n.v.t. | Bewijs in de PR-beschrijving | S |
 
 ## Opgemerkt (nog niet ingepland)
+
+- Gebouwd op 8 december (bouwer 23:00): A2 statusbalk bovenin het Overzicht (PR naar `acceptatie`, migratie
+  `20261208230000_statusbalk`). Na samenvoegen: migratie live met `web/scripts/sql.sh -f` en registreren in
+  `supabase_migrations.schema_migrations`. Droog op live geprobeerd in een teruggedraaide transactie (herbouwtest
+  `11_statusbalk` geslaagd). Back-up en deploy blijven grijs tot P13. Volgende dashboardtaak: A1 (zones en kop).
 
 - Gedaan op 8 december (bouwer 21:00): drie punten uit de kwaliteitscontrole. (a) `public.places_beheer` staat al in `20261208170000_plekcontact_apart.sql` op de branch van R75 (PR #241, nog open); de definitie, `security_barrier`, eigenaar en rechten daarin zijn gelijk aan live (8 december 21:05 UTC gecontroleerd met `pg_get_viewdef`), en 05-backend-schema krijgt de regel met die PR. Niet dubbel vastgelegd om een conflict met #241 te voorkomen; komt #241 niet door, dan moet de view alsnog een eigen migratie krijgen. De advisor-melding `security_definer_view` op deze view is bewust (de voorwaarde `is_admin()` staat in de view). (b) `private.gouden_*` met vaste `search_path` in `20261208210000_gouden_vast_zoekpad` (draft-PR, live na merge). (c) P12 hierboven.
 - Gedaan op 8 december (bouwer 17:00): taak 1, R75, in een draft-PR. Aanpak: kolomrechten in plaats van een view `places_public`

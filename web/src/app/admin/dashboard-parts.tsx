@@ -1,14 +1,6 @@
 /** Bouwstenen van de beheer-startpagina (paneel, statusstip, "x geleden"), gedeeld door page.tsx en de zones. */
 
-/** "3 min geleden", "2 uur geleden", "4 dagen geleden" */
-export function ago(ts: string | null, now: number): string {
-  if (!ts) return "nooit";
-  const s = Math.max(0, (now - new Date(ts).getTime()) / 1000);
-  if (s < 90) return "zojuist";
-  if (s < 3600) return `${Math.round(s / 60)} min geleden`;
-  if (s < 86400 * 2) return `${Math.round(s / 3600)} uur geleden`;
-  return `${Math.round(s / 86400)} dagen geleden`;
-}
+export { ago } from "@/lib/admin-status";
 
 export function Panel({ title, action, children, className = "" }: { title: string; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
