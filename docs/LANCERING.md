@@ -97,7 +97,7 @@ Volgorde zoals uitgevoerd:
 | 0.2 Besluiten (R16, R22, R41, R42) | 🔄 | Patrick | n.v.t. | R22, R41 en R42 besloten op 8 november; R16 open |
 | 0.3 Juridisch (lanceervoorwaarde 1) | ⬜ | Patrick + Agent | Nee | Naam en contactadres aanleveren; agent vult `lib/company.ts` |
 | 0.4 Datalek (R9, B1, B19) | ✅ | Agent | Ja, 8 nov | `anon` en `authenticated` lezen `author_email` en `admin_note` niet meer |
-| 0.5 Geen foute feiten (R17, R20, R21, R44) | 🔄 | Agent | Code ja; data nee | Code live, maar op 16 november pas bij 149 van 2.176 plekken toegepast: de stealth-lezer staat stil sinds 9 november (R58). 13 stock-foto's nog in de data (R84) |
+| 0.5 Geen foute feiten (R17, R20, R21, R44) | 🔄 | Agent | Code ja; data nee | Code live, maar op 16 november pas bij 149 van 2.176 plekken toegepast: de stealth-lezer staat stil sinds 9 november (R58). Stockfoto's (R84) opgeruimd op 8 december: 0 in `photos` en `image_url`, was 4 en 14 bij gepubliceerde plekken (back-up `private.r84_stockfotos_20261208`, SQL in `docs/data/r84-stockfotos-2026-12-08.sql`) |
 | 0.6 Eerlijke teksten (R22, R37) | ✅ | Agent | Ja, 8 nov | SEO-titel, deelafbeelding, vertrouwensregel, "Hoe het werkt" en welkomstuitleg zeggen "met de toeslagen die we kennen" of "incl. toeristenbelasting" |
 | 0.7 Ruis weg (R1, R3, R4) | ✅ | Agent + Patrick | Ja, 8 nov | Zie stap 4 hierboven voor Patrick |
 | 0.8 Kleine schermen (R27) | ✅ | Agent | Ja, 8 nov | Geen |
