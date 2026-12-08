@@ -293,7 +293,7 @@ Constraints op `places` sinds migratie `20261120100000` (R79, dataplan november 
 | Afgewezen `reviews` | 3 maanden | Idem |
 | `tickets` (met berichten) | 12 maanden na `opgelost` of `gesloten` | Idem |
 | Naam en e-mail bij inzendingen | 12 maanden na verwerking, daarna leeggemaakt | Idem |
-| `private.rate_counter` | 2 dagen | Idem |
+| `private.rate_counter` | 2 dagen | Idem; bevat per afzender alleen een dagelijks wisselende hash (R76), nooit een adres |
 | `cron.job_run_details` | 7 dagen | Idem |
 | `osm_staging` (verwerkt) | 14 dagen | Ja, na migratie `20261106200100` (live na samenvoegen PR #143, review R7) |
 | `places` | Zolang relevant; verwijderen op verzoek van de eigenaar | Handmatig |
@@ -309,16 +309,23 @@ de cron `retention` slaagde op 8 november 2026 (README 103).
 
 ## Misbruik beperken
 
-Publieke functies tellen per tijdvak in `private.rate_counter` via `private.rate_take(emmer, limiet, tijdvak)`, zonder
-IP-adres of sessie. Bij de eerste overschrijding komt één waarschuwing in `app_logs` (bron `limiet`).
+Publieke functies tellen per tijdvak in `private.rate_counter` via `private.rate_take(emmer, limiet, tijdvak)` (globaal,
+voor de hele site) en, sinds migratie `20261208150000_limieten_per_afzender` (R76), eerst per afzender via
+`private.rate_take_client(emmer, limiet, tijdvak)`. De afzender is het adres uit de header `cf-connecting-ip` (anders
+`x-real-ip`; `x-forwarded-for` telt niet, die is te vervalsen), IPv6 per /64. Opgeslagen wordt nooit het adres: alleen de
+eerste 24 tekens van een sha256 over zout (`private.rate_salt`), datum en adres, in de emmernaam (`submit:uur:ip:<hash>`).
+De hash verandert elke dag, dus niemand is over dagen te volgen; de teller verdwijnt na 2 dagen met de rest van
+`rate_counter`. Ontbreekt de header, dan geldt alleen de globale grens. Een afzender die over zijn eigen grens is,
+verbruikt niets van de globale ruimte. Bij de eerste overschrijding komt één waarschuwing in `app_logs` (bron `limiet`,
+zonder hash).
 
 | Functie | Limiet | Bij overschrijding |
 |---|---|---|
-| `track` | 300 per minuut, 20.000 per dag; `p_props` maximaal 600 bytes | Stil overslaan |
+| `track` | Per afzender 120 per minuut en 5.000 per dag; globaal 300 per minuut, 20.000 per dag; `p_props` maximaal 600 bytes | Stil overslaan |
 | `log_consent` | 60 per minuut, 3.000 per dag | Stil overslaan |
 | `report_client_error` | 30 per minuut, 1.000 per dag | Stil overslaan |
-| `submit_place` | 60 per uur, 300 per dag (plus 10 per uur per e-mailadres) | Melding "even erg druk" |
-| `create_ticket` | 30 per uur, 150 per dag (plus 5 per uur per e-mailadres); bericht maximaal 5.000 tekens | Idem |
+| `submit_place` | Per afzender 10 per uur en 30 per dag (vertrektijden 30 en 100); globaal 60 per uur, 300 per dag (vertrektijden 200 en 1.000); plus 10 per uur per e-mailadres | Eigen grens: "Je hebt veel ingestuurd"; globaal: "even erg druk" |
+| `create_ticket` | Per afzender 5 per uur en 15 per dag; globaal 30 per uur, 150 per dag; plus 5 per uur per e-mailadres; bericht maximaal 5.000 tekens | Idem |
 | `submit_review` | 5 per uur per plek, 400 per dag (plus 5 per uur per account) | Idem |
 
 Paden onder `/support/` gaan via `private.safe_path()` als `/support/[token]` de database in, in `track` en
