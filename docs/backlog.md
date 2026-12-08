@@ -20,19 +20,17 @@
 | P8 | R16 (uitvoering meer vertrektijden) en de 90%-eis voor prijzen (besluit 4): wat is het besluit? | LANCERING 1.1 en 1.2 |
 | P9 | Eigen SMTP en OAuth-sleutels (Google, Apple, Facebook) in Supabase Auth | Inloggen en wachtwoord-reset (LANCERING 1.6) |
 | P10 | Test jij 3.2 op een echte iPhone en Android op `camperdashboard.vercel.app`? | Testplan PRD, niet door een agent te doen |
-| P12 | PR #241 (R75: contactvelden dicht voor `anon`, migraties `20261208170000` en `20261208170100`) raakt RLS en persoonsgegevens. CI groen op `herbouw`; `sweep` liep nog. Wil je hem nakijken en mergen, en daarna de migraties live laten zetten? | De bewaker merget geen RLS-wijzigingen zelf |
 
 ## Taken voor de bouwer
 
 | # | Taak | Waarom | Bestanden | Klaar als | Omvang |
 |---|---|---|---|---|---|
 | 1 | R75: contactvelden niet meer in bulk leesbaar voor `anon` (view `places_public` zonder `email`, `phone` en `sources`; adres server-side op de plekpagina) **Code klaar op 8 december (bouwer 17:00, draft-PR naar `acceptatie`); wacht op beoordeling door Patrick en daarna migratie 2 live (zie Opgemerkt)**. | `anon` leest 1.938 e-mailadressen via REST (review 16 november R75) | nieuwe migratie, `web/src/lib/places.ts`, plekpagina, herbouwtest | `anon` kan `places.email` en `phone` niet meer selecteren; plekpagina toont contact nog; security- en database-review gedaan. **Raakt RLS: de bewaker merget niet, Patrick beslist** | L |
-| 2 | R76: limieten per gehasht IP in SQL plus globale bovengrens voor `submit_place`, `create_ticket` en `track` | De limieten zijn nu globaal (200 vertrektijden per uur voor de hele site) | migratie, RPC's, herbouwtest | Eén afzender kan niet alle ruimte opeten; test met twee afzenders. **Raakt beveiligingsfuncties** | M |
+| 2 | ~~R76~~ gebouwd 8 december (PR naar `acceptatie`, migratie `20261208150000_limieten_per_afzender`). Rest na samenvoegen: migratie live (gedaan 8 december) en nog controleren dat `rate_counter` emmers met `:ip:` krijgt (anders komt `cf-connecting-ip` niet aan en geldt alleen de globale grens) en met een vervalste `x-forwarded-for` dat de hash niet verandert | | | | |
 | 3 | R90: privacyverklaring noemt alle bronnen en rechten (PDOK, Archies, foto's van websites met naamsvermelding) | Verklaring noemt alleen OSM en de eigen website; wacht op P5 en P6 voor de definitieve tekst | `web/src/app/(site)/privacy/page.tsx`, `docs/bronnenbeleid.md` | Elke bron in `geo_bronnen` met licentie staat erin; eerst P6 | S |
 | 6 | 3.3 herhalen: dezelfde lab-meting (`web/scripts/lab-meting.mjs`) op een vaste machine (CI-runner) naast een oudere versie, zodat LCP-cijfers vergelijkbaar zijn | Eerste meting van 8 december wijkt af door de meetomgeving ([verslag](lab-meting-2026-12-08.md)) | `.github/workflows/` (raakt workflows: Patrick), `web/scripts/lab-meting.mjs` | Cijfers van twee versies op dezelfde machine | M |
 | 7 | C.1 (R65): Mijn reis sneller (TBT 1.268 ms in het lab van 16 november) | Zwaarste pagina van de site | `web/src/app/(site)/mijn-reis/` | TBT onder 600 ms in hetzelfde lab, zonder functieverlies, tests groen | L |
 | 8 | 2.3: Zoeken haalt het doel nog niet (TBT 594 ms, LCP 3,0 s) | R33 tot en met R36 deels | `web/src/app/(site)/zoeken/` | LCP onder 2,5 s in het lab | L |
-| 10 | Admin-redesign fase 6 (kop, lege staten en h2 klaar op 8 dec; rest: grafieken volgens dataviz): Marketing en Statistieken met dezelfde kop en bouwstenen; grafieken volgens de dataviz-regels | [`admin-redesign.md`](admin-redesign.md) | `web/src/app/admin/marketing/`, `statistieken/` | Zelfde `PageTitle intro`, lege staten en `Loading`; axe 0 | M |
 | 11 | 0.5 (R84): 13 stock-foto's nog in de data opruimen | Foute foto's bij plekken | live data via `web/scripts/sql.sh`, pipeline | Telling vóór en na vastgelegd; alleen verwijderen wat aantoonbaar stock is | S |
 | 12 | D.1: tweede steekproef van 30 plekken (vertrekregel ≥ 90% juist, Zonder vertrektijd 100%) | Voorwaarde voor de livegang | `docs/data/` | Verslag met per plek bron, uitkomst en afwijking | M |
 | 14 | 3.1 (vanaf 19 december): alleen fixes. Draai de volledige e2e en `sweep` op `main` en herstel wat rood is | Bevriezing voor de livegang | `web/e2e/` | Alles groen op de publieke site | M |
@@ -59,6 +57,8 @@
   contactgegevens in de snapshot en git-geschiedenis blijven bulk-leesbaar tot Patrick beslist (history schonen of privé);
   `place_contact` heeft nog geen limiet per afzender (komt mee met R76, PR #239); (d) bewaartermijnen voor
   `verwijderde_plekken`, `audit_log` en `admin_logs` uit R75 staan nog open.
+- Gedaan op 8 december (bouwer 18:00): taak 10, admin-redesign fase 6 af. Dagdiagram op Statistieken en DayBars op
+  Marketing: leesregel, pijltjestoetsen, tabel; `Loading` op Statistieken. Fase 7 (rollen) hangt aan P7.
 
 - Gedaan op 8 december (bouwer 16:00): taak 13, R39. Alle vijf punten bleken al gebouwd en getest; per punt nagelopen
   met bewijs in [`review/seo-r39-controle.md`](review/seo-r39-controle.md), LANCERING 2.6 op ✅. Geen codewijziging.

@@ -38,7 +38,7 @@ function sourceProps(): { bron?: string; campagne?: string } {
   }
 }
 
-/** Anonieme statistiek, alleen met toestemming. Geen cookies, geen IP-adres, geen externe partij. */
+/** Anonieme statistiek, alleen met toestemming. Geen cookies, geen externe partij, geen IP-adres in de statistiek (de database telt alleen per afzender, met een dagelijks wisselende hash, om misbruik te beperken). */
 export function track(name: EventName, props: { [key: string]: Json } = {}) {
   if (typeof window === "undefined" || !readConsent()?.analytics) return;
   if (name === "page_view") {

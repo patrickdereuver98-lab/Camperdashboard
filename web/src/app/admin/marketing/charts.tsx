@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { nl } from "@/lib/marketing/facts";
 
 const shortDate = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("nl-NL", { day: "numeric", month: "short" });
@@ -19,6 +19,14 @@ export function DayBars({ title, rows }: { title: string; rows: { date: string; 
   const bar = Math.max(1, step - 2);
   const h = (v: number) => (v / max) * (H - 8);
   const active = hover !== null ? rows[hover] : undefined;
+  // Pijltjestoetsen lezen een dag voor, zodat de waarden niet alleen met een muis bereikbaar zijn
+  const move = (e: KeyboardEvent<SVGSVGElement>) => {
+    if (e.key === "Escape") setHover(null);
+    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!step || rows.length === 0) return;
+    e.preventDefault();
+    setHover((h) => Math.min(rows.length - 1, Math.max(0, (h ?? (step > 0 ? -1 : rows.length)) + step)));
+  };
   return (
     <figure className="space-y-2 rounded-lg bg-surface p-4 outline outline-1 outline-line">
       <figcaption className="flex items-baseline justify-between gap-2">
@@ -27,7 +35,7 @@ export function DayBars({ title, rows }: { title: string; rows: { date: string; 
           {active ? `${shortDate(active.date)}: ${nl(active.value)}` : `hoogste ${nl(max)}`}
         </span>
       </figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-40 w-full" role="img" aria-label={`${title}, ${rows.length} dagen, hoogste ${nl(max)}`} onMouseLeave={() => setHover(null)}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-40 w-full rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest" role="img" tabIndex={0} aria-label={`${title}, ${rows.length} dagen, hoogste ${nl(max)}. Pijltjestoetsen lezen een dag voor.`} onKeyDown={move} onBlur={() => setHover(null)} onMouseLeave={() => setHover(null)}>
         <line x1={0} x2={W} y1={H - 0.5} y2={H - 0.5} className="stroke-line" strokeWidth={1} />
         {rows.map((r, i) => {
           const bh = h(r.value);
