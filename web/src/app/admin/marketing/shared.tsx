@@ -32,7 +32,7 @@ export function Section({ title, children, action }: { title: string; children: 
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display text-lg font-semibold">{title}</h2>
+        <h2 className="font-display text-h3 font-semibold">{title}</h2>
         {action}
       </div>
       {children}

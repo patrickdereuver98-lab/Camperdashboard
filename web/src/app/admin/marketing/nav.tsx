@@ -23,7 +23,7 @@ export function MarketingNav() {
           key={i.href}
           href={i.href}
           aria-current={active(i.href) ? "page" : undefined}
-          className="flex h-10 shrink-0 items-center rounded-full border border-line bg-surface px-4 text-sm font-semibold aria-[current=page]:border-forest aria-[current=page]:bg-forest aria-[current=page]:text-on-forest"
+          className="flex h-11 shrink-0 items-center rounded-full border border-line bg-surface px-4 text-sm font-semibold aria-[current=page]:border-forest aria-[current=page]:bg-forest aria-[current=page]:text-on-forest"
         >
           {i.label}
         </Link>
