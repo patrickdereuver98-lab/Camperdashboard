@@ -311,13 +311,16 @@ de cron `retention` slaagde op 8 november 2026 (README 103).
 
 Publieke functies tellen per tijdvak in `private.rate_counter` via `private.rate_take(emmer, limiet, tijdvak)` (globaal,
 voor de hele site) en, sinds migratie `20261208150000_limieten_per_afzender` (R76), eerst per afzender via
-`private.rate_take_client(emmer, limiet, tijdvak)`. De afzender is het adres uit de header `cf-connecting-ip` (anders
-`x-real-ip`; `x-forwarded-for` telt niet, die is te vervalsen), IPv6 per /64. Opgeslagen wordt nooit het adres: alleen de
-eerste 24 tekens van een sha256 over zout (`private.rate_salt`), datum en adres, in de emmernaam (`submit:uur:ip:<hash>`).
-De hash verandert elke dag, dus niemand is over dagen te volgen; de teller verdwijnt na 2 dagen met de rest van
-`rate_counter`. Ontbreekt de header, dan geldt alleen de globale grens. Een afzender die over zijn eigen grens is,
-verbruikt niets van de globale ruimte. Bij de eerste overschrijding komt één waarschuwing in `app_logs` (bron `limiet`,
-zonder hash).
+`private.rate_take_client(emmer, limiet, tijdvak)`. De afzender is het adres uit de header `cf-connecting-ip`
+(Cloudflare overschrijft die; `x-forwarded-for` en `x-real-ip` tellen niet, die zijn te vervalsen), IPv6 per /56.
+Opgeslagen wordt nooit het adres: alleen de eerste 24 tekens van een sha256 over een zout van de dag
+(`private.rate_salt`, één rij per dag; het zout van gisteren wordt bij de eerste hash van de dag gewist) en het adres, in
+de emmernaam (`submit:uur:ip:<hash>`). Een hash van een eerdere dag is daarmee niet meer terug te rekenen of aan een
+andere dag te koppelen; de teller verdwijnt na 2 dagen met de rest van `rate_counter`. Ontbreekt de header, dan geldt
+alleen de globale grens. Een afzender die over zijn eigen grens is, verbruikt niets van de globale ruimte, en bij `track`
+maakt een aanroep geen rij per afzender aan als de globale emmer al vol is (`private.rate_full`). Een waarschuwing in
+`app_logs` (bron `limiet`, zonder hash) komt alleen bij `track`: bij `submit_place` en `create_ticket` draait de
+fout de schrijfactie terug.
 
 | Functie | Limiet | Bij overschrijding |
 |---|---|---|

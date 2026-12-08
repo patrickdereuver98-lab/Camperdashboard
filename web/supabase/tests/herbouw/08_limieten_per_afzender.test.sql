@@ -22,16 +22,16 @@ exception when others then
   return sqlerrm;
 end $$;
 
--- 1. Hash: zelfde adres gelijk, ander adres anders, IPv6 per /64, zonder header geen hash, ongeldig adres geen hash
+-- 1. Hash: zelfde adres gelijk, ander adres anders, IPv6 per /56, zonder header geen hash, ongeldig adres geen hash
 do $$
 declare a text; b text; c text; d text; e text;
 begin
   perform pg_temp.als('203.0.113.7');   a := private.client_hash();
   perform pg_temp.als('203.0.113.8');   b := private.client_hash();
-  perform pg_temp.als('2001:db8:1:2:aaaa::1');  c := private.client_hash();
-  perform pg_temp.als('2001:db8:1:2:bbbb::9');  d := private.client_hash();
+  perform pg_temp.als('2001:db8:1:aa:aaaa::1');  c := private.client_hash();
+  perform pg_temp.als('2001:db8:1:ab:bbbb::9');  d := private.client_hash();
   assert a is not null and a <> b, 'twee IPv4-adressen kregen dezelfde hash of geen';
-  assert c = d, 'twee adressen in dezelfde /64 moeten één afzender zijn';
+  assert c = d, 'twee adressen in dezelfde /56 moeten één afzender zijn';
   assert c <> a, 'IPv6 en IPv4 mogen niet samenvallen';
   assert a !~ '203\.0\.113', 'de hash bevat het adres';
   perform pg_temp.als(null);  e := private.client_hash();
@@ -40,9 +40,23 @@ begin
   assert private.client_hash() is null, 'een ongeldig adres hoort geen hash te geven';
   perform set_config('request.headers', 'geen json', true);
   assert private.client_hash() is null, 'kapotte header hoort geen fout te geven';
-  -- het begin van x-forwarded-for is te vervalsen en telt dus niet mee
-  perform set_config('request.headers', '{"x-forwarded-for":"198.51.100.9"}', true);
-  assert private.client_hash() is null, 'x-forwarded-for hoort niet te tellen';
+  -- x-forwarded-for en x-real-ip zijn te vervalsen en tellen dus niet mee
+  perform set_config('request.headers', '{"x-forwarded-for":"198.51.100.9","x-real-ip":"198.51.100.9"}', true);
+  assert private.client_hash() is null, 'x-forwarded-for en x-real-ip horen niet te tellen';
+  -- een vervalste x-real-ip verandert de afzender niet
+  perform set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7","x-real-ip":"198.51.100.9"}', true);
+  assert private.client_hash() = a, 'cf-connecting-ip hoort te winnen';
+  -- IPv4-adres als IPv4-mapped IPv6 geeft geen fout
+  perform set_config('request.headers', '{"cf-connecting-ip":"::ffff:203.0.113.7"}', true);
+  assert private.client_hash() is not null, 'IPv4-mapped adres hoort een hash te geven';
+  -- er is hooguit één zout, van vandaag
+  assert (select count(*) from private.rate_salt) = 1 and (select dag from private.rate_salt) = (now() at time zone 'utc')::date,
+    'alleen het zout van vandaag hoort te bestaan';
+  -- een oud zout wordt bij de volgende hash gewist en vervangen door dat van vandaag
+  update private.rate_salt set dag = dag - 1;
+  perform private.client_hash();
+  assert (select count(*) from private.rate_salt) = 1 and (select dag from private.rate_salt) = (now() at time zone 'utc')::date,
+    'het zout van gisteren hoort gewist te zijn';
 end $$;
 
 -- 2. submit_place: afzender A krijgt 10 gewone inzendingen per uur, de 11e niet; afzender B wel; de globale teller
@@ -67,7 +81,7 @@ begin
   perform pg_temp.als('198.51.100.2');
   assert pg_temp.inzending(false) = 'ok', 'afzender B moet gewoon kunnen insturen terwijl A geblokkeerd is';
 
-  -- zonder bekend adres geldt alleen de globale grens: 9 van 60 nog vrij... tot de grens
+  -- zonder bekend adres geldt alleen de globale grens: teller naar 59, dan 60e ok en 61e geweigerd
   perform pg_temp.als(null);
   update private.rate_counter set hits = 59 where bucket = 'submit:uur';
   assert pg_temp.inzending(false) = 'ok', 'zonder adres hoort de globale grens te gelden (60e)';
@@ -100,7 +114,7 @@ begin
     perform public.create_ticket('Test Tester', 't6@example.nl', 'Vraag over limiet', 'vraag', 'Dit is een testbericht voor de limiet.');
     assert false, 'het zesde bericht van één afzender had moeten stranden';
   exception when others then
-    assert sqlerrm like 'Je hebt al een aantal berichten%', 'verkeerde fout: ' || sqlerrm;
+    assert sqlerrm like 'Er is veel verstuurd vanaf deze verbinding%', 'verkeerde fout: ' || sqlerrm;
   end;
   perform pg_temp.als('198.51.100.5');
   perform public.create_ticket('Test Tester', 't7@example.nl', 'Vraag over limiet', 'vraag', 'Dit is een testbericht voor de limiet.');
@@ -121,6 +135,17 @@ begin
   perform public.track('page_view', '/', '{}'::jsonb, 'herbouw-sessie-2');
   select count(*) into n0 from public.events where name = 'page_view';
   assert n0 = n1 + 1, 'andere afzender hoort gewoon geteld te worden';
+  -- geblokkeerde pogingen van afzender 6 verbruiken niets van de globale teller: 120 + 1 van afzender 7
+  assert (select sum(hits) from private.rate_counter where bucket = 'track:min') = 121,
+    'globale track:min telt ook geblokkeerde pogingen mee';
+  -- globale grens vol: nieuwe afzenders maken geen rij aan
+  update private.rate_counter set hits = 300 where bucket = 'track:min';
+  perform pg_temp.als('198.51.100.8');
+  perform public.track('page_view', '/', '{}'::jsonb, 'herbouw-sessie-3');
+  assert not exists (select 1 from private.rate_counter where bucket like 'track:min:ip:%'
+                     and bucket = 'track:min:ip:' || private.client_hash()), 'globaal vol, toch een rij per afzender';
+  select count(*) into n1 from public.events where name = 'page_view';
+  assert n1 = n0, 'bij een volle globale grens hoort track niets op te slaan';
 end $$;
 
 -- 6. Geen adres in de opslag, geen hash in het logboek, alleen via de private functies bereikbaar
@@ -134,8 +159,14 @@ begin
     'de hash staat in het logboek';
   assert not has_function_privilege('anon', 'private.client_hash()', 'execute'), 'anon mag client_hash uitvoeren';
   assert not has_function_privilege('anon', 'private.rate_take_client(text,integer,interval)', 'execute'), 'anon mag rate_take_client uitvoeren';
+  assert not has_function_privilege('authenticated', 'private.client_hash()', 'execute'), 'authenticated mag client_hash uitvoeren';
+  assert not has_function_privilege('authenticated', 'private.rate_take_client(text,integer,interval)', 'execute'), 'authenticated mag rate_take_client uitvoeren';
+  assert not has_function_privilege('anon', 'private.rate_full(text,integer,interval)', 'execute'), 'anon mag rate_full uitvoeren';
   assert not has_table_privilege('anon', 'private.rate_salt', 'select'), 'anon leest het zout';
-  assert (select count(*) from private.rate_salt) = 1, 'er hoort precies één zout te zijn';
+  assert has_function_privilege('anon', 'public.track(text,text,jsonb,text)', 'execute')
+     and has_function_privilege('anon', 'public.submit_place(text,uuid,jsonb,text,text)', 'execute')
+     and has_function_privilege('anon', 'public.create_ticket(text,text,text,text,text,uuid)', 'execute'),
+    'de publieke functies zijn hun rechten voor anon kwijt';
 end $$;
 
 rollback;

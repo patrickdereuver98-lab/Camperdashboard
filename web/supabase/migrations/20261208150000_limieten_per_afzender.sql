@@ -2,10 +2,11 @@
 -- samen (bv. 200 vertrektijden per uur). Eén afzender kon alle ruimte opeten en iedereen daarmee blokkeren.
 -- Nu krijgt elke afzender eerst zijn eigen limiet; de globale bovengrens blijft erboven staan.
 --
--- Afzender = het IP-adres dat PostgREST uit de header meegeeft (`cf-connecting-ip`, anders `x-real-ip`; die zet de
--- voorkant van Supabase zelf, een bezoeker kan ze niet vervalsen, anders dan het begin van `x-forwarded-for`).
--- IPv6 telt per /64 (één aansluiting), IPv4 per adres. Het adres wordt nooit opgeslagen: alleen een gezouten hash
--- die elke dag verandert, zodat niemand over dagen te volgen is (geen tracking) en de teller na twee dagen weg is
+-- Afzender = het IP-adres dat PostgREST uit de header `cf-connecting-ip` meegeeft (Cloudflare overschrijft die; een
+-- bezoeker kan hem niet vervalsen, anders dan `x-forwarded-for` of `x-real-ip`, die we dus niet gebruiken).
+-- IPv6 telt per /56 (een thuisaansluiting krijgt een /56 of /48), IPv4 per adres. Het adres wordt nooit opgeslagen:
+-- alleen een hash met een zout van de dag. Het zout van gisteren wordt gewist, dus een oude hash is niet meer terug
+-- te rekenen naar een adres of aan een andere dag te koppelen (geen tracking); de teller zelf is na twee dagen weg
 -- (private.rate_counter wordt al opgeschoond). Ontbreekt de header (service-aanroep, lokaal), dan geldt alleen de
 -- globale grens, zoals voorheen.
 --
@@ -13,20 +14,21 @@
 -- argumenten. Los van de site uit te rollen.
 
 create table if not exists private.rate_salt (
-  id boolean primary key default true check (id),
+  dag date primary key,
   salt text not null default gen_random_uuid()::text
 );
-insert into private.rate_salt (id) values (true) on conflict (id) do nothing;
 revoke all on table private.rate_salt from public, anon, authenticated, service_role;
 
 -- Gezouten hash van de afzender van dit verzoek, of null als het adres niet te bepalen is.
 create or replace function private.client_hash() returns text
- language plpgsql stable security definer set search_path to ''
+ language plpgsql security definer set search_path to ''
 as $$
 declare
   h jsonb;
   raw text;
   ip inet;
+  v_dag date := (now() at time zone 'utc')::date;
+  v_salt text;
 begin
   begin
     h := nullif(current_setting('request.headers', true), '')::jsonb;
@@ -34,19 +36,34 @@ begin
     return null;
   end;
   if h is null or jsonb_typeof(h) <> 'object' then return null; end if;
-  raw := nullif(trim(coalesce(h ->> 'cf-connecting-ip', h ->> 'x-real-ip')), '');
+  raw := nullif(trim(h ->> 'cf-connecting-ip'), '');
   if raw is null then return null; end if;
   begin
     ip := raw::inet;
   exception when others then
     return null;
   end;
-  if family(ip) = 6 then ip := set_masklen(ip, 64); end if;
+  if family(ip) = 6 then ip := set_masklen(ip, 56); end if;
+  select salt into v_salt from private.rate_salt where dag = v_dag;
+  if v_salt is null then
+    delete from private.rate_salt where dag < v_dag;
+    insert into private.rate_salt (dag) values (v_dag) on conflict (dag) do nothing;
+    select salt into v_salt from private.rate_salt where dag = v_dag;
+  end if;
   return left(encode(sha256(convert_to(
-    (select salt from private.rate_salt) || ':' || to_char(now() at time zone 'utc', 'YYYY-MM-DD') || ':' || host(network(ip)),
+    v_salt || ':' || host(network(ip)),
     'utf8')), 'hex'), 24);
 end $$;
 revoke all on function private.client_hash() from public, anon, authenticated, service_role;
+
+-- Is de globale emmer al vol? Alleen lezen: zo maakt een aanroep die toch wordt afgewezen geen nieuwe rij per afzender.
+create or replace function private.rate_full(p_bucket text, p_limit integer, p_window interval) returns boolean
+ language sql stable security definer set search_path to ''
+as $$
+  select coalesce((select hits >= p_limit from private.rate_counter
+                    where bucket = p_bucket and window_start = date_bin(p_window, now(), timestamptz '2000-01-01')), false)
+$$;
+revoke all on function private.rate_full(text, integer, interval) from public, anon, authenticated, service_role;
 
 -- Zoals private.rate_take, maar per afzender. Zonder te bepalen afzender: true (de globale grens beslist dan).
 -- De logregel noemt de hash niet.
@@ -128,7 +145,7 @@ begin
   end if;
   if not private.rate_take_client('ticket:uur', 5, interval '1 hour')
      or not private.rate_take_client('ticket:dag', 15, interval '1 day') then
-    raise exception 'Je hebt al een aantal berichten gestuurd. We nemen zo snel mogelijk contact op.';
+    raise exception 'Er is veel verstuurd vanaf deze verbinding. Probeer het later opnieuw of mail ons.';
   end if;
   if not private.rate_take('ticket:uur', 30, interval '1 hour')
      or not private.rate_take('ticket:dag', 150, interval '1 day') then
@@ -149,6 +166,9 @@ as $$
 begin
   if p_name not in ('page_view','search','place_view','outbound','route','save') then return; end if;
   if jsonb_typeof(coalesce(p_props, '{}')) <> 'object' or pg_column_size(p_props) > 600 then return; end if;
+  -- Globale grens al vol: stil overslaan zonder een rij per afzender aan te maken (anders kan een stroom verzonnen
+  -- afzenders rate_counter laten groeien).
+  if private.rate_full('track:min', 300, interval '1 minute') or private.rate_full('track:dag', 20000, interval '1 day') then return; end if;
   if not private.rate_take_client('track:min', 120, interval '1 minute')
      or not private.rate_take_client('track:dag', 5000, interval '1 day') then return; end if;
   if not private.rate_take('track:min', 300, interval '1 minute')
