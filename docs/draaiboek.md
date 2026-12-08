@@ -57,6 +57,10 @@ Daarna één keer handmatig starten: Actions → **Back-up** → *Run workflow*,
    Leeg de tabel vooraf alleen als je zeker weet dat de back-up beter is dan wat er nu staat.
 4. Alles terugzetten in een **nieuw** Supabase-project: eerst de migraties uit `web/supabase/migrations/` (zodat rollen,
    rechten en extensies kloppen), daarna `pg_restore --no-owner --no-privileges --data-only` met hetzelfde `.dump`-bestand.
+   De cron-taken komen mee met de migraties (sinds 8 december de migratie `20261208100000_cron_gelijk_aan_live`); het bestand
+   `web/supabase/baseline/cron.sql` is alleen nog een leesbaar overzicht. Controle in het nieuwe project:
+   `select jobname, schedule from cron.job order by jobname;` geeft dezelfde 27 taken als `web/supabase/baseline/cron-live.txt`.
+   Migratieversies live naast de bestanden leggen: `web/scripts/baseline/migraties-vergelijk.sh`.
 
 ## 3. Bewaking
 

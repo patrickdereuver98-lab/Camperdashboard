@@ -387,8 +387,11 @@ functions: alleen presentatie.
   woordenboek doorgevoerd, laadscherm plekpagina in de nieuwe maten.
 - ✅ Fase H en I: volledige e2e groen, screenshots 320 tot 1440 px licht en donker, rapporten in `docs/review/`
   (`UX-AUDIT-REPORT.md`, `DESIGN-DECISIONS.md`, `SCREENSHOT-QA.md`).
-- ✅ Migratie `20261127100000_faq_nieuwe_knoppen.sql` live gezet op 27 november 2026, na de merge van PR #202
+- ✅ Migratie `20261127104847_faq_nieuwe_knoppen.sql` live gezet op 27 november 2026, na de merge van PR #202
   (FAQ: 0 verwijzingen naar "Klopt er iets niet?", 3 naar de nieuwe knoppen).
+- ✅ Crons als migratie (8 december 2026, LANCERING C.2): `20261208100000_cron_gelijk_aan_live.sql` (27 taken, op live een no-op),
+  herbouwtest vergelijkt het cron-rooster met `baseline/cron-live.txt`, migratieversies live en bestanden gelijk
+  (`web/scripts/baseline/migraties-vergelijk.sh`: 0 afwijkingen).
 - ✅ Tekstcheck over de hele site (27 november 2026, opdracht Patrick): geen los woord op de laatste regel, namen
   niet meer afgekapt, getal en eenheid bij elkaar, start zonder vertrouwenspunten en met kleinere blokken.
 
