@@ -103,3 +103,36 @@ Bron: de release van v16.5.0 op GitHub (vercel/next.js). Wij gebruiken `cacheCom
 | Wijzigingen in `next/image-optimizer-transform`, `proxy.go`, experimentele testing-API | Nee: niet in gebruik |
 
 Geen wijziging in de notes breekt iets wat wij gebruiken.
+
+## Uitvoering (T3, 9 december 2026, bouwer 20:00)
+
+Branch `claude/bouwer-20261209-20-t3-next165`: de commit van Dependabot #227 overgenomen op `acceptatie` (cherry-pick,
+geen conflict; alleen `web/package.json` en `web/package-lock.json`). `npm ci` installeert `next` 16.5.0,
+`eslint-config-next` 16.5.0 en `@playwright/test` 1.65.2. `npm run check`, `npm test` (845 van 845) en
+`VRIJSTAAN_OFFLINE=1 npm run build` (462 pagina's) zijn groen. #227 zelf (base `main`) kan dicht zodra dit op `main`
+staat.
+
+### Proef `revalidateTag` vóór de merge (controle 2, lokaal)
+
+Controle 2 hierboven vraagt een beheerwijziging op de preview of live. Vóór de merge heb ik het mechanisme los getest,
+zonder live data aan te raken: een kleine Next-app met dezelfde instellingen als `web/next.config.ts`
+(`cacheComponents`, `partialPrefetching`, cacheprofiel `plekken` 300/300/86400), een plekpagina met
+`generateStaticParams` waarvan de data in `'use cache'` staat met `cacheLife("plekken")` en
+`cacheTag("places", "plek-<slug>")` (zoals `getPlace` in `lib/places.ts`), en een route die net als
+`/api/admin/revalidate` `revalidateTag(tag, "max")` doet voor `places`, `reviews`, `faq` en `settings`. De "database"
+is een tekstbestand. Stappen onder `next build` en `next start`:
+
+| Stap | 16.4.6 | 16.5.0 |
+|---|---|---|
+| Na de build (bestand `v1`) | v1 | v1 |
+| Bestand naar `v2`, geen ververs (2 keer opgehaald) | v1, v1 | v1, v1 |
+| Na `revalidateTag`: eerste bezoeker | v1 | v1 |
+| Tweede en derde bezoeker | v2, v2 | v2, v2 |
+
+Beide versies gedragen zich gelijk en zoals de route belooft: zonder ververs blijft de cache staan, na de ververs
+krijgt de eerstvolgende bezoeker nog de oude versie (stale-while-revalidate, `"max"`) en daarna iedereen de nieuwe.
+De "durable use cache" uit 16.5.0 houdt een getagde vermelding dus niet vast na `revalidateTag`.
+
+Wat deze proef niet dekt: de cache van Vercel zelf. Controle 2 op de preview of live blijft daarom staan na de merge
+naar `acceptatie`: wijzig in beheer één veld van een plek, open de plekpagina twee keer, en zie de wijziging uiterlijk
+bij de tweede keer (binnen een minuut).

@@ -13,7 +13,7 @@
 
 | Onderdeel | Keuze |
 |---|---|
-| Framework | Next.js **16.4** (App Router, `cacheComponents`, `'use cache'`, Partial Prerendering). Let op: wijkt af van oudere Next-kennis; lees `web/AGENTS.md` en `node_modules/next/dist/docs/` |
+| Framework | Next.js **16.5** (App Router, `cacheComponents`, `'use cache'`, Partial Prerendering). Let op: wijkt af van oudere Next-kennis; lees `web/AGENTS.md` en `node_modules/next/dist/docs/` |
 | UI | React **19.3** (inclusief `<ViewTransition>`), Tailwind CSS **4** met tokens in `web/src/app/globals.css`, motion v12 |
 | Kaart | MapLibre GL 5 met tegels van OpenFreeMap (`tiles.openfreemap.org`) |
 | Taal | TypeScript 5, ESLint 9 (`eslint-config-next`) |

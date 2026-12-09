@@ -4,6 +4,10 @@ Elke versie is een stand van `main` met een tag (bijvoorbeeld `v0.9.1`). Wat liv
 
 ## Volgende versie (in de maak)
 
+**Next.js 16.5.0** (9 december 2026, T3, Dependabot #227 via `acceptatie`)
+- `next` en `eslint-config-next` 16.4.6 → 16.5.0, `@playwright/test` 1.65.1 → 1.65.2. Geen zichtbare wijziging; lab,
+  tests en sweep zonder verschil ([advies](docs/advies-next-16-5-0.md)).
+
 **Overpass-servers** (3 december 2026, README 160)
 - OSM-ophalen per provincie wisselt tussen overpass-api.de en maps.mail.ru; twee andere servers gaven alleen nog een
   foutpagina. Geen zichtbare wijziging op de site.
