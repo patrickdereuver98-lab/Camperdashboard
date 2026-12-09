@@ -1,0 +1,609 @@
+[
+ {
+  "slug": "de-paal-bergeijk",
+  "website": "https://www.depaal.nl/",
+  "leesbaar": true,
+  "vertrek": {
+   "oordeel": "juist",
+   "wij": "vertrek vóór 12:00",
+   "site": "Kampeerplaats en trekkershut: uitchecken voor 12:00 (verhuuraccommodatie: 10:00, daar komt onze bronzin vandaan)",
+   "citaat": "Kampeerplaats en trekkershut : je mag inchecken na 14.00 uur en weer uitchecken voor 12.00 uur.",
+   "url": "https://www.depaal.nl/veelgestelde-vragen"
+  },
+  "aankomst": {
+   "oordeel": "juist",
+   "wij": "14:00",
+   "citaat": "Kampeerplaats en trekkershut : je mag inchecken na 14.00 uur en weer uitchecken voor 12.00 uur.",
+   "url": "https://www.depaal.nl/veelgestelde-vragen"
+  },
+  "open": "ja",
+  "opmerking": "Onze bronzin (10:00 / 15:00) betreft de verhuuraccommodatie, maar de getoonde 12:00 en 14:00 kloppen met de kampeerplaats. Algemene voorwaarden bevestigen: 'Kampeerplaats en trekkerhut : Inchecken vanaf 14:00 uur, uitchecken voor 12:00 uur.' Late check-out is bij te boeken."
+ },
+ {
+  "slug": "de-hardel-hoeve-baarle-nassau",
+  "website": "https://www.hardelhoeve.nl/camping/",
+  "leesbaar": true,
+  "vertrek": {
+   "oordeel": "juist",
+   "wij": "vertrek vóór 11:00",
+   "site": "Vertrektijd voor 11.00 uur; afwijkende tijden alleen na overleg, vertrek na 11.00 kost 10 euro",
+   "citaat": "Aankomsttijd vanaf 13.00 uur – Vertrektijd voor 11.00 uur.",
+   "url": "https://www.hardelhoeve.nl/boerderijcamping/tarieven/"
+  },
+  "aankomst": {
+   "oordeel": "juist",
+   "wij": "13:00",
+   "citaat": "Aankomsttijd vanaf 13.00 uur – Vertrektijd voor 11.00 uur.",
+   "url": "https://www.hardelhoeve.nl/boerderijcamping/tarieven/"
+  },
+  "open": "ja",
+  "opmerking": "Regel staat op de tarievenpagina van de boerderijcamping. Toeslag EUR 10 bij aankomst voor 13.00 of vertrek na 11.00 uur."
+ },
+ {
+  "slug": "natuurkampeerterrein-op-eigen-weg-boornbergum",
+  "website": "https://www.kamperenopeigenweg.nl",
+  "leesbaar": true,
+  "vertrek": {
+   "oordeel": "juist",
+   "wij": "vertrek vóór 13:00",
+   "site": "Nachttarief (tent, caravan/camper): vertrek 13.00 uur, in overleg andere tijden mogelijk",
+   "citaat": "Nachttarief betekent aankomst vanaf 14.00 uur en vertrek 13.00 uur.",
+   "url": "https://www.kamperenopeigenweg.nl/35492847/"
+  },
+  "aankomst": {
+   "oordeel": "juist",
+   "wij": "14:00",
+   "citaat": "Nachttarief betekent aankomst vanaf 14.00 uur en vertrek 13.00 uur.",
+   "url": "https://www.kamperenopeigenweg.nl/35492847/"
+  },
+  "open": "ja",
+  "opmerking": "Site noemt openingsperiode 25 maart t/m 30 september 2027. Bij substantieel vroeger/later EUR 5 extra per kampeereenheid. De site staat op een andere plaatsnaam (Nij Beets) dan de slug (Boornbergum); dat is niet beoordeeld. robots.txt bestaat niet (404)."
+ },
+ {
+  "slug": "camping-oldendiever-diever",
+  "website": "https://campingoldendiever.nl/",
+  "leesbaar": true,
+  "vertrek": {
+   "oordeel": "juist",
+   "wij": "vertrek vóór 12:00",
+   "site": "Op de laatste dag graag vertrek tussen 11.00 en 12.00 uur (een verzoek, geen harde regel)",
+   "citaat": "U bent op de dag van aankomst vanaf 13.00 uur welkom. Vertrek op de laatste dag graag tussen 11.00 en 12.00 uur zodat we tijd hebben om de plaats weer klaar te maken voor de volgende gast.",
+   "url": "https://campingoldendiever.nl/?page_id=369"
+  },
+  "aankomst": {
+   "oordeel": "juist",
+   "wij": "13:00",
+   "citaat": "U bent op de dag van aankomst vanaf 13.00 uur welkom.",
+   "url": "https://campingoldendiever.nl/?page_id=369"
+  },
+  "open": "ja",
+  "opmerking": "Eindtijd 12:00 klopt; site vraagt vertrek 'graag tussen 11.00 en 12.00 uur'. Tarieven 2027 staan online, boeken kan vanaf 1 december. robots.txt bestaat niet (404)."
+ },
+ {
+  "slug": "erve-vleerbosch-tubbergen",
+  "website": "https://www.erve-vleerbosch.nl",
+  "leesbaar": true,
+  "vertrek": {
+   "oordeel": "juist",
+   "wij": "vertrek vóór 11:00",
+   "site": "Mini-camping: aankomst na 11:00, vertrek voor 11:00 (boerderijappartementen: 15:00 / 10:00)",
+   "citaat": "Vertrek voor: 11:00 uur",
+   "url": "https://ervevleerbosch.nl/mini-camping/"
+  },
+  "aankomst": {
+   "oordeel": "juist",
+   "wij": "11:00",
+   "citaat": "Aankomst na: 11:00 uur",
+   "url": "https://ervevleerbosch.nl/mini-camping/"
+  },
+  "open": "ja",
+  "opmerking": "Domein www.erve-vleerbosch.nl liet vanaf hier wisselend verbinding weigeren (https reset, http soms 503); de links op de homepage wijzen naar ervevleerbosch.nl (zelfde plek), waar de regel is gelezen. Camping open 1 april t/m 30 september. robots.txt van ervevleerbosch.nl staat alles toe behalve wp-admin."
+ },
+ {
+  "slug": "het-stammeland-opmeer",
+  "website": "https://www.hetstammeland.nl/page7.html",
+  "leesbaar": true,
+  "vertrek": {
+   "oordeel": "juist",
+   "wij": "vertrek vóór 12:00",
+   "site": "Vertrek is vóór 12:00 uur; uitchecken tot 12:00",
+   "citaat": "Vertrek is vóór 12:00 uur.",
+   "url": "https://www.hetstammeland.nl/huisregels/"
+  },
+  "aankomst": {
+   "oordeel": "juist",
+   "wij": "14:00",
+   "citaat": "Aankomst is vanaf 14:00 uur.",
+   "url": "https://www.hetstammeland.nl/huisregels/"
+  },
+  "open": "ja",
+  "opmerking": "De opgegeven URL page7.html geeft nu 404; de site werkt wel (huisregels, tarieven, FAQ bevestigen 14:00 en 12:00). Website-veld in onze data verdient een nieuwe URL (https://www.hetstammeland.nl/)."
+ },
+ {
+  "slug": "camping-bovenste-bos-epen",
+  "website": "https://www.bovenstebos.nl",
+  "leesbaar": true,
+  "vertrek": {
+   "oordeel": "fout",
+   "wij": "vertrek vóór 11:00",
+   "site": "Kampeerboomgaard: plek voor 12.00 uur vrij. De 11.00 uur komt van het landhuis/B&B (uitchecken tot 11.00, inchecken 15.00)",
+   "citaat": "U bent welkom vanaf 13.00 uur en bij vertrek dient de plek voor 12.00 uur vrij te zijn.",
+   "url": "https://bovenstebos.nl/kampeerboomgaard/"
+  },
+  "aankomst": {
+   "oordeel": "ontbreekt",
+   "wij": null,
+   "citaat": "U bent welkom vanaf 13.00 uur en bij vertrek dient de plek voor 12.00 uur vrij te zijn.",
+   "url": "https://bovenstebos.nl/kampeerboomgaard/"
+  },
+  "open": "ja",
+  "opmerking": "Onze bronzin 'Uitchecken is tot 11 uur / Inchecken kan vanaf 15 uur' staat op de pagina Landhuis en in de B&B-voorwaarden, niet op die van de kampeerboomgaard. Juiste waarden voor camping: aankomst 13:00, vertrek 12:00. Praktische-informatie-blok staat op de kampeerboomgaard-pagina (pagina noemt ook 'huurprijs')."
+ },
+ {
+  "slug": "vakantiedorp-de-jutberg-laag-soeren",
+  "website": "https://www.ardoer.com/nl/camping/jutberg",
+  "leesbaar": true,
+  "vertrek": {
+   "oordeel": "juist",
+   "wij": "vertrek vóór 12:00",
+   "site": "Natuur- en comfortkampeerplaatsen: uitchecken voor 12.00; comfortplaatsen met privé sanitair en accommodaties: 11.00",
+   "citaat": "Natuurkampeerplaatsen en Comfortkampeerplaatsen: inchecken vanaf 14.00 uur uitchecken voor 12.00 uur.",
+   "url": "https://www.ardoer.com/nl/jutberg/veelgestelde-vragen"
+  },
+  "aankomst": {
+   "oordeel": "juist",
+   "wij": "14:00",
+   "citaat": "Natuurkampeerplaatsen en Comfortkampeerplaatsen: inchecken vanaf 14.00 uur uitchecken voor 12.00 uur.",
+   "url": "https://www.ardoer.com/nl/jutberg/veelgestelde-vragen"
+  },
+  "open": "ja",
+  "opmerking": "Let op: comfortplaatsen met privé sanitair hebben 15:00 inchecken en 11:00 uitchecken ('Comfortkampeerplaatsen met privé sanitair en huuraccommodaties: inchecken vanaf 15.00 uur en uitchecken voor 11.00 uur.'). Onze 12:00 geldt dus niet voor die plaatsen. De URL redirect naar /nl/jutberg. Of Jutberg camperplaatsen heeft is niet gecontroleerd."
+ },
+ {
+  "slug": "camping-boszicht-lottum",
+  "website": "https://www.boszichtlottum.nl",
+  "leesbaar": true,
+  "vertrek": {
+   "oordeel": "juist",
+   "wij": "vertrek vóór 12:00",
+   "site": "Camperplaats en trekkerstentje: voor 12.00 uur; kampeerplaats (tent/caravan): voor 17.00 uur",
+   "citaat": "Vertrek kampeerplaats voor 17.00, camperplaatsen en trekkerstentjes voor 12.00 uur.",
+   "url": "https://www.boszichtlottum.nl/algemene-voorwaarden/"
+  },
+  "aankomst": {
+   "oordeel": "juist",
+   "wij": "13:00",
+   "citaat": "Aankomst tussen 13.00 en 19.00 uur.",
+   "url": "https://www.boszichtlottum.nl/algemene-voorwaarden/"
+  },
+  "open": "ja",
+  "opmerking": "12:00 geldt voor de camperplaats; voor gewone kampeerplaatsen is het 17:00. Aankomst op zondag niet mogelijk, vertrek wel. Aankomst voor 13.00 en laat vertrek alleen in overleg, EUR 5 toeslag. robots.txt: alleen Crawl-delay 3 (aangehouden)."
+ },
+ {
+  "slug": "nijkerk-aan-zee-nijkerk",
+  "website": "https://nijkerkaanzee.nl/camperpark/",
+  "leesbaar": true,
+  "vertrek": {
+   "oordeel": "juist",
+   "wij": "vertrek vóór 11:00",
+   "site": "In- en uitchecktijd is 11:00",
+   "citaat": "Om 11:00 uur is de in- en uit check tijd, vanaf 11:00 zullen dan ook de vrije plaatsen beschikbaar staan in de kiosk.",
+   "url": "https://nijkerkaanzee.nl/faq/"
+  },
+  "aankomst": {
+   "oordeel": "ontbreekt",
+   "wij": null,
+   "citaat": "Om 11:00 uur is de in- en uit check tijd, vanaf 11:00 zullen dan ook de vrije plaatsen beschikbaar staan in de kiosk.",
+   "url": "https://nijkerkaanzee.nl/faq/"
+  },
+  "open": "ja",
+  "opmerking": "De site noemt 11:00 als gecombineerde in- en uitchecktijd; wij tonen geen aankomst, dus 'ontbreekt' (of juist: vrije plaatsen vanaf 11:00). Camperpark is tijdelijk gesloten voor een evenement ('Het camperpark is van 18 t/m 21 juni gesloten i.v.m. Opel Blitz Treffen evenement.'), jaar niet vermeld. Bronzin was Duits; de Nederlandse regel staat in de FAQ."
+ },
+ {
+  "slug": "de-kan-hoeve-oudega",
+  "website": "https://www.kanhoeve.nl",
+  "leesbaar": true,
+  "vertrek": {
+   "oordeel": "fout",
+   "wij": "vertrek vóór 10:00",
+   "site": "Minicamping: kampeerplaats om 11.30 uur schoon opleveren (verlaten tussen 8.00 en 11.30, lunchpauze 11.30-13.30). De 10.00 uur geldt voor appartementen en vakantiehuisjes",
+   "citaat": "Bij vertrek dient u de kampeerplaats om 11.30 uur weer schoon op te leveren.",
+   "url": "https://kanhoeve.nl/minicamping-friesland"
+  },
+  "aankomst": {
+   "oordeel": "juist",
+   "wij": "13:30",
+   "citaat": "Bij aankomst kunt u vanaf 13.30 tot 18.00 uur inchecken bij Minicamping De Kan Hoeve.",
+   "url": "https://kanhoeve.nl/minicamping-friesland"
+  },
+  "open": "ja",
+  "opmerking": "Onze 10:00 komt uit het deel van de voorwaarden over verblijf (appartementen/huisjes). Het huishoudelijk reglement mini-camping (PDF voorwaarden) zegt hetzelfde als de pagina: aankomst 13.30-18.00, vertrek 8.00-11.30. Langer blijven staan kost EUR 10 extra (tot 18.00). Site vraagt ook: 'Op zondagen kunt u niet inchecken, wel uitchecken.' Vanaf 2024 hondvrij."
+ },
+ {
+  "slug": "de-achterste-hoef-bladel",
+  "website": "https://www.achterstehoef.nl/",
+  "leesbaar": true,
+  "vertrek": {
+   "oordeel": "juist",
+   "wij": "vertrek vóór 12:00",
+   "site": "Kampeerplaats: uitchecken uiterlijk om 12:00 (accommodatie: 11:00)",
+   "citaat": "uitchecken uiterlijk om 12:00",
+   "url": "https://www.achterstehoef.nl/veelgestelde-vragen"
+  },
+  "aankomst": {
+   "oordeel": "juist",
+   "wij": "13:00",
+   "citaat": "inchecken vanaf 13:00",
+   "url": "https://www.achterstehoef.nl/veelgestelde-vragen"
+  },
+  "open": "ja",
+  "opmerking": "Citaten staan onder de kop 'Kampeerplaats' bij 'Wat zijn de in- en uitchecktijden?'. Late check-out bij te boeken (laagseizoen EUR 20,50 tot 22:00; hoogseizoen EUR 28,00 op dag zelf)."
+ },
+ {
+  "slug": "de-zwinhoeve-retranchement",
+  "website": "https://www.zwinhoeve.nl",
+  "leesbaar": true,
+  "vertrek": {
+   "oordeel": "juist",
+   "wij": "vertrek vóór 11:00",
+   "site": "Camperplaats: uitchecken voor 11.00u",
+   "citaat": "Voor 11.00u",
+   "url": "https://www.zwinhoeve.nl/nl/kampeerplaats-details/453/camperplaats"
+  },
+  "aankomst": {
+   "oordeel": "fout",
+   "wij": "15:30",
+   "site": "Camperplaats: inchecken vanaf 13.00u (onze 15:30 geldt voor chalets en lodges)",
+   "citaat": "Vanaf 13.00u",
+   "url": "https://www.zwinhoeve.nl/nl/kampeerplaats-details/453/camperplaats"
+  },
+  "open": "ja",
+  "opmerking": "Citaten staan onder de koppen 'Inchecken' en 'Uitchecken' op de pagina van de camperplaats. De bronzin 'uitchecken voor de kampeerplaatsen uiterlijk 11.00 uur' kon ik niet op de gelezen pagina's terugvinden, maar de camperplaatspagina geeft dezelfde 11.00 uur. Aankomst voor kamperen/camper is 13:00, niet 15:30."
+ },
+ {
+  "slug": "camping-cupido-west-terschelling",
+  "website": "https://campingcupido.nl",
+  "leesbaar": true,
+  "vertrek": {
+   "oordeel": "juist",
+   "wij": "vertrek vóór 13:00",
+   "site": "Kamperen: vertrektijd uiterlijk 13:00 uur in het hoogseizoen; in voor- en naseizoen geen in- en uitchecktijden",
+   "citaat": "Aankomsttijd kamperen vanaf 13:00 uur en vertrektijd uiterlijk 13:00 uur.",
+   "url": "https://www.campingcupido.nl/algemene-voorwaarden"
+  },
+  "aankomst": {
+   "oordeel": "juist",
+   "wij": "13:00",
+   "citaat": "Aankomsttijd kamperen vanaf 13:00 uur en vertrektijd uiterlijk 13:00 uur.",
+   "url": "https://www.campingcupido.nl/algemene-voorwaarden"
+  },
+  "open": "ja",
+  "opmerking": "Geen bronzin bij ons. Regel geldt 'tijdens het hoogseizoen'; FAQ: 'In het voor- en naseizoen kun je de hele dag aankomen en vertrekken. Dan hebben we geen in- en uitchecktijden.' Overweeg die nuance bij de plek te vermelden. Safaritenten 17:00/11:00, stacaravans en chalets 13:00/10:00."
+ },
+ {
+  "slug": "camping-de-posthoorn-rucphen",
+  "website": "https://www.campingdeposthoorn.nl/",
+  "leesbaar": true,
+  "vertrek": {
+   "oordeel": "juist",
+   "wij": "vertrek vóór 11:00",
+   "site": "Kort kamperen (tent, caravan, camper): uitchecken voor 11:00",
+   "citaat": "Inchecken vanaf 13:00 uur. Uitchecken voor 11:00 uur.",
+   "url": "https://www.campingdeposthoorn.nl/verblijf/kort-kamperen/"
+  },
+  "aankomst": {
+   "oordeel": "fout",
+   "wij": "15:00",
+   "site": "Kort kamperen: inchecken vanaf 13:00 (onze 15:00 komt van verhuuraccommodaties)",
+   "citaat": "Inchecken vanaf 13:00 uur. Uitchecken voor 11:00 uur.",
+   "url": "https://www.campingdeposthoorn.nl/verblijf/kort-kamperen/"
+  },
+  "open": "ja",
+  "opmerking": "De pagina heet 'Tarieven voor kort-kamperen 2022' (verouderd kopje, tijden niet recent bevestigd). Seizoen 1 april t/m 30 september. De 15:00 hoort bij verhuuraccommodaties."
+ },
+ {
+  "slug": "camping-hoeve-de-schaaf-heijen",
+  "website": "https://www.campingdeschaaf.nl",
+  "leesbaar": true,
+  "vertrek": {
+   "oordeel": "juist",
+   "wij": "vertrek vóór 11:00",
+   "site": "Kampeerplaats uiterlijk 11:00 uur verlaten op de vertrekdag (geldt voor comfort- en luxe kampeerplaatsen).",
+   "citaat": "Op de vertrekdag dien je de kampeerplaats uiterlijk om 11:00 uur te verlaten.",
+   "url": "https://www.eldoradoparken.nl/hoeve-de-schaaf/veelgestelde-vragen"
+  },
+  "aankomst": {
+   "oordeel": "ontbreekt",
+   "wij": null,
+   "citaat": "Comfort kampeerplaatsen zijn beschikbaar vanaf 13:00 uur en Luxe kampeerplaatsen met prive-sanitair zijn beschikbaar vanaf 15:00 uur.",
+   "url": "https://www.eldoradoparken.nl/hoeve-de-schaaf/veelgestelde-vragen",
+   "site": "Aankomst 13:00 (comfort) en 15:00 (luxe met privé-sanitair)."
+  },
+  "open": "ja",
+  "opmerking": "campingdeschaaf.nl stuurt door naar eldoradoparken.nl/hoeve-de-schaaf (zelfde camping, Eldorado Parken). Campers zijn welkom op comfort- en luxeplaatsen. Aankomsttijd verschilt per plaatssoort."
+ },
+ {
+  "slug": "noorder-sandt-den-helder",
+  "website": "https://noordersandt.ardoer.com",
+  "leesbaar": true,
+  "vertrek": {
+   "oordeel": "juist",
+   "wij": "vertrek vóór 11:00",
+   "site": "Kampeerders: vertrek voor 11:00 uur (huuraccommodaties: 10:00).",
+   "citaat": "Voor kampeerders is aankomst vanaf 12:00 uur en vertrek voor 11:00 uur.",
+   "url": "https://www.ardoer.com/nl/noordersandt/veelgestelde-vragen"
+  },
+  "aankomst": {
+   "oordeel": "juist",
+   "wij": "12:00",
+   "citaat": "Voor kampeerders is aankomst vanaf 12:00 uur en vertrek voor 11:00 uur.",
+   "url": "https://www.ardoer.com/nl/noordersandt/veelgestelde-vragen"
+  },
+  "open": "ja",
+  "opmerking": "Domein stuurt door naar ardoer.com/nl/noordersandt. Huuraccommodaties hebben andere tijden (15:00 / 10:00); wij nemen terecht de kampeerders-regel."
+ },
+ {
+  "slug": "boerderijcamping-woutrinahoeve-goedereede",
+  "website": "https://www.woutrinahoeve.nl/camping/",
+  "leesbaar": true,
+  "vertrek": {
+   "oordeel": "juist",
+   "wij": "vertrek vóór 11:00",
+   "site": "Vertrek vóór 11.00 uur; afwijkende tijden in overleg vaak mogelijk. Ook de losse camperovernachting loopt tot 11.00 uur.",
+   "citaat": "Vertrek: vóór 11.00 uur",
+   "url": "https://www.woutrinahoeve.nl/contact/"
+  },
+  "aankomst": {
+   "oordeel": "juist",
+   "wij": "13:00",
+   "citaat": "Aankomst: vanaf 13.00 uur",
+   "url": "https://www.woutrinahoeve.nl/contact/"
+  },
+  "open": "ja",
+  "opmerking": "Camperovernachting (aparte optie, pagina /campers/) geldt van 18.00 tot 11.00 uur de volgende ochtend: citaat 'De camperovernachting is geldig van 18.00 uur tot 11.00 uur de volgende ochtend en kost € 20,00 per nacht op basis van maximaal 4 personen.' Aankomsttijd voor die optie is dus 18.00."
+ },
+ {
+  "slug": "oan-e-poel-heeg",
+  "website": "https://www.campingoanepoel.nl",
+  "leesbaar": true,
+  "vertrek": {
+   "oordeel": "juist",
+   "wij": "vertrek vóór 12:00",
+   "site": "Op de tarievenpagina, boven de prijslijst voor vrije staanplaatsen/los kamperen (camper, tent, caravan): vertrek voor 12.00 uur.",
+   "citaat": "aankomst vanaf 13.00 uur, vertrek voor 12.00 uur.",
+   "url": "https://campingoanepoel.nl/tarieven/"
+  },
+  "aankomst": {
+   "oordeel": "juist",
+   "wij": "13:00",
+   "citaat": "aankomst vanaf 13.00 uur, vertrek voor 12.00 uur.",
+   "url": "https://campingoanepoel.nl/tarieven/"
+  },
+  "open": "ja",
+  "opmerking": "Seizoen 2026 volgens site: begin april tot 1 oktober (nu buiten seizoen). Domein stuurt van www naar kale domein."
+ },
+ {
+  "slug": "de-bloesem-borssele",
+  "website": "https://www.camperparkdebloesem.nl/",
+  "leesbaar": false,
+  "vertrek": {
+   "oordeel": "niet_leesbaar",
+   "wij": "vertrek vóór 12:00",
+   "site": null,
+   "citaat": null,
+   "url": "https://www.camperparkdebloesem.nl/"
+  },
+  "aankomst": {
+   "oordeel": "niet_leesbaar",
+   "wij": "13:00",
+   "citaat": null,
+   "url": "https://www.camperparkdebloesem.nl/"
+  },
+  "open": "onbekend",
+  "opmerking": "Site niet te lezen: https://www.camperparkdebloesem.nl gaf geen verbinding (HTTP 000); http://camperparkdebloesem.nl/ gaf 202 met een SiteGround-captcha-uitdaging (sg-captcha: challenge), robots.txt ook achter de captcha. Captcha niet omzeild. Domein bestaat nog (DNS ok) maar inhoud onbekend; handmatig of via ander kanaal controleren."
+ },
+ {
+  "slug": "camperplaats-hancate-den-ham",
+  "website": "https://www.camperplaatshancate.com/",
+  "leesbaar": true,
+  "vertrek": {
+   "oordeel": "juist",
+   "wij": "Geen vaste vertrektijd (vrij)",
+   "site": "Geen verplichte aankomst- of vertrektijden; betaling via envelop, hoeft zich niet te melden bij aankomst of vertrek. Maximaal 72 uur verblijf. Nergens een vertrektijd voor camperplaatsen genoemd.",
+   "citaat": "Geen verplichte aankomst- of vertrektijden",
+   "url": "https://www.camperplaatshancate.com/De-camperplaats/"
+  },
+  "aankomst": {
+   "oordeel": "site_zegt_niets",
+   "wij": null,
+   "citaat": "Geen verplichte aankomst- of vertrektijden",
+   "url": "https://www.camperplaatshancate.com/De-camperplaats/"
+  },
+  "open": "ja",
+  "opmerking": "Winterstop: site meldt 'GESLOTEN! Vanaf 15 Maart 2027 zien wij U graag weer.' Plek bestaat dus, nu seizoengesloten. Verblijf maximaal 72 uur. Crawl-delay 10 s gevolgd."
+ },
+ {
+  "slug": "camperplaats-el-campino-venray",
+  "website": "https://elcampino.nl/",
+  "leesbaar": true,
+  "vertrek": {
+   "oordeel": "juist",
+   "wij": "Geen vaste vertrektijd (vrij)",
+   "site": "Site zegt expliciet geen vaste aankomst- of vertrektijden; geen vertrektijd genoemd.",
+   "citaat": "Bij El Campino hoef je je geen zorgen te maken over vaste aankomst- of vertrektijden.",
+   "url": "https://www.elcampino.nl/boeken"
+  },
+  "aankomst": {
+   "oordeel": "site_zegt_niets",
+   "wij": null,
+   "citaat": "Geen vaste aankomst- of vertrektijden, maar geef wel je voorkeursdata en eventuele bijzonderheden aan.",
+   "url": "https://www.elcampino.nl/boeken",
+   "site": "Geen vaste aankomsttijd."
+  },
+  "open": "ja",
+  "opmerking": "Domein stuurt naar www.elcampino.nl. Op de homepagina staat 'Openingstijden van 8.00 uur in de ochtend tot 20.00 in de avond.' (bereikbaarheid/opening, geen vertrekregel) en 'Van 1 april tot 1 november geopend.' Nu dus buiten seizoen. Plaats ligt in Ysselsteyn, gemeente Venray."
+ },
+ {
+  "slug": "an-de-beke-beekbergen",
+  "website": "https://camperplaatsandebeke.jouwweb.nl/",
+  "leesbaar": true,
+  "vertrek": {
+   "oordeel": "twijfel",
+   "wij": "Geen vaste vertrektijd (vrij)",
+   "site": "Standaard geen vaste aankomst- en vertrektijden, maar in drukke weekenden (Pasen, Hemelvaart, Pinksteren) kan men vragen om voor 12.00 uur te vertrekken.",
+   "citaat": "Bij drukke weekenden zoals Pasen, Hemelvaart en Pinksteren, dan kunnen wij je eventueel vragen om na 12.00 uur aan te komen of voor 12.00 uur te vertrekken.",
+   "url": "https://camperplaatsandebeke.jouwweb.nl/camperplaats/info-prijzen"
+  },
+  "aankomst": {
+   "oordeel": "ontbreekt",
+   "wij": null,
+   "citaat": "Bij drukke weekenden zoals Pasen, Hemelvaart en Pinksteren, dan kunnen wij je eventueel vragen om na 12.00 uur aan te komen of voor 12.00 uur te vertrekken.",
+   "url": "https://camperplaatsandebeke.jouwweb.nl/camperplaats/info-prijzen",
+   "site": "Normaal geen vaste aankomsttijd; alleen in drukke weekenden na 12.00 uur."
+  },
+  "open": "ja",
+  "opmerking": "Hoofdregel: 'Wij hanteren geen vaste aankomst- en vertrektijden.' (zelfde pagina). 'Vrij' klopt dus, behalve de drukke feestdagweekenden; overweeg een voetnoot."
+ },
+ {
+  "slug": "camperplaats-it-fjurlan-aldeboarn",
+  "website": "https://itfjurlan.nl/",
+  "leesbaar": true,
+  "vertrek": {
+   "oordeel": "juist",
+   "wij": "Geen vaste vertrektijd (vrij)",
+   "site": "Voor camperplaatsen geen aankomst- of vertrektijden; alleen trekkershutten hebben inchecktijden (14.00-21.00).",
+   "citaat": "Voor de camperplaatsen hanteren wij geen aankomst- of vertrektijden; je bent welkom wanneer het jou uitkomt.",
+   "url": "https://itfjurlan.nl/"
+  },
+  "aankomst": {
+   "oordeel": "site_zegt_niets",
+   "wij": null,
+   "citaat": "Aankomst en vertrek Geen vaste tijden",
+   "url": "https://itfjurlan.nl/camperplaatsen/",
+   "site": "Geen vaste aankomsttijden voor camperplaatsen."
+  },
+  "open": "ja",
+  "opmerking": "Camperplaats het hele jaar welkom volgens de site. Trekkershutten hebben wel inchecktijd (niet relevant voor ons). Crawl-delay 10 s gevolgd."
+ },
+ {
+  "slug": "aantjes-blokhuis-haastrecht",
+  "website": "https://aantjes-blokhuis.nl/",
+  "leesbaar": true,
+  "vertrek": {
+   "oordeel": "juist",
+   "wij": "Geen vaste vertrektijd (vrij)",
+   "site": "Geen vertrek- en aankomsttijden voor de camperplaats, wel rekening houden met rust.",
+   "citaat": "We hebben geen vertrek- en aankomsttijden.",
+   "url": "https://aantjes-blokhuis.nl/camperplaats-zuid-holland-vlakbij-gouda/"
+  },
+  "aankomst": {
+   "oordeel": "site_zegt_niets",
+   "wij": null,
+   "citaat": "We hebben geen vertrek- en aankomsttijden.",
+   "url": "https://aantjes-blokhuis.nl/camperplaats-zuid-holland-vlakbij-gouda/"
+  },
+  "open": "ja",
+  "opmerking": "Bronzin ontbrak bij ons; de site zegt het wel letterlijk. Site is actueel (blogberichten). Overige losse tijden op de pagina zijn tijdstempels van nieuwsberichten, geen regels."
+ },
+ {
+  "slug": "camperplaats-de-ruitenborgh-dalfsen",
+  "website": "https://www.deruitenborgh.nl/",
+  "leesbaar": true,
+  "vertrek": {
+   "oordeel": "twijfel",
+   "wij": "Geen vaste vertrektijd (vrij)",
+   "site": "Site zegt geen aankomst- en vertrektijden, maar rekent een toeslag van € 7,50 bij uitchecken na 12.00 uur en een extra overnachting na 18.00 uur. Feitelijk dus een vertrekgrens van 12.00 uur (gratis) en 18.00 uur (extra nacht).",
+   "citaat": "Wij hanteren geen aankomst- en vertrektijden. U mag zelf bepalen wanneer u wilt vertrekken. Als u na 12.00 uur uitcheckt komt er € 7,50 bij. Na 18.00 uur wordt er een extra overnachting gerekend.",
+   "url": "https://www.deruitenborgh.nl/tarieven"
+  },
+  "aankomst": {
+   "oordeel": "site_zegt_niets",
+   "wij": null,
+   "citaat": "Wij hanteren geen aankomst- en vertrektijden.",
+   "url": "https://www.deruitenborgh.nl/tarieven",
+   "site": "Geen aankomsttijd; kan niet vooraf reserveren."
+  },
+  "open": "ja",
+  "opmerking": "Kernpunt voor VrijStaan (prijzen met alle toeslagen): 'vrij' is onvolledig; toon bijvoorbeeld 'vrij, na 12.00 uur € 7,50 extra, na 18.00 uur extra nacht'. Ik heb 'twijfel' gekozen omdat de site zelf zegt geen vertrektijden te hanteren; strikt naar de regels 'site noemt toch een tijd' kan dit ook als fout tellen."
+ },
+ {
+  "slug": "kostverloren-nunspeet",
+  "website": "https://campingkostverloren.nl/",
+  "leesbaar": true,
+  "vertrek": {
+   "oordeel": "twijfel",
+   "wij": "Geen vaste vertrektijd (vrij)",
+   "site": "Site zegt alleen dat je op het camperpark kunt komen en gaan wanneer je wilt; dat is een toegangsregel. Geen expliciete uitspraak over vertrektijd, maar ook nergens een vertrektijd voor camperplaatsen genoemd.",
+   "citaat": "Speciaal voor campers is er ons camperpark, waar u het hele jaar door welkom bent en kunt komen en gaan wanneer u wilt, zonder vooraf te reserveren.",
+   "url": "https://www.camperparkkostverloren.nl/"
+  },
+  "aankomst": {
+   "oordeel": "site_zegt_niets",
+   "wij": null,
+   "citaat": null,
+   "url": "https://www.camperparkkostverloren.nl/"
+  },
+  "open": "ja",
+  "opmerking": "Opgegeven domein campingkostverloren.nl stuurt naar www.camperparkkostverloren.nl (robots.txt op het oude domein gaf een 'Out of Service'-pagina). Nu alleen camperpark, 43 plekken, geen reservering, 'het hele jaar door welkom'. Ook camperpark/faciliteiten-pagina's bevatten geen vertrektijd. Onze soort 'camping' lijkt achterhaald: het is een camperpark."
+ },
+ {
+  "slug": "naturistenvereniging-heliantus-uden",
+  "website": "https://heliantus.nl/",
+  "leesbaar": true,
+  "vertrek": {
+   "oordeel": "juist",
+   "wij": "Geen vaste vertrektijd (vrij)",
+   "site": "Geen aankomst- of vertrektijden; gast kiest zelf wanneer hij vertrekt.",
+   "citaat": "Wij hanteren geen aankomst- of vertrektijden. U bent de hele dag welkom om aan te komen en kiest zelf hoe laat u weer weg gaat.",
+   "url": "https://www.heliantus.nl/tarieven-en-lidmaatschap/"
+  },
+  "aankomst": {
+   "oordeel": "site_zegt_niets",
+   "wij": null,
+   "citaat": "Wij hanteren geen aankomst- of vertrektijden. U bent de hele dag welkom om aan te komen en kiest zelf hoe laat u weer weg gaat.",
+   "url": "https://www.heliantus.nl/tarieven-en-lidmaatschap/"
+  },
+  "open": "ja",
+  "opmerking": "Domein stuurt naar www.heliantus.nl. Het is een vereniging (naturisten); de regel staat op de pagina Tarieven en lidmaatschap en is niet specifiek voor campers/caravans gesteld, maar geldt voor alle gasten."
+ },
+ {
+  "slug": "camperplaats-erfdijk-schaijk",
+  "website": "https://www.camperplaatserfdijk.nl/",
+  "leesbaar": true,
+  "vertrek": {
+   "oordeel": "juist",
+   "wij": "Geen vaste vertrektijd (vrij)",
+   "site": "Geen vaste aankomst- en vertrektijden; geen uitcheck nodig omdat vooraf betaald wordt; terrein zonder slagboom.",
+   "citaat": "We hanteren geen vaste aankomst- en vertrektijden.",
+   "url": "https://www.camperplaatserfdijk.nl/"
+  },
+  "aankomst": {
+   "oordeel": "site_zegt_niets",
+   "wij": null,
+   "citaat": "• Geen vaste aankomst- of vertrektijden",
+   "url": "https://www.camperplaatserfdijk.nl/"
+  },
+  "open": "ja",
+  "opmerking": "robots.txt bestaat niet (404), dus geen beperking. Site zegt 'De plaats is het hele jaar geopend'."
+ },
+ {
+  "slug": "landgoed-jonker-grootegast",
+  "website": "https://landgoedjonker.nl/#camperovernachtingen",
+  "leesbaar": true,
+  "vertrek": {
+   "oordeel": "twijfel",
+   "wij": "Geen vaste vertrektijd (vrij)",
+   "site": "Site zegt alleen dat er geen gezette in- en uitrijtijden zijn (toegang via hek, komen en gaan wanneer men wil). Over een vertrektijd van de camperplaats wordt niets gezegd, ook geen tijd genoemd.",
+   "citaat": "Er zijn geen gezette in- en uitrijtijden waardoor u kunt komen en gaan wanneer u dat wilt.",
+   "url": "https://landgoedjonker.nl/"
+  },
+  "aankomst": {
+   "oordeel": "site_zegt_niets",
+   "wij": null,
+   "citaat": null,
+   "url": "https://landgoedjonker.nl/"
+  },
+  "open": "ja",
+  "opmerking": "Homepage vermeldt tarief € 12 per camper; pagina camperovernachtingen via www.-host was niet bereikbaar (HTTP 000), de inhoud staat echter ook op de homepage. Formulering gaat over in- en uitrijden (toegang), niet over vertrek; daarom twijfel."
+ }
+]
