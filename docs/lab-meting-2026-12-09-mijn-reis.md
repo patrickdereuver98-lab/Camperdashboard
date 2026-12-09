@@ -86,3 +86,45 @@ dezelfde code). Wat er vóór `load` overblijft is ±216 kB gecomprimeerd: React
 site-code en de app van Mijn reis zelf (±26 kB). Verder omlaag vraagt de app zelf kleiner te maken (onderdelen die pas
 op een tab nodig zijn, zoals Kaart, Kosten en Uitgaven, apart laden); dat is een nieuwe taak, geen deel van deze.
 Opnieuw meten op productie na de release (P21).
+
+## Deel 3 (9 december, nacht): de tabs Kaart, Kosten en Uitgaven apart
+
+Taak 7 deel 3. Alles van Mijn reis zat in één bestand dat de pagina vóór de eerste weergave nodig had, ook de tabs die
+je bij openen niet ziet. Het zwaarste daarvan was de kaart: `place-map.tsx` brengt de CSS van maplibre-gl mee (72 kB,
+11,2 kB gecomprimeerd), en CSS houdt het tekenen van de hele pagina op tot hij binnen is. Ook het punt kiezen
+(`add-point.tsx`) trok die CSS mee, via de vaste waarden `NL_BOUNDS` en `STYLE_*` uit `place-map.tsx`.
+
+1. **Eigen bestanden per tab:** `mijn-reis/kaart-tab.tsx` (kaart, routevoorkeuren, exporteren) en
+   `mijn-reis/kosten-tab.tsx` (overzicht en uitgangspunten); Uitgaven was al `expenses-panel.tsx`. De berekening blijft
+   in `trip-app.tsx`, want de regel onder de naam van de reis en de tab Uitgaven gebruiken dezelfde getallen.
+2. **Pas laden als het nodig is:** `trip-app.tsx` laadt de drie tabs en het punt kiezen met `next/dynamic`. Na `load`,
+   op een rustig moment (`lib/after-load.ts`, zoals het slepen in deel 2), haalt hij ze alvast op, zodat een tabwissel
+   daarna meteen werkt en de service worker ze bewaart voor onderweg. Zolang een tab laadt staat er een vak van
+   ongeveer dezelfde hoogte; lukt het laden niet (geen bereik en nog niet bewaard), dan een melding met "Opnieuw
+   laden" in de tab, geen foutpagina.
+3. **Vaste kaartwaarden los:** `lib/map-style.ts` (`place-map.tsx` geeft ze door, dus de andere pagina's veranderen
+   niet); `add-point.tsx` laadt de kaart-CSS nu zelf. `vehicleText` staat in `lib/vehicle.ts`, zodat `trip-app.tsx`
+   het routevoorkeurenpaneel niet meer nodig heeft.
+
+Bewijs in de build (`/mijn-reis` met 5 stops, wat vóór `load` binnenkomt, gecomprimeerd): script 231,9 → 220,2 kB,
+CSS 26,6 → 15,4 kB; de maplibre-CSS en de tab-bestanden komen nu na `load`. `tests/mijn-reis-tabs.test.ts` loopt de
+statische imports vanaf `page.tsx` na en faalt als de kaart, de maplibre-CSS of een tab-bestand er weer in komt (op de
+oude code: `components/place-map.tsx zit statisch in Mijn reis`). De walker van deel 2 staat nu in
+`tests/static-imports.ts`.
+
+Lokaal (offline build, zelfde machine, mediaan van 5 runs, oud en nieuw om en om gemeten):
+
+| Stand | LCP oud | LCP nieuw | TBT oud | TBT nieuw | CLS oud → nieuw | axe |
+|---|---|---|---|---|---|---|
+| Reis met 5 stops (`--reis`), ronde 1 | 2.584 | **2.428** | 210 | 196 | 0,003 → 0,013 | 0 |
+| Reis met 5 stops, ronde 2 | 2.548 | **2.480** | 211 | 222 | 0,003 → 0,003 | 0 |
+| Reis met 5 stops, ronde 3 | 2.568 | **2.428** | 209 | 202 | 0,003 → 0,003 | 0 |
+| Reis met 5 stops, eerste bezoek | 2.584 | **2.460** | 204 | 211 | 0,003 → 0,003 | 0 |
+| Lege reis, terugkerend | 2.420 | **2.276** | 158 | 154 | 0,000 → 0,000 | 0 |
+
+**Lat van 2,5 s: lokaal gehaald**, in alle vier de metingen met stops (2.428 tot 2.480 ms; oud 2.548 tot 2.584 ms).
+De winst is 70 tot 160 ms per ronde, kleiner dan de schommeling tussen dagen in deze container (±0,1 s), maar in elke
+ronde dezelfde kant op. De CLS van 0,013 kwam in één van de drie rondes voor en bleef ruim onder de grens van 0,1; de
+stops-tab zelf is niet veranderd. Getest: check, 867 unit-tests, de e2e van Mijn reis (81 groen), a11y, ux-audit en de
+sweep (254 groen; 1 rood door een server die na 17 minuten tests de limiet raakte, groen op een verse server 3 van 3,
+en ook groen op de oude code). Opnieuw meten op productie na de release (P21).
