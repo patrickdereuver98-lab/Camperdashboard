@@ -13,8 +13,9 @@ const DASHBOARD = {
   drafts: 1076,
   queues: [
     { key: "triage", count: 12, oldest: iso(600) },
-    { key: "support", count: 2, oldest: iso(90) },
+    { key: "support", count: 2, oldest: iso(12 * 24 * 60) },
     { key: "reviews", count: 0, oldest: null },
+    { key: "inzendingen", count: 3, oldest: iso(3 * 24 * 60) },
   ],
   triage_sources: {},
   incoming: [{ kind: "support", at: iso(90), title: "Vraag over een plek", detail: "nieuw", source: "contact" }],
@@ -50,6 +51,12 @@ const PLEKKEN = {
   eerste_meting: "2026-12-08",
 };
 
+// A4: twee open meldingen via Meld inhoud; de oudste (10 dagen, zonder antwoord) is over de termijn van 5 werkdagen
+const TICKETS = [
+  { created_at: iso(10 * 24 * 60), subject: "Melding over privacy: /plek/a", status: "open", ticket_messages: [] },
+  { created_at: iso(12 * 24 * 60), subject: "Melding over anders: /plek/b", status: "wacht-op-klant", ticket_messages: [{ author: "support", internal: false }] },
+];
+
 const ZONES = ["Vandaag te doen", "Gezondheid", "Plekken", "Support", "Groei", "Updates", "Lancering"];
 
 test.describe("beheer: kop en zones", () => {
@@ -60,6 +67,7 @@ test.describe("beheer: kop en zones", () => {
     await page.route(`${SUPABASE}/rest/v1/rpc/admin_dashboard**`, (r) => r.fulfill({ json: DASHBOARD }));
     await page.route(`${SUPABASE}/rest/v1/rpc/admin_autopilot**`, (r) => r.fulfill({ json: { generated_at: iso(0), runs: [] } }));
     await page.route(`${SUPABASE}/rest/v1/rpc/admin_plekken_zone**`, (r) => r.fulfill({ json: PLEKKEN }));
+    await page.route(`${SUPABASE}/rest/v1/tickets**`, (r) => r.fulfill({ json: TICKETS }));
   });
 
   test("kop met begroeting, datum en stand; zeven zones in vaste volgorde", async ({ page }) => {
@@ -71,8 +79,8 @@ test.describe("beheer: kop en zones", () => {
     await expect(page.getByRole("heading", { level: 2, name: /^(?!Status:)/ })).toHaveText(ZONES);
     const nav = page.getByRole("navigation", { name: "Zones op deze pagina" });
     await expect(nav.getByRole("link")).toHaveCount(7);
-    // Teller op "Vandaag te doen" is het open werk (12 + 2)
-    await expect(nav.getByRole("link", { name: /Vandaag te doen/ })).toContainText("14");
+    // Teller op "Vandaag te doen" is het open werk (12 + 2 + 3)
+    await expect(nav.getByRole("link", { name: /Vandaag te doen/ })).toContainText("17");
     await nav.getByRole("link", { name: "Lancering" }).click();
     await expect(page).toHaveURL(/#lancering$/);
     await expect(page.getByRole("region", { name: "Lancering" })).toContainText(/dagen tot de livegang|gaat de site live|Live sinds/);
@@ -94,6 +102,7 @@ test.describe("beheer: kop en zones", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/admin");
     await expect(page.getByRole("region", { name: "Lancering" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Support" })).toContainText("te laat");
     const breed = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(breed).toBeLessThanOrEqual(0);
   });
@@ -152,5 +161,39 @@ test.describe("beheer: kop en zones", () => {
     await expect(zone).toContainText("De trend van de plekken is nog niet live in de database");
     await expect(zone).toContainText("Vertrekregel bekend");
     await expect(zone.getByRole("list", { name: "Plekken in getallen" })).toHaveCount(0);
+  });
+
+  test("Support-zone: per soort aantal en oudste, 'te laat' alleen bij meldingen", async ({ page }) => {
+    let vraag = "";
+    await page.route(`${SUPABASE}/rest/v1/tickets**`, (r) => ((vraag = r.request().url()), r.fulfill({ json: TICKETS })));
+    await page.goto("/admin");
+    const zone = page.getByRole("region", { name: "Support" });
+    const rijen = zone.locator("section", { has: page.getByRole("heading", { name: "Per soort" }) }).getByRole("link");
+    await expect(rijen).toHaveCount(5);
+    await expect(rijen.nth(0)).toContainText("Vragen en meldingen");
+    await expect(rijen.nth(0)).toContainText("1 te laat");
+    await expect(rijen.nth(0)).toContainText("1 melding zonder antwoord, oudste 10 dagen geleden · antwoord binnen 5 werkdagen");
+    await expect(rijen.nth(1)).toContainText("Inzendingen");
+    await expect(rijen.nth(1)).toContainText("Oudste 3 dagen geleden");
+    // Reviews leeg; foto's niet in de wachtrijen: een streep, geen verzonnen nul
+    await expect(rijen.nth(2)).toContainText("Wachten op moderatie");
+    await expect(rijen.nth(3)).toContainText("Geen telling in het dashboard");
+    await expect(zone.getByText("te laat")).toHaveCount(1);
+    // Alleen open meldingen van het formulier Meld inhoud
+    expect(decodeURIComponent(vraag).replaceAll("+", " ")).toContain("subject=like.Melding over %");
+    expect(decodeURIComponent(vraag).replaceAll("+", " ")).toContain("status=in.(open,in-behandeling,wacht-op-klant)");
+    // Zonenavigatie telt het open support-werk (2 + 0 + 3 + 12)
+    await expect(page.getByRole("navigation", { name: "Zones op deze pagina" }).getByRole("link", { name: /Support/ })).toContainText("17");
+    await rijen.nth(0).click();
+    await expect(page).toHaveURL(/\/admin\/support$/);
+  });
+
+  test("Support-zone: lukt de vraag naar meldingen niet, dan geen termijn maar de reden", async ({ page }) => {
+    await page.route(`${SUPABASE}/rest/v1/tickets**`, (r) => r.fulfill({ status: 500, json: { message: "kapot" } }));
+    await page.goto("/admin");
+    const zone = page.getByRole("region", { name: "Support" });
+    await expect(zone).toContainText("Termijn van meldingen niet op te halen");
+    await expect(zone.getByText("te laat")).toHaveCount(0);
+    await expect(zone).toContainText("Vraag over een plek");
   });
 });

@@ -37,7 +37,7 @@ Volgorde van boven naar beneden, elk met een h2 en een regel uitleg (`ZONES` in 
 4. **Vandaag te doen**: werkvoorraad per wachtrij, grootste eerst.
 5. **Gezondheid**: diensten en API's, geplande taken, fouten en waarschuwingen.
 6. **Plekken**: kerncijfers, recente besluiten, links naar Plekken, Datakwaliteit en Dubbelen (A3 voegt trends toe).
-7. **Support**: binnenkomend (A4 voegt termijnen en de oudste per soort toe).
+7. **Support**: per soort aantal en oudste, "te laat" voor meldingen via Meld inhoud (A4), en de vijf laatst binnengekomen items.
 8. **Groei**: links naar Statistieken en Marketing; cijfers pas met A7 en alleen met bron.
 9. **Updates**: wat de bouwers doen (A10) en updates van pakketten (A5 voegt GitHub toe).
 10. **Lancering**: dagen tot 1 januari 2027 en links naar het lanceerplan en de backlog (A6 haalt de voortgang uit één bron).
@@ -56,7 +56,7 @@ dezelfde bestanden). Taaknummers verwijzen naar [`backlog.md`](backlog.md).
 | A10 | Autopilot in het dashboard | ✅ live sinds 8 december | n.v.t. | n.v.t. |
 | A3 deel 1 | Dagstand per plekkengetal, cron, RPC `admin_plekken_zone()` | ✅ gemerged 9 december (#253), migratie en cron live | n.v.t. | n.v.t. |
 | A3 deel 2 | Plekken-zone tonen met trend van 14 dagen en klik naar de gefilterde lijst | 🟡 gebouwd 9 december (bouwer 17:00), draft-PR naar `acceptatie` | 17 | n.v.t. (geen migratie) |
-| A4 | Support- en inboxzone: aantal en oudste per soort | ⬜ | 18 | 17; P17 voor termijnen |
+| A4 | Support- en inboxzone: aantal en oudste per soort | 🟡 gebouwd 9 december (bouwer 21:00), draft-PR naar `acceptatie` | 18 | n.v.t. (geen migratie); P17 voor termijnen van de andere soorten |
 | A8 | Eén aanroep van `admin_dashboard()` per paginawissel, meting van het beheer op 390 px | ⬜ | 24 | 18 |
 | A6 | Lanceerzone uit `LANCERING.md` via een gegenereerde JSON | ⬜ | 25 | 24 |
 | A7 | Groei-zone met alleen bestaande bronnen | ⬜ | 26 | 25 |
