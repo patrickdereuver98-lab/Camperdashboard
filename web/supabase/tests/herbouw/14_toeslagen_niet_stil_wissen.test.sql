@@ -88,6 +88,35 @@ do $$ declare p public.places; n int; begin
   assert n = 1, format('voorstel niet goedgekeurd (%s)', n);
 end $$;
 
+-- 8. Randgevallen (review): (a) de lezing wist de prijs expliciet, (b) dezelfde parser zonder toeslagen,
+-- (c) mislukte subpagina's, (d) toeslagen op slot bij beheer. Nergens een voorstel voor de toeslagen.
+insert into public.places (id, slug, name, kind, lat, lng, website, status, status_locked, price_eur, price_extras, sources) values
+  ('00000000-0000-4000-8000-0000000000ea', 'toeslag-a', 'Camping A', 'camping', 52.81, 5.81, 'https://a.voorbeeld.nl', 'published', true,
+   15, '[{"label": "Hond", "amount": 2}]', '{"website_fields": ["price_eur", "price_extras"], "website_parser": "45"}'),
+  ('00000000-0000-4000-8000-0000000000eb', 'toeslag-b', 'Camping B', 'camping', 52.82, 5.82, 'https://b.voorbeeld.nl', 'published', true,
+   15, '[{"label": "Hond", "amount": 2}]', '{"website_fields": ["price_eur", "price_extras"], "website_parser": "49"}'),
+  ('00000000-0000-4000-8000-0000000000ec', 'toeslag-c', 'Camping C', 'camping', 52.83, 5.83, 'https://c.voorbeeld.nl', 'published', true,
+   15, '[{"label": "Hond", "amount": 2}]', '{"website_fields": ["price_eur", "price_extras"], "website_parser": "45"}'),
+  ('00000000-0000-4000-8000-0000000000ed', 'toeslag-d', 'Camping D', 'camping', 52.84, 5.84, 'https://d.voorbeeld.nl', 'published', true,
+   15, '[{"label": "Hond", "amount": 2}]', '{"website_fields": ["price_eur", "price_extras"], "website_parser": "45", "beheer": ["price_extras"]}');
+select public.apply_scrape('00000000-0000-4000-8000-0000000000ea', '{"_parser": "49", "price_eur": null}'::jsonb);
+select public.apply_scrape('00000000-0000-4000-8000-0000000000eb', '{"_parser": "49", "price_eur": 15}'::jsonb);
+select public.apply_scrape('00000000-0000-4000-8000-0000000000ec', '{"_parser": "49", "price_eur": 15, "_pages_failed": 1}'::jsonb);
+select public.apply_scrape('00000000-0000-4000-8000-0000000000ed', '{"_parser": "49", "price_eur": 15}'::jsonb);
+do $$ declare n int; x jsonb; begin
+  select price_extras into x from public.places where slug = 'toeslag-a';
+  assert x is null, format('(a) toeslagen bleven terwijl de lezing de prijs wiste (%s)', x);
+  select price_extras into x from public.places where slug = 'toeslag-b';
+  assert x = '[{"label": "Hond", "amount": 2}]'::jsonb, format('(b) toeslagen weg bij dezelfde parser (%s)', x);
+  select price_extras into x from public.places where slug = 'toeslag-c';
+  assert x = '[{"label": "Hond", "amount": 2}]'::jsonb, format('(c) toeslagen weg bij mislukte pagina''s (%s)', x);
+  select price_extras into x from public.places where slug = 'toeslag-d';
+  assert x = '[{"label": "Hond", "amount": 2}]'::jsonb, format('(d) toeslagen op slot toch gewist (%s)', x);
+  select count(*) into n from public.updates_queue q join public.places p on p.id = q.place_id
+   where p.slug in ('toeslag-a', 'toeslag-b', 'toeslag-c', 'toeslag-d') and q.field_changed = 'price_extras';
+  assert n = 0, format('voorstel voor toeslagen in een randgeval (%s)', n);
+end $$;
+
 -- 7. Een inzending of AI-lezing kan nog steeds geen toeslagen voorstellen (niet in queue_fields)
 do $$ begin
   assert not ('price_extras' = any (private.queue_fields())), 'price_extras staat in queue_fields';

@@ -138,7 +138,7 @@ begin
   end if;
 
   -- Nieuw: noemt de site weer een waarde, dan is een open voorstel van de pipeline om dat veld te wissen achterhaald
-  -- (anders zou goedkeuren later de nieuwe waarde wissen). Ook voor de vertrekregel uit 20261120400000.
+  -- (anders zou goedkeuren later de nieuwe waarde wissen). Ook voor de vertrekregel uit 20261120500000.
   update public.updates_queue q set status = 'rejected', decided_at = now()
    where q.place_id = p.id and q.source = 'pipeline' and q.status = 'pending' and q.new_value = 'null'::jsonb
      and q.field_changed = any (array['price_eur', 'season', 'open_all_year', 'departure', 'price_extras'])

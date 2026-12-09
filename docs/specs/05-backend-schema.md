@@ -358,7 +358,8 @@ waarde staan en zet `apply_scrape` het wissen als voorstel (bron `pipeline`, nie
 Ook toeslagen verdwijnen niet stil bij een blijvende prijs: noemt een nieuwe lezing nog een prijs (of blijft de prijs
 staan) maar geen enkele toeslag meer, dan blijft `price_extras` staan met een voorstel om te wissen (migratie
 `20261209110000`, backlog 35). `private.apply_queue_row` accepteert `price_extras` alleen voor dat voorstel; het staat
-bewust niet in `private.queue_fields()`.
+bewust niet in `private.queue_fields()`. Goedkeuren zet een slot op `price_extras` (latere toeslagen van de site worden
+genegeerd); na afwijzen komt het voorstel bij een nieuwe parserversie terug, net als bij prijs, seizoen en vertrekregel.
 Staat de scraper stil, dan zegt `health()` waarom: `scrape_paused` (taken `scrape` en `scrape-refresh` uit) en
 `rem_paused_at` (laatste pauze door de herlees-rem in `app_logs`), migratie `20261203200000`, README 155.
 
