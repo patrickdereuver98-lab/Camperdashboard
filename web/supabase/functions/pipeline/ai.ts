@@ -68,8 +68,9 @@ export function toLines(html: string): string[] {
   const out: string[] = [];
   for (const raw of text.split(/\n+/)) {
     const line = raw.replace(/[\s ]+/g, " ").replace(/(?:\s*\|\s*)+$/, "").replace(/^(?:\s*\|\s*)+/, "").trim();
-    // Een kaal bedrag of tijdstip op een eigen regel ("€ 20,00", "12:00 uur") hoort bij het etiket op de regel ervoor
-    if (out.length && /\d/.test(line) && line.length <= 18 && /^(?:€\s?)?[\d.,:\-– ]+(?:\s?(?:€|euro|uur|u|p\.?p\.?|pp|\/\s?\w+))?$/i.test(line)) {
+    // Een kaal bedrag of tijdstip op een eigen regel ("€ 20,00", "12:00 uur", ook "Vanaf 13.00u" onder het kopje
+    // "Inchecken" in een boekingsblok) hoort bij het etiket op de regel ervoor
+    if (out.length && /\d/.test(line) && line.length <= 18 && /^(?:(?:vanaf|voor|vóór|tot|uiterlijk|om)\s+)?(?:€\s?)?[\d.,:\-– ]+(?:\s?(?:€|euro|uur|u|p\.?p\.?|pp|\/\s?\w+))?$/i.test(line)) {
       out[out.length - 1] = `${out[out.length - 1]} | ${line}`.slice(0, 400);
       continue;
     }
@@ -264,7 +265,7 @@ const hhmm = (v: unknown) => {
 };
 
 // Onderwerp: een tijd of prijs van verhuur, receptie of voorzieningen hoort niet bij de camperplaats
-const RENTAL = /\b(chalets?|huuraccommodaties?|accommodaties?|huurtent(en)?|stacaravans?|bungalows?|lodges?|safaritent(en)?|glamping|hotel|kamers?|b&b|bed (?:&|and) breakfast|trekkershut(ten)?|groepsaccommodaties?|vakantiewoning(en)?|vakantiehui(s|zen)|appartement(en)?|tiny ?houses?|cottages?|huisjes?|pipowagen|receptie|winkel|restaurant|zwembad|sauna|ontbijt|arrangement(en)?)\b/;
+const RENTAL = /\b(\w*chalets?|\w*acc?om+odaties?|huurtent(en)?|stacaravans?|bungalows?|\w*lodges?|safaritent(en)?|glamping|hotel|kamers?|b&b|bed (?:&|and) breakfast|trekkershut(ten)?|vakantiewoning(en)?|vakantiehui(s|zen|sjes?)|appartement(en)?|tiny ?houses?|cottages?|huisjes?|pipowagen|receptie|winkel|restaurant|zwembad|sauna|ontbijt|arrangement(en)?)\b/;
 const PITCH = /camper|kampeerauto|kampeerplaats|camperplaats|camperplek|standplaats|staanplaats|kampeerplek|plaats per nacht|plek per nacht|stellplatz|motorhome|kampeerders/;
 
 /**

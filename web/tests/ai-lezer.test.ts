@@ -2,7 +2,7 @@
 // (review §4.4) of uit het voorstel van Gemini zelf (hele bedragen als "€ 20,00" vielen daar weg).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { ruw } from "./golden/pagina";
 import { GEVALLEN } from "./golden/gevallen";
 import { amounts, cleanText, condense, parseAnswer, quoteSource, textHash, times, toLines, verifyAnswer, type AiAnswer } from "../supabase/functions/pipeline/ai";
 
@@ -147,8 +147,7 @@ test("onzin van het model levert niets op", () => {
 
 test("gouden set: het inkorten houdt elke verwachte vertrektijd en prijs", () => {
   for (const g of GEVALLEN) {
-    const html = readFileSync(new URL(`./golden/paginas/${g.naam}.txt`, import.meta.url), "utf8");
-    const text = condense([{ url: g.url, html }]);
+    const text = condense([g.naam, ...(g.extra ?? [])].map((naam) => ({ url: g.url, html: ruw(naam) })));
     if (g.tijd) assert.ok(times(text).includes(g.tijd), `${g.naam}: tijd ${g.tijd}`);
     if (g.prijs) assert.ok(amounts(text).some((a) => Math.abs(a - (g.prijs as number)) < 0.005), `${g.naam}: prijs ${g.prijs}`);
   }
@@ -322,4 +321,19 @@ test("aankomst: het onderwerp mag in het kopje boven de regel staan, niet in een
   const no = verifyAnswer({ laatste_aankomst: "17:00", laatste_aankomst_citaat: "Van 14.00 tot 17.00 uur, ook op zondag." }, `### https://b.nl/info\nAankomst kan altijd.\nVan 14.00 tot 17.00 uur, ook op zondag.`);
   assert.equal(no.proposals.length, 0);
   assert.match(no.rejected[0], /gaat niet over aankomst/);
+});
+
+test("backlog 16: een citaat over Zwinchalets of verhuur-accomodaties is geen vertrek- of aankomsttijd van de plek", () => {
+  const text = site({ "https://a.nl/": "<p>Voor onze Zwinchalets en Zwinlodges kun je inchecken vanaf 15:30 uur.</p><p>Verhuur accomodaties: uitchecken om 10:00 uur.</p>" });
+  const r = verifyAnswer(
+    {
+      vertrekregel: "vast",
+      vertrektijd: "10:00",
+      vertrek_citaat: "Verhuur accomodaties: uitchecken om 10:00 uur.",
+      aankomst_vanaf: "15:30",
+      aankomst_vanaf_citaat: "Voor onze Zwinchalets en Zwinlodges kun je inchecken vanaf 15:30 uur.",
+    } as AiAnswer,
+    text,
+  );
+  assert.deepEqual(r.proposals.filter((p) => ["departure", "checkout_until", "checkin_from"].includes(p.field)), []);
 });
