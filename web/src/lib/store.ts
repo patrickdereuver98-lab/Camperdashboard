@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { PlaceSummary, Town } from "./types";
 import { decodePlaceIndex, EARLY_PLACES, type PlaceRef } from "./place-index";
+import { slugsKey, takeEarlyTripPlaces } from "./places-by-slug";
 import { cleanVehicle, type Vehicle } from "./vehicle";
 import { cleanExpenses, type Expense } from "./expenses";
 import { cleanRouteEnds, cleanRoutePrefs, DEFAULT_ROUTE_PREFS, EMPTY_ENDS, type RouteEnds, type RoutePrefs } from "./route-prefs";
@@ -432,6 +433,61 @@ const getIndex = () =>
 
 /** De hele plekkenlijst (±1,3 MB, ±200 KB gecomprimeerd); alleen waar kaart, filters of reis hem echt nodig hebben */
 export const usePlaces = (enabled = true) => useLoader(getPlaces, enabled);
+
+const NO_PLACES: PlaceSummary[] = [];
+
+type BySlugState = {
+  /** Alles wat dit bezoek al binnenkwam, per sleutel; groeit alleen (weghalen en Ongedaan maken vragen niets opnieuw) */
+  bySlug: Map<string, PlaceSummary>;
+  /** Sleutels die al met succes gevraagd zijn (ook als de plek niet meer bestaat) */
+  asked: Set<string>;
+  cachedAt: string | null;
+  /** De aanvraag (sleutel) die het laatst mislukte */
+  failed: string | null;
+};
+
+/**
+ * Alleen deze plekken (`/api/places?slugs=`, sleutel uit `slugsKey`), niet de hele lijst. `key` "" geeft meteen een
+ * lege lijst, `null` haalt niets op (te veel voor één aanvraag: gebruik dan `usePlaces`). Er wordt alleen gevraagd wat
+ * nog niet binnen is; wat binnen is blijft staan, dus een weggehaalde stop terugzetten toont hem meteen. Via de service
+ * worker, dus met `cachedAt` en zonder bereik de bewaarde versie. Startte de HTML van Mijn reis het verzoek al
+ * (TRIP_PLACES_SCRIPT), dan dat.
+ */
+export function usePlacesBySlug(key: string | null): LoaderState<PlaceSummary[]> {
+  const [state, setState] = useState<BySlugState>({ bySlug: new Map(), asked: new Set(), cachedAt: null, failed: null });
+  const missing = key ? slugsKey(key.split(",").filter((s) => !state.asked.has(s))) : "";
+  useEffect(() => {
+    if (!missing) return;
+    let alive = true;
+    (takeEarlyTripPlaces(missing) ?? fetch(`/api/places?slugs=${encodeURIComponent(missing)}`))
+      .then(async (r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const stamp = r.headers.get(CACHED_AT_HEADER);
+        const cachedAt = stamp && !Number.isNaN(Date.parse(stamp)) ? new Date(stamp).toISOString() : null;
+        return { data: (await r.json()) as PlaceSummary[], cachedAt };
+      })
+      .then(
+        ({ data, cachedAt }) =>
+          alive &&
+          setState((s) => ({
+            bySlug: new Map([...s.bySlug, ...data.map((p) => [p.slug, p] as const)]),
+            asked: new Set([...s.asked, ...missing.split(",")]),
+            // De oudste datum telt: kwam een deel uit de bewaarde versie, dan is de lijst zo oud
+            cachedAt: [s.cachedAt, cachedAt].filter((d): d is string => !!d).sort()[0] ?? null,
+            failed: null,
+          })),
+        () => alive && setState((s) => ({ ...s, failed: missing })),
+      );
+    return () => {
+      alive = false;
+    };
+  }, [missing]);
+  const list = useMemo(() => [...state.bySlug.values()], [state.bySlug]);
+  if (key === "") return { data: NO_PLACES, error: false, cachedAt: null };
+  if (key === null) return { data: null, error: false, cachedAt: null };
+  // Nog niets binnen: laden (of de fout, dan de kopie op dit toestel)
+  return { data: state.asked.size ? list : null, error: !!missing && state.failed === missing, cachedAt: state.cachedAt };
+}
 export const useTowns = (enabled = true) => useLoader(getTowns, enabled);
 /** Naam, plaats en ligging van alle plekken, voor suggesties in het zoekvak (lib/place-index.ts) */
 export const usePlaceIndex = (enabled = true) => useLoader(getIndex, enabled);

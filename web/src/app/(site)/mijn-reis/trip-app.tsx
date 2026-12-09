@@ -11,6 +11,7 @@ import {
   readTripPlacesCopy,
   rememberTripPlaces,
   usePlaces,
+  usePlacesBySlug,
   useRouteEnds,
   useRoutePrefs,
   useSaved,
@@ -36,6 +37,7 @@ import { buildGpx, buildIcs, download, googleMapsParts, type ExportStop } from "
 import { endPoint } from "@/lib/route-prefs";
 import { routeOptionsQuery, type RouteOptions } from "@/lib/route-options";
 import type { PlaceSummary } from "@/lib/types";
+import { slugsKey as placesKey } from "@/lib/places-by-slug";
 import { tripText, tripToday } from "@/lib/trip-share";
 import { BrandMark, Icon } from "@/components/icons";
 import { PlaceMap } from "@/components/place-map";
@@ -88,16 +90,42 @@ export function TripApp() {
   const { session } = useSession();
   const router = useRouter();
   const params = useSearchParams();
-  const { data: livePlaces, error: placesError, cachedAt } = usePlaces();
+  // Plekken van al je reizen (geen eigen punten): die bewaren we voor onderweg zonder bereik
+  const slugsKey = [...new Set(trips.list.flatMap((t) => t.stops.filter((s) => !s.point).map((s) => s.slug)))].join(",");
+  // Gedeelde reis: /mijn-reis?r=slug.2,slug.1, met vertrekdatum &d=2026-11-06
+  const incoming = params.get("r");
+  const incomingDate = parseDay(params.get("d")) ? params.get("d") : null;
+  const incomingStops = useMemo<TripStop[] | null>(() => {
+    if (!incoming) return null;
+    return incoming
+      .split(",")
+      .map((s) => {
+        const [slug, n] = s.split(".");
+        return { slug, nights: clampNights(n === undefined ? 1 : n) };
+      })
+      .filter((s) => s.slug);
+  }, [incoming]);
+  // Alleen de plekken van je reizen en van een gedeelde reis, niet de hele lijst van ±300 kB: die hield de route op 4G
+  // ±2,5 s op (taak 7, lab-meting 9 december). Meer dan de API in één keer geeft (zeldzaam): dan toch de hele lijst
+  const ownKey = placesKey([...(slugsKey ? slugsKey.split(",") : []), ...(incomingStops ?? []).map((s) => s.slug)]);
+  const own = usePlacesBySlug(ownKey);
+  // De hele lijst pas als iets hem nodig heeft: Langs de route, overnachtingsvoorstellen, of te veel plekken voor één
+  // aanvraag. Eenmaal nodig blijft hij (één aanvraag per bezoek, zie getPlaces)
+  const [allWanted, setAllWanted] = useState(false);
+  const [alongOpen, setAlongOpen] = useState(false);
+  const all = usePlaces(allWanted || alongOpen || ownKey === null);
+  // De hele lijst bevat de plekken van je reis ook; is hij er, dan die (een stop die je net toevoegde staat er al in)
+  const livePlaces = all.data ?? own.data;
+  const cachedAt = all.data ? all.cachedAt : own.cachedAt;
+  const placesError = !livePlaces && (ownKey === null ? all.error : own.error);
   // Zonder bereik: de plekken van je reis zoals ze de vorige keer zijn bewaard, met de datum van die gegevens
   const offlineCopy = useMemo(() => (placesError ? readTripPlacesCopy() : null), [placesError]);
   const places = livePlaces ?? offlineCopy?.places ?? null;
   // Kwamen de gegevens uit de cache van de app of uit de kopie op dit toestel: van wanneer ze zijn
   const dataDate = dataDateText(livePlaces ? cachedAt : offlineCopy?.savedAt);
-  // Plekken van al je reizen (geen eigen punten): die bewaren we voor onderweg zonder bereik
-  const slugsKey = [...new Set(trips.list.flatMap((t) => t.stops.filter((s) => !s.point).map((s) => s.slug)))].join(",");
+  // Alleen met plekken in je reizen: een lege reis (of de reis die nog niet uit de opslag is gelezen) wist de kopie niet
   useEffect(() => {
-    if (livePlaces) rememberTripPlaces(livePlaces, slugsKey.split(","), cachedAt ?? new Date().toISOString());
+    if (livePlaces && slugsKey) rememberTripPlaces(livePlaces, slugsKey.split(","), cachedAt ?? new Date().toISOString());
   }, [livePlaces, slugsKey, cachedAt]);
   // De plekpagina's van de reis vast op dit toestel zetten (service worker), zodat ze onderweg zonder bereik openen
   useEffect(() => {
@@ -131,27 +159,12 @@ export function TripApp() {
   const [addingPoint, setAddingPoint] = useState(false);
   const [optimizing, setOptimizing] = useState(false);
   const [alongLeg, setAlongLeg] = useState<number | null>(null);
-  const [alongOpen, setAlongOpen] = useState(false);
 
   useEffect(() => {
     if (!undo) return;
     const t = setTimeout(() => setUndo(null), 10000);
     return () => clearTimeout(t);
   }, [undo]);
-
-  // Gedeelde reis: /mijn-reis?r=slug.2,slug.1, met vertrekdatum &d=2026-11-06
-  const incoming = params.get("r");
-  const incomingDate = parseDay(params.get("d")) ? params.get("d") : null;
-  const incomingStops = useMemo<TripStop[] | null>(() => {
-    if (!incoming) return null;
-    return incoming
-      .split(",")
-      .map((s) => {
-        const [slug, n] = s.split(".");
-        return { slug, nights: clampNights(n === undefined ? 1 : n) };
-      })
-      .filter((s) => s.slug);
-  }, [incoming]);
 
   const stops = useMemo<Stop[] | null>(() => {
     if (!places) return null;
@@ -214,26 +227,32 @@ export function TripApp() {
     return planTrip({ stops, legs: stops.map((_, i) => legOf(i)), endLeg: endPt ? legs[legs.length - 1] : undefined, prefs });
   }, [stops, route, start, endPt, prefs]);
 
-  // Overnachten voorstellen waar een dag te lang wordt: per te lange etappe (positie in de route) hoogstens 3 plekken
-  const overnight = useMemo(() => {
-    // Alleen op de actuele route: tijdens herberekenen hoort de oude lijn bij andere stops
-    if (!plan || !route || routeResult.key !== routeKey || !places || !stops || prefs.maxDriveMin <= 0) return null;
-    const all = [
+  // Etappes waar een dag te lang wordt (positie in de route); alleen op de actuele route: tijdens herberekenen hoort
+  // de oude lijn bij andere stops
+  const overnightLegs = useMemo(() => {
+    if (!plan || !route || routeResult.key !== routeKey || prefs.maxDriveMin <= 0) return null;
+    const legs = [
       ...plan.legs.map((l, i) => (l ? { routeLeg: start ? i : i - 1, plan: l } : null)),
       plan.endLeg ? { routeLeg: route.legs.length - 1, plan: plan.endLeg } : null,
     ].filter((x): x is { routeLeg: number; plan: LegPlan } => !!x);
-    const targets = fullDayLegs(all.map((x) => x.plan)).map((i) => all[i]);
-    if (!targets.length) return null;
+    const targets = fullDayLegs(legs.map((x) => x.plan)).map((i) => legs[i]);
+    return targets.length ? targets : null;
+  }, [plan, route, routeResult.key, routeKey, start, prefs.maxDriveMin]);
+  // Voor de voorstellen is de hele lijst nodig (bijwerken tijdens het renderen: één keer, daarna blijft hij)
+  if (overnightLegs && !allWanted) setAllWanted(true);
+  // Overnachten voorstellen waar een dag te lang wordt: per te lange etappe hoogstens 3 plekken
+  const overnight = useMemo(() => {
+    if (!overnightLegs || !route || !all.data || !stops) return null;
     const inTrip = new Set(stops.map((s) => s.slug));
     return overnightSuggestions({
       geometry: route.geometry,
       waypoints,
       legStarts: legStartKm(route.geometry, waypoints),
-      places: places.filter((p) => !inTrip.has(p.slug)),
-      legs: targets,
+      places: all.data.filter((p) => !inTrip.has(p.slug)),
+      legs: overnightLegs,
       maxDriveMin: prefs.maxDriveMin,
     });
-  }, [plan, route, routeResult.key, routeKey, places, stops, start, waypoints, prefs.maxDriveMin]);
+  }, [overnightLegs, route, all.data, stops, waypoints, prefs.maxDriveMin]);
 
   if (incomingStops && incomingStops.length) {
     // Eerst laten zien wat er gedeeld is; pas daarna toevoegen of vervangen
@@ -790,7 +809,7 @@ export function TripApp() {
             <button
               type="button"
               onClick={() => (alongOpen ? setAlongOpen(false) : openAlong(null))}
-              disabled={!route || !places}
+              disabled={!route}
               aria-expanded={alongOpen}
               className="col-span-2 flex h-12 items-center justify-center gap-2 rounded-lg border border-line font-semibold hover:border-forest disabled:opacity-50"
             >
@@ -799,17 +818,22 @@ export function TripApp() {
           </div>
           <div className="mt-4 space-y-4">
           {addingPoint && <AddPoint near={lastPoint} onAdd={addPoint} onClose={() => setAddingPoint(false)} />}
-          {alongOpen && route && places && (
+          {alongOpen && route && !all.data && (
+            <p role="status" className="rounded-lg border border-line bg-surface p-4 text-ink-2" data-testid="along-loading">
+              {all.error ? "Zonder verbinding kunnen we geen plekken langs de route zoeken. Probeer het straks opnieuw." : "Plekken langs de route laden…"}
+            </p>
+          )}
+          {alongOpen && route && all.data && (
             <AlongRoute
               geometry={route.geometry}
               waypoints={waypoints}
               legs={alongLegs}
-              places={places}
+              places={all.data}
               exclude={new Set(trip.stops.map((s) => s.slug))}
               leg={alongLeg}
               onLeg={setAlongLeg}
               onAdd={(slug, leg) => {
-                const name = places.find((p) => p.slug === slug)?.name ?? "De plek";
+                const name = places?.find((p) => p.slug === slug)?.name ?? "De plek";
                 withUndo(`${name} is toegevoegd als stop ${insertIndexForLeg(leg) + 1}.`, () => trip.insertAt(slug, insertIndexForLeg(leg)));
               }}
             />

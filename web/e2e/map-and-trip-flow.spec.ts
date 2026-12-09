@@ -1,6 +1,6 @@
 // Fase E4 en F2 (plan.md): lijst en kaartselectie met behoud van filters, en de volgorde van blokken en stops in Mijn reis.
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { expect, test, mockPlaces } from "./fixtures";
 
 type P = { slug: string; name: string; lat: number; lng: number; departure?: string; departureCheck?: string; checkoutUntil?: string; checkinFrom?: string; checkinUntil?: string };
 
@@ -118,7 +118,7 @@ async function setupTrip(page: Page, request: APIRequestContext, patch: (i: numb
   const all = (await (await request.get("/api/places")).json()) as P[];
   const picked = all.slice(0, 3).map((p, i) => ({ ...p, ...patch(i) }));
   const bySlug = new Map(picked.map((p) => [p.slug, p]));
-  await page.route("**/api/places", (r) => r.fulfill({ json: all.map((p) => bySlug.get(p.slug) ?? p) }));
+  await mockPlaces(page, all.map((p) => bySlug.get(p.slug) ?? p));
   await page.route("**/api/route?**", (r) => {
     const pts = new URL(r.request().url()).searchParams.get("p")!.split(";").map((s) => s.split(",").map(Number));
     const legs = pts.slice(1).map(() => ({ distanceM: 100000, durationS: 5400 }));
