@@ -70,9 +70,12 @@ test("nieuw per dag: een dag zonder nieuwe plek is 0", () => {
 
 test("de SQL van de dagstand telt verdachte prijzen met dezelfde regel als price-check.ts", () => {
   const sql = readFileSync(new URL("../supabase/migrations/20261209040000_plekken_dagstand.sql", import.meta.url), "utf8");
-  assert.match(sql, new RegExp(`v\\.price_eur < ${SUSPICIOUS_CAMPING_PRICE}\\)`));
-  assert.match(sql, new RegExp(`v\\.hoog / v\\.laag > ${SUSPICIOUS_RANGE_FACTOR}\\)`));
-  // Dezelfde woorden voor een camping op naam, met woordgrenzen (\b in JavaScript is \y in Postgres)
-  const woorden = /\((.+)\)/.exec(CAMPING_NAME.source)![1];
-  assert.ok(sql.includes(`'\\y(${woorden})\\y'`), `campingwoorden wijken af: ${woorden}`);
+  const getal = (re: RegExp) => Number(re.exec(sql)?.[1]);
+  assert.equal(getal(/price_eur\s*<\s*([\d.]+)\)/), SUSPICIOUS_CAMPING_PRICE);
+  assert.equal(getal(/hoog\s*\/\s*v\.laag\s*>\s*([\d.]+)\)/), SUSPICIOUS_RANGE_FACTOR);
+  // Dezelfde woorden voor een camping op naam, met woordgrenzen (\b in JavaScript is \y in Postgres), hoofdletterongevoelig
+  const vorm = /^\\b\(([a-z|]+)\)\\b$/.exec(CAMPING_NAME.source);
+  assert.ok(vorm, `CAMPING_NAME heeft een andere vorm gekregen: ${CAMPING_NAME.source}; pas de SQL en deze test aan`);
+  assert.equal(CAMPING_NAME.flags, "i");
+  assert.ok(sql.includes(`~* '\\y(${vorm[1]})\\y'`), `campingwoorden wijken af: ${vorm[1]}`);
 });
