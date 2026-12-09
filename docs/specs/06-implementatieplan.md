@@ -362,6 +362,13 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   prijzen, gelijk aan de weergave in Plekken), test `plekken-trend.test.ts` (ook: SQL-regel gelijk aan `price-check.ts`).
   Live toepassen na samenvoegen; de trend begint op die dag. Deel 2 (de zone tonen, met klik naar de gefilterde lijst)
   volgt na A1 (#252), dat dezelfde pagina ombouwt. ✅ (gemerged #253, migratie live sinds 9 december)
+- A8 Eén dashboard-aanroep per paginawissel (backlog 24, T5, 9 december): de shell zet `DashboardProvider`
+  (`web/src/app/admin/ui.tsx`) om het beheer; die roept `admin_dashboard()` één keer aan bij elke andere pagina (pad,
+  niet zoekparameters of anker) en laat het vorige antwoord staan tot het nieuwe binnen is. De startpagina
+  (`useDashboard`), de menutellers en de tellers op Reviews en Inzendingen (`useQueueCounts`) lezen daaruit; Vernieuwen
+  of een beoordeling werkt pagina en menu samen bij. Was twee aanroepen per pagina (shell en pagina apart). Tellers uit
+  `web/src/lib/admin-dashboard.ts` (`wachtrijTellers`, onbekend blijft leeg), test `admin-dashboard.test.ts`, e2e
+  `admin-een-aanroep.spec.ts`; lab-meting op 390 px in `docs/lab-meting-2026-12-09-beheer.md`. Geen databasewijziging. 🟡
 - A3 Plekken-zone, deel 2 (backlog 17, 9 december): de zone Plekken op de beheer-startpagina toont zes tegels
   (gepubliceerd, concept, met vertrekregel, zonder prijs, verdachte prijzen, mogelijke dubbelen) met het getal, een lijn
   van 14 dagen en een zin ("+12 sinds 8 december", groen of rood naar wat goed is; met één meting "Nog geen trend:

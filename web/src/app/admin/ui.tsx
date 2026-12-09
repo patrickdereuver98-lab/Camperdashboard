@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { wachtrijTellers } from "@/lib/admin-dashboard";
 import { errorMessage } from "@/lib/supabase-browser";
 import { supabaseClient as supabase } from "@/lib/supabase-client";
 
@@ -138,13 +139,42 @@ export function when(ts: string) {
   return new Date(ts).toLocaleString("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
+type DashboardState = { data: unknown; error: string | null; loading: boolean; reload: () => void };
+const DashboardContext = createContext<DashboardState | null>(null);
+
 /**
- * Aantallen per wachtrij uit `admin_dashboard()` (sleutels als `reviews` en `inzendingen`), voor de tellers op
- * tabbladen. Eén verzoek per pagina; `reload` na een beoordeling. Bij een storing blijft de teller weg.
+ * A8: één aanroep van `admin_dashboard()` per paginawissel. De shell zet deze provider om het beheer; bij een andere
+ * `pagina` (het pad, niet de zoekparameters of het anker) haalt hij het dashboard opnieuw op en blijft het vorige
+ * antwoord staan tot het nieuwe binnen is. De startpagina, de menutellers en de tellers op tabbladen lezen hieruit.
+ */
+export function DashboardProvider({ pagina, children }: { pagina: string; children: ReactNode }) {
+  const { data, error, loading, reload } = useQuery(() => db().rpc("admin_dashboard"), []);
+  // De eerste lading doet useQuery zelf; alleen een échte paginawissel haalt opnieuw op (ook veilig bij de dubbele
+  // effect van de ontwikkelmodus, want de ref onthoudt de pagina)
+  const vorige = useRef(pagina);
+  useEffect(() => {
+    if (vorige.current === pagina) return;
+    vorige.current = pagina;
+    reload();
+  }, [pagina, reload]);
+  const value = useMemo(() => ({ data, error, loading, reload }), [data, error, loading, reload]);
+  return <DashboardContext value={value}>{children}</DashboardContext>;
+}
+
+/** Het gedeelde antwoord van `admin_dashboard()`; `reload` haalt het opnieuw op voor de hele shell (menu inbegrepen) */
+export function useDashboard(): DashboardState {
+  const ctx = useContext(DashboardContext);
+  if (!ctx) throw new Error("useDashboard werkt alleen binnen DashboardProvider (AdminShell)");
+  return ctx;
+}
+
+/**
+ * Aantallen per wachtrij uit `admin_dashboard()` (sleutels als `reviews` en `inzendingen`), voor de tellers in het
+ * menu en op tabbladen. Komt uit het gedeelde antwoord (A8); `reload` na een beoordeling werkt ook de menutellers bij.
+ * Bij een storing blijft de teller weg.
  */
 export function useQueueCounts() {
-  const { data, reload } = useQuery(() => db().rpc("admin_dashboard"), []);
-  const queues = (data as { queues?: { key: string; count: number }[] } | null)?.queues;
-  const counts: Record<string, number | undefined> = Object.fromEntries((queues ?? []).map((q) => [q.key, q.count]));
+  const { data, reload } = useDashboard();
+  const counts: Record<string, number | undefined> = useMemo(() => wachtrijTellers(data), [data]);
   return { counts, reload };
 }
