@@ -532,3 +532,38 @@ test("herlezing: bij tegenspraak tussen pagina's wint de pagina over kampeerplek
   const een = page("<p>Aankomst is na 13.00 uur en vertrek is voor 12.00 uur.</p><p>Uitchecken tussen 9.00 en 11.00 uur.</p>");
   assert.equal(een.departure, undefined);
 });
+
+// Backlog 16 (tweede steekproef, 8 december 2026): twee tijden op één site, de ene uit een zin over verhuur
+test("een tijd uit een verhuurzin wijkt voor een tijd zonder verhuurwoord", () => {
+  const r = page("<p>Uitchecken is tot 10.00 uur, dan maken we de appartementen weer klaar voor de volgende gasten.</p><p>Bij vertrek graag de plek voor 12.00 uur netjes achterlaten.</p>");
+  assert.equal(r.departure, "vast");
+  assert.equal(r.checkout_until, "12:00");
+  const a = page("<p>Inchecken kan vanaf 15.00 uur en dan brengen we u naar uw vakantiehuisje.</p><p>Aankomst vanaf 13.00 uur, vertrek voor 11.00 uur.</p>");
+  assert.equal(a.checkin_from, "13:00");
+  // Alleen een verhuurzin: die blijft zoals hij was (de andere filters beslissen)
+  const alleen = page("<p>Uitchecken is tot 10.00 uur, dan maken we de appartementen weer klaar voor de volgende gasten.</p>");
+  assert.equal(alleen.checkout_until, "10:00");
+});
+
+test("samengestelde en verkeerd gespelde verhuurwoorden: Zwinchalets, accomodaties", () => {
+  const z = page("<p>Voor onze Zwinchalets en Zwinlodges kun je inchecken vanaf 15:30 uur.</p><p>Kampeerplaatsen: inchecken vanaf 13.00 uur.</p>");
+  assert.equal(z.checkin_from, "13:00");
+  const p = page("<p>Uitchecken voor 11:00 uur.</p><p>Verhuur accomodaties (1 april ‐ 31 oktober)</p><p>Inchecken vanaf 15:00 uur. Uitchecken om 10:00 uur.</p>");
+  assert.equal(p.checkout_until, "11:00");
+  assert.equal(p.checkin_from, undefined);
+});
+
+test("kopje en tijd in losse blokken met een leeg blok ertussen", () => {
+  const r = page('<div><div>Uitchecken</div><div></div><div>Voor 11.00u</div></div><p>Camperplaats</p>');
+  assert.equal(r.checkout_until, "11:00");
+  assert.match(String(r.times_note), /^Uitchecken: Voor 11\.00u/);
+});
+
+test("review backlog 16: kampeeraccommodaties is geen verhuur; kopje met dubbele punt; alleen een tijd hoort bij het kopje", () => {
+  const k = page("<p>Kampeeraccommodaties: bij aankomst inchecken vanaf 14.00 uur, wij wijzen u graag de weg.</p><p>Appartementen: bij aankomst inchecken vanaf 16.00 uur, de sleutel ligt klaar.</p>");
+  assert.equal(k.checkin_from, "14:00");
+  const r = page("<div><div>Uitchecken:</div><div>Voor 11.00u</div></div><p>Camperplaats</p>");
+  assert.match(String(r.times_note), /^Uitchecken: Voor 11\.00u/);
+  const v = page("<p>Vrij vertrek</p><p>Reserveren via 06 12345678 of de site.</p><p>Uitchecken voor 11.00 uur op de camperplaats.</p>");
+  assert.doesNotMatch(String(v.times_note ?? ""), /Vrij vertrek: Reserveren/);
+});
