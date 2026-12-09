@@ -7,6 +7,7 @@ import { cleanVehicle, type Vehicle } from "./vehicle";
 import { cleanExpenses, type Expense } from "./expenses";
 import { cleanRouteEnds, cleanRoutePrefs, DEFAULT_ROUTE_PREFS, EMPTY_ENDS, type RouteEnds, type RoutePrefs } from "./route-prefs";
 import { createLocalStore, onStorageFailure, storageFailed, type StoreOptions } from "./local-store";
+import { CONSENT_KEY, CONSENT_VERSION, WELCOME_KEY } from "./cookie-keuze";
 import { addPoint, newPointSlug, removeNote, saveNote, type Stop, type TripNote, type TripPoint } from "./trip-merge";
 import {
   createList,
@@ -323,8 +324,8 @@ export interface Consent {
   at: string;
 }
 
-export const CONSENT_VERSION = "2026-10";
-const consentStore = createStore<Consent | null>("vrijstaan:toestemming", null, (v): v is Consent | null =>
+export { CONSENT_VERSION };
+const consentStore = createStore<Consent | null>(CONSENT_KEY, null, (v): v is Consent | null =>
   v === null || (typeof v === "object" && typeof (v as Consent).id === "string"),
 );
 export const useConsent = () => consentStore.use();
@@ -467,7 +468,7 @@ export function readTripPlacesCopy(): TripPlacesCopy {
 
 /** Verhoog de versie alleen als de uitleg echt anders wordt; dan ziet iedereen hem één keer opnieuw */
 export const WELCOME_VERSION = "2026-11";
-const welcomeStore = createStore<string | null>("vrijstaan:welkom", null, (v): v is string | null => v === null || typeof v === "string");
+const welcomeStore = createStore<string | null>(WELCOME_KEY, null, (v): v is string | null => v === null || typeof v === "string");
 // Ook in het geheugen: werkt de opslag niet (geblokkeerd), dan geldt "gezien" in elk geval voor dit bezoek
 let welcomeDone = false;
 export const readWelcome = () => (welcomeDone ? WELCOME_VERSION : welcomeStore.read());
