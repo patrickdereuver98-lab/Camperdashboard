@@ -7,6 +7,7 @@ import { PRERENDER_LIMIT, rankForPrerender } from "./prerender";
 import { inBbox, type Bbox } from "./bbox";
 import { cleanDescription } from "./description";
 import { rankPhotos } from "./photos";
+import { fetchAllPages } from "./paging";
 import { fetchWithRetry, SNAPSHOT_LIFE, SupabaseError, withFallbackSource, type Sourced } from "./fallback";
 import { isFromPriceNote } from "./price-check";
 import { isFresh, type GoogleRating } from "./google-rating";
@@ -43,20 +44,24 @@ async function fetchContact(slug: string): Promise<{ phone?: string; email?: str
   return { ...(row?.phone ? { phone: row.phone } : {}), ...(row?.email ? { email: row.email } : {}) };
 }
 
-async function rest<T>(path: string, { all = true } = {}): Promise<T[]> {
-  const out: T[] = [];
-  for (let offset = 0; ; offset += 1000) {
-    const sep = path.includes("?") ? "&" : "?";
-    // Een eigen limit in het pad: één verzoek, geen paginering
-    const own = /[?&]limit=/.test(path);
+/**
+ * PostgREST-verzoek met de site-sleutel. Zonder eigen `limit` in het pad: alle rijen in pagina's van 1.000 (`all`), of
+ * alleen de eerste pagina. `parallel`: zoveel pagina's tegelijk (zie lib/paging.ts); alleen voor lijsten waarvan je
+ * weet dat ze meer dan 1.000 rijen hebben, anders kost het lege verzoeken.
+ */
+async function rest<T>(path: string, { all = true, parallel = 1 } = {}): Promise<T[]> {
+  const sep = path.includes("?") ? "&" : "?";
+  // Een eigen limit in het pad: één verzoek, geen paginering
+  const own = /[?&]limit=/.test(path);
+  const page = async (offset: number) => {
     const res = await fetchWithRetry(`${SUPABASE_URL}/rest/v1/${path}${own ? "" : `${sep}limit=1000&offset=${offset}`}`, {
       headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
     });
     if (!res.ok) throw new SupabaseError(res.status, await res.text());
-    const rows = (await res.json()) as T[];
-    out.push(...rows);
-    if (own || !all || rows.length < 1000) return out;
-  }
+    return (await res.json()) as T[];
+  };
+  if (own || !all) return page(0);
+  return fetchAllPages(page, 1000, parallel);
 }
 
 const camel = (s: string) => s.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase());
@@ -192,7 +197,8 @@ export async function getSummariesSourced(): Promise<Sourced<PlaceSummary[]>> {
   const { website_photos } = await getSettings();
   const r = await withFallback(
     async () =>
-      (await rest<Record<string, unknown>>(`places?select=${SUMMARY_COLUMNS}&status=eq.published&order=slug`)).map((r) =>
+      // ±2.500 gepubliceerde plekken: drie pagina's tegelijk (op Vercel elke dynamische zoekpagina opnieuw, taak 8)
+      (await rest<Record<string, unknown>>(`places?select=${SUMMARY_COLUMNS}&status=eq.published&order=slug`, { parallel: 3 })).map((r) =>
         toSummary(normalize(toCamel<Place>(r), website_photos)),
       ),
     () => SNAP.places.map((p) => toSummary(normalize(p, website_photos))),

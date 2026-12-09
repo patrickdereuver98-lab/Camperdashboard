@@ -1,5 +1,8 @@
 # Lab-meting van de publieke site, 8 december 2026
 
+> **Correctie 9 december:** het script zette de cookiekeuze met versie 1 in plaats van `2026-10`, dus de cookiebalk
+> stond in elke meting. De 4,0 s van zoeken was die balk. Zie [lab-meting 9 december](lab-meting-2026-12-09.md).
+
 Doel: LANCERING 3.3 (LCP < 2,5 s, CLS < 0,1, axe 0 meldingen). Site: `https://camperdashboard.vercel.app` (productie op
 `main`, na de samenvoeging van #229). Script: `web/scripts/lab-meting.mjs` (herhaalbaar).
 

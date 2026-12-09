@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useHydrated } from "@/lib/use-media";
 import { CONSENT_VERSION, readConsent, useConsent, useWelcomeSeen, writeConsent } from "@/lib/store";
+import { EARLY_BANNER_ATTR } from "@/lib/cookie-keuze";
 import { supabase } from "@/lib/supabase-browser";
 
 const OPEN_EVENT = "vrijstaan:cookie-instellingen";
@@ -50,7 +51,12 @@ export function CookieBanner() {
   const waitForWelcome = mounted && window.location.pathname === "/" && !consent && !welcomeSeen;
   // Beheer telt geen bezoek en heeft geen cookievraag nodig (beheerdashboard, 26 november 2026)
   const inAdmin = mounted && window.location.pathname.startsWith("/admin");
-  const visible = !(!mounted || waitForWelcome || (inAdmin && !forced) || (!needed && !forced));
+  const visible = mounted && !(waitForWelcome || (inAdmin && !forced) || (!needed && !forced));
+  // Vóór de hydratatie staat de balk al in de HTML, zodat hij met de eerste weergave verft in plaats van seconden later
+  // (op zoeken was hij voor een nieuwe bezoeker de LCP: 3,3 s in het lab, taak 8). Het script uit lib/cookie-keuze.ts
+  // verbergt hem dan al voor wie gekozen heeft; daarna beslist deze component. Zelfde opbouw, dus React hergebruikt
+  // het element en er komt geen tweede verf bij.
+  const early = !mounted;
 
   // Hoogte van de balk als CSS-variabele (--cookie-banner-h), zodat zwevende panelen (het kaartpaneel) erboven blijven
   // in plaats van eronder te verdwijnen (kaartronde 30 november 2026)
@@ -72,7 +78,7 @@ export function CookieBanner() {
     };
   }, [visible]);
 
-  if (!visible) return null;
+  if (!visible && !early) return null;
 
   const close = (a: boolean) => {
     save(a);
@@ -88,6 +94,7 @@ export function CookieBanner() {
       role="dialog"
       aria-modal="false"
       aria-labelledby="cookie-titel"
+      {...(early ? { [EARLY_BANNER_ATTR]: "" } : {})}
       // Een balk over de volle breedte met een haarlijn, direct boven de navigatie; geen zwevend kaartje (besluit eigenaar
       // 30 oktober 2026)
       className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-50 max-h-[70vh] overflow-y-auto border-t border-line bg-surface lg:bottom-0"
