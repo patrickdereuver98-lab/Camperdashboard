@@ -366,6 +366,11 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   Verdachte prijzen apart ("Nagekeken door beheer"), en migratie `20261209080000_verdachte_prijs_nagekeken.sql` laat
   `private.plekken_tellen()` hetzelfde tellen (herbouwtest `13_verdachte_prijs_nagekeken`). Migratie live na
   samenvoegen. 🟡
+- Toeslagen na herlezing (backlog 35, 9 december): 18 plekken in de bron nagelezen, bij 9 toeslagen (en 4 prijzen) live
+  rechtgezet met citaat ([verslag](../data/toeslagen-2026-12-09.md), back-up `private.toeslagen_20261209`). Migratie
+  `20261209110000_toeslagen_niet_stil_wissen.sql`: vindt een lezing nog een prijs maar geen enkele toeslag meer, dan
+  blijven de toeslagen en wordt het wissen een voorstel in de Triage Inbox (herbouwtest `14_toeslagen_niet_stil_wissen`).
+  Migratie live na samenvoegen. 🟡
 - A2 Statusbalk (sprintplan, 8 december): vijf lampjes bovenin het Overzicht (site, laatste lezing, back-up, deploy,
   fouten in 24 uur), groen, oranje, rood of grijs, altijd met reden; zonder bron grijs "Geen gegevens". Regels en
   termijnen in `web/src/lib/admin-status.ts` (lezing 24/48 uur zoals de bewaking, back-up wekelijks: 8/15 dagen, site
