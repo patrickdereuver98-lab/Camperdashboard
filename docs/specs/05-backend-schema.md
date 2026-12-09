@@ -355,6 +355,10 @@ voorstel per plek, veld en waarde). Het slot zelf zetten gebeurt via `private.lo
 Een kernfeit verdwijnt nooit stil: vindt een nieuwe lezing geen vertrekregel (migratie `20261120500000`) of geen prijs,
 seizoen of open hele jaar (migratie `20261203100000`, README 151) terwijl de vorige lezing die wel vond, dan blijft de
 waarde staan en zet `apply_scrape` het wissen als voorstel (bron `pipeline`, nieuw = leeg) in `updates_queue`.
+Ook toeslagen verdwijnen niet stil bij een blijvende prijs: noemt een nieuwe lezing nog een prijs (of blijft de prijs
+staan) maar geen enkele toeslag meer, dan blijft `price_extras` staan met een voorstel om te wissen (migratie
+`20261209110000`, backlog 35). `private.apply_queue_row` accepteert `price_extras` alleen voor dat voorstel; het staat
+bewust niet in `private.queue_fields()`.
 Staat de scraper stil, dan zegt `health()` waarom: `scrape_paused` (taken `scrape` en `scrape-refresh` uit) en
 `rem_paused_at` (laatste pauze door de herlees-rem in `app_logs`), migratie `20261203200000`, README 155.
 
