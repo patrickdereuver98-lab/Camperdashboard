@@ -2,7 +2,7 @@
 // telt niet, een melding met antwoord is nooit te laat, en andere tickets krijgen geen termijn.
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { SUPPORT_SOORTEN, isMelding, isTeLaat, meldingStand, nlDatum, uitersteDatum, type MeldingTicket } from "../src/lib/admin-termijn.ts";
+import { SUPPORT_SOORTEN, feestdagen, isMelding, isTeLaat, meldingStand, nlDatum, uitersteDatum, type MeldingTicket } from "../src/lib/admin-termijn.ts";
 
 const t = (iso: string) => Date.parse(iso);
 
@@ -24,8 +24,19 @@ test("uiterste dag is de vijfde werkdag na de dag van binnenkomst", () => {
   assert.equal(uitersteDatum(t("2026-12-13T10:00:00Z")), "2026-12-18");
   // zondag 23:30 UTC is al maandag in Amsterdam → maandag erna
   assert.equal(uitersteDatum(t("2026-12-13T23:30:00Z")), "2026-12-21");
-  // over de jaargrens
-  assert.equal(uitersteDatum(t("2026-12-30T10:00:00Z")), "2027-01-06");
+  // over de jaargrens: 1 januari telt niet → donderdag 7 januari
+  assert.equal(uitersteDatum(t("2026-12-30T10:00:00Z")), "2027-01-07");
+  // rond Kerst: binnen woensdag 23 december; vrijdag 25 december telt niet (24, 28, 29, 30, 31) → donderdag 31 december
+  assert.equal(uitersteDatum(t("2026-12-23T10:00:00Z")), "2026-12-31");
+});
+
+test("feestdagen: Nieuwjaar, tweede paasdag, Koningsdag, Hemelvaart, tweede pinksterdag en Kerst", () => {
+  // Pasen 2027 is 28 maart
+  assert.deepEqual([...feestdagen(2027)].sort(), ["2027-01-01", "2027-03-29", "2027-04-27", "2027-05-06", "2027-05-17", "2027-12-25", "2027-12-26"]);
+  // Pasen 2026 is 5 april; Koningsdag 2025 viel op zondag → 26 april
+  assert.ok(feestdagen(2026).has("2026-04-06"));
+  assert.ok(feestdagen(2026).has("2026-05-14"));
+  assert.ok(feestdagen(2025).has("2025-04-26"));
 });
 
 test("te laat pas de dag na de uiterste dag, en nooit met antwoord", () => {

@@ -165,7 +165,8 @@ test.describe("beheer: kop en zones", () => {
 
   test("Support-zone: per soort aantal en oudste, 'te laat' alleen bij meldingen", async ({ page }) => {
     let vraag = "";
-    await page.route(`${SUPABASE}/rest/v1/tickets**`, (r) => ((vraag = r.request().url()), r.fulfill({ json: TICKETS })));
+    let vragen = 0;
+    await page.route(`${SUPABASE}/rest/v1/tickets**`, (r) => ((vraag = r.request().url()), vragen++, r.fulfill({ json: TICKETS })));
     await page.goto("/admin");
     const zone = page.getByRole("region", { name: "Support" });
     const rijen = zone.locator("section", { has: page.getByRole("heading", { name: "Per soort" }) }).getByRole("link");
@@ -184,6 +185,12 @@ test.describe("beheer: kop en zones", () => {
     expect(decodeURIComponent(vraag).replaceAll("+", " ")).toContain("status=in.(open,in-behandeling,wacht-op-klant)");
     // Zonenavigatie telt het open support-werk (2 + 0 + 3 + 12)
     await expect(page.getByRole("navigation", { name: "Zones op deze pagina" }).getByRole("link", { name: /Support/ })).toContainText("17");
+    // Vernieuwen haalt ook de meldingen opnieuw op (nieuwe generated_at), anders oude antwoorden tegen een nieuwe tijd
+    const voor = vragen;
+    await page.route(`${SUPABASE}/rest/v1/rpc/admin_dashboard**`, (r) => r.fulfill({ json: { ...DASHBOARD, generated_at: new Date().toISOString() } }));
+    await page.getByRole("button", { name: "Vernieuwen" }).click();
+    await expect.poll(() => vragen).toBeGreaterThan(voor);
+    await expect(rijen.nth(0)).toContainText("1 te laat");
     await rijen.nth(0).click();
     await expect(page).toHaveURL(/\/admin\/support$/);
   });

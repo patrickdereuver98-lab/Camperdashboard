@@ -7,11 +7,15 @@
  * soorten (vragen, reviews, foto's, inzendingen, voorstellen) staat nergens een termijn (open vraag P17 in de backlog);
  * daar tonen we alleen het aantal en de oudste.
  *
- * Werkdagen zijn maandag tot en met vrijdag in Nederlandse tijd. Feestdagen tellen we (nog) mee als werkdag: dat maakt de
- * termijn rond Kerst en Nieuwjaar eerder "te laat", nooit later. Strenger is hier veiliger dan te laat zijn.
+ * Werkdagen zijn maandag tot en met vrijdag in Nederlandse tijd, zonder de algemeen erkende feestdagen die op een
+ * doordeweekse dag vallen (Nieuwjaarsdag, tweede paasdag, Koningsdag, Hemelvaartsdag, tweede pinksterdag, eerste en
+ * tweede kerstdag). Goede Vrijdag en Bevrijdingsdag tellen als werkdag: dat maakt de termijn hoogstens eerder "te laat".
  */
 
 const TZ = "Europe/Amsterdam";
+
+/** Hoogstens zoveel open meldingen halen we op; bij precies zoveel is de telling mogelijk onvolledig */
+export const MELDING_LIMIET = 200;
 
 /** Werkdagen om te reageren op een melding via Meld inhoud (`/melden`, voorwaarden §7) */
 export const MELDING_WERKDAGEN = 5;
@@ -40,6 +44,32 @@ function plusDagen(datum: string, n: number): Date {
   return d;
 }
 
+/** Paaszondag (jjjj-mm-dd) volgens de Gregoriaanse kalender (anonieme algoritme, Meeus) */
+export function paaszondag(jaar: number): string {
+  const a = jaar % 19, b = Math.floor(jaar / 100), c = jaar % 100;
+  const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const maand = Math.floor((h + l - 7 * m + 114) / 31), dag = ((h + l - 7 * m + 114) % 31) + 1;
+  return `${jaar}-${String(maand).padStart(2, "0")}-${String(dag).padStart(2, "0")}`;
+}
+
+/** Feestdagen in een jaar die geen werkdag zijn (jjjj-mm-dd) */
+export function feestdagen(jaar: number): Set<string> {
+  const pasen = paaszondag(jaar);
+  const rel = (n: number) => plusDagen(pasen, n).toISOString().slice(0, 10);
+  // Koningsdag: 27 april, op zondag 26 april
+  const koning = new Date(`${jaar}-04-27T12:00:00Z`).getUTCDay() === 0 ? `${jaar}-04-26` : `${jaar}-04-27`;
+  return new Set([`${jaar}-01-01`, rel(1), koning, rel(39), rel(50), `${jaar}-12-25`, `${jaar}-12-26`]);
+}
+
+/** Is deze kalenderdatum een werkdag (geen weekend, geen feestdag)? */
+export function isWerkdag(d: Date): boolean {
+  const wd = d.getUTCDay();
+  if (wd === 0 || wd === 6) return false;
+  return !feestdagen(d.getUTCFullYear()).has(d.toISOString().slice(0, 10));
+}
+
 /**
  * De laatste dag (jjjj-mm-dd, Nederlandse tijd) om te reageren: de n-de werkdag na de dag van binnenkomst. Binnen op
  * maandag → de maandag erna; binnen op zaterdag → de vrijdag erna.
@@ -52,8 +82,7 @@ export function uitersteDatum(binnenMs: number, werkdagen = MELDING_WERKDAGEN): 
   while (teller < werkdagen) {
     stap++;
     d = plusDagen(start, stap);
-    const wd = d.getUTCDay();
-    if (wd !== 0 && wd !== 6) teller++;
+    if (isWerkdag(d)) teller++;
   }
   return d.toISOString().slice(0, 10);
 }

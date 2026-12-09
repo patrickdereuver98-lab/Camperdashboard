@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/icons";
-import { MELDING_PREFIX, MELDING_WERKDAGEN, OPEN_TICKET, SUPPORT_SOORTEN, meldingStand, type MeldingTicket } from "@/lib/admin-termijn";
+import { MELDING_LIMIET, MELDING_PREFIX, MELDING_WERKDAGEN, OPEN_TICKET, SUPPORT_SOORTEN, meldingStand, type MeldingTicket } from "@/lib/admin-termijn";
 import { Panel, ago } from "./dashboard-parts";
 import { db, useQuery } from "./ui";
 
@@ -10,7 +10,7 @@ import { db, useQuery } from "./ui";
  * A4 (sprintplan 8 december 2026, backlog taak 18): de Support-zone van de beheer-startpagina. Per soort het aantal en de
  * oudste, uit de wachtrijen van `admin_dashboard()` (geen extra aanroep). Alleen voor meldingen via Meld inhoud bestaat
  * een termijn ("uiterlijk binnen 5 werkdagen", /melden en voorwaarden §7); daarvoor één kleine vraag aan `tickets`
- * (hoogstens 200 open meldingen, met de berichten om te zien of er al geantwoord is). Regels in src/lib/admin-termijn.ts.
+ * (hoogstens MELDING_LIMIET open meldingen, met de berichten om te zien of er al geantwoord is). Regels in src/lib/admin-termijn.ts.
  * De andere soorten krijgen geen "te laat" tot er een termijn is vastgelegd (P17).
  */
 
@@ -29,10 +29,13 @@ export function SupportZone({ queues, incoming, now }: { queues: Queue[]; incomi
         .in("status", [...OPEN_TICKET])
         .like("subject", `${MELDING_PREFIX}%`)
         .order("created_at", { ascending: true })
-        .limit(200),
-    [],
+        .limit(MELDING_LIMIET),
+    // Opnieuw ophalen bij Vernieuwen (nieuwe generated_at), anders oude antwoorden tegen een nieuwe tijd (code-review A4)
+    [now],
   );
-  const stand = meldingen.data ? meldingStand(meldingen.data as unknown as MeldingTicket[], now) : null;
+  const rijenMeldingen = meldingen.data as unknown as MeldingTicket[] | null;
+  const stand = rijenMeldingen ? meldingStand(rijenMeldingen, now) : null;
+  const afgekapt = (rijenMeldingen?.length ?? 0) >= MELDING_LIMIET;
 
   const perKey = new Map(queues.map((q) => [q.key, q]));
   const rijen = SUPPORT_SOORTEN.map((s) => ({ ...s, q: perKey.get(s.key) ?? null }));
@@ -64,7 +67,7 @@ export function SupportZone({ queues, incoming, now }: { queues: Queue[]; incomi
                     <span className="block text-sm text-muted">
                       {n === null ? "Geen telling in het dashboard" : n ? `Oudste ${ago(r.q!.oldest, now)}` : r.hint}
                     </span>
-                    {r.key === "support" && <MeldingRegel stand={stand} fout={meldingen.error} now={now} />}
+                    {r.key === "support" && <MeldingRegel stand={stand} fout={meldingen.error} now={now} afgekapt={afgekapt} />}
                   </span>
                   <span className={`shrink-0 font-display text-h3 font-semibold tabular-nums ${n ? "" : "text-muted"}`}>{n === null ? "–" : nf.format(n)}</span>
                   <Icon name="chevronRight" size={18} className="shrink-0 text-muted" />
@@ -105,7 +108,7 @@ export function SupportZone({ queues, incoming, now }: { queues: Queue[]; incomi
 }
 
 /** Stand van de meldingen via Meld inhoud onder de regel Vragen en meldingen. Zonder gegevens geen termijn, wel de reden. */
-function MeldingRegel({ stand, fout, now }: { stand: ReturnType<typeof meldingStand> | null; fout: string | null; now: number }) {
+function MeldingRegel({ stand, fout, now, afgekapt }: { stand: ReturnType<typeof meldingStand> | null; fout: string | null; now: number; afgekapt: boolean }) {
   if (fout) return <span className="block text-sm text-muted">Termijn van meldingen niet op te halen</span>;
   if (!stand) return null;
   if (!stand.open) return <span className="block text-sm text-muted">Geen open meldingen via Meld inhoud</span>;
@@ -115,6 +118,7 @@ function MeldingRegel({ stand, fout, now }: { stand: ReturnType<typeof meldingSt
   return (
     <span className={`block text-sm ${stand.teLaat ? "text-alert" : "text-ink-2"}`}>
       {zin} · antwoord binnen {MELDING_WERKDAGEN} werkdagen
+      {afgekapt && ` · alleen de oudste ${MELDING_LIMIET} geteld`}
     </span>
   );
 }
