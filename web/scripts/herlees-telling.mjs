@@ -6,6 +6,10 @@
 //       naast de live plek, de stealth-wachtrij en de wissende voorstellen in de Triage Inbox, en telt per kernfeit
 //       wat erbij kwam, wat veranderde en wat verdween. Lat (sprintplan B1): hoogstens 3% van de gelezen plekken
 //       met een gewist kernfeit. Een voorstel om te wissen telt mee: dat is een lezing die een kernfeit kwijt is.
+//       Een voorstel dat apply_scrape later zelf afwijst (de site noemt het veld weer) telt niet. De noemer is het
+//       aantal plekken dat zonder fout gelezen is. Bron 'pipeline' omvat ook de gewone scraper; die slaat plekken met
+//       een geslaagde stealth-lezing over, maar een voorstel is niet hard aan de stealth-lezer toe te schrijven.
+//       apply_scrape maakt geen tweede wis-voorstel als er al één openstaat: zulke plekken staan apart als bovengrens.
 //
 // Geen persoonsgegevens: het script leest alleen id, status en de kernvelden, nooit e-mail of telefoon.
 import { execFileSync } from "node:child_process";
@@ -31,10 +35,14 @@ export function tellingSql(tabel) {
        q.last_error as fout,
        coalesce((select jsonb_agg(distinct u.field_changed) from public.updates_queue u
                   where u.place_id = b.place_id and u.created_at >= b.snap_at and u.source = 'pipeline'
-                    and u.new_value = 'null'::jsonb), '[]'::jsonb) as voorstel_wissen,
+                    and u.status <> 'rejected' and u.new_value = 'null'::jsonb), '[]'::jsonb) as voorstel_wissen,
        coalesce((select jsonb_agg(distinct u.field_changed) from public.updates_queue u
                   where u.place_id = b.place_id and u.created_at >= b.snap_at and u.source = 'pipeline'
-                    and u.new_value <> 'null'::jsonb), '[]'::jsonb) as voorstel_wijzigen
+                    and u.status <> 'rejected' and u.new_value <> 'null'::jsonb), '[]'::jsonb) as voorstel_wijzigen,
+       coalesce((select jsonb_agg(distinct u.field_changed) from public.updates_queue u
+                  where u.place_id = b.place_id and u.created_at < b.snap_at and u.source = 'pipeline'
+                    and u.new_value = 'null'::jsonb
+                    and (u.status = 'pending' or u.decided_at >= b.snap_at)), '[]'::jsonb) as wis_vooraf
   from ${tabel} b
   join public.places p on p.id = b.place_id
   left join private.stealth_queue q on q.place_id = b.place_id
@@ -47,11 +55,11 @@ const leeg = (v) => v === null || v === undefined;
 /**
  * @typedef {{ place_id: string, reason: string, status_voor: string, status_na: string,
  *   voor: Record<string, unknown>, na: Record<string, unknown>, gelezen: boolean, fout: string | null,
- *   voorstel_wissen: string[], voorstel_wijzigen: string[] }} Rij
+ *   voorstel_wissen: string[], voorstel_wijzigen: string[], wis_vooraf?: string[] }} Rij
  */
 
 /**
- * Telt de uitkomst van een herlees-portie. Alleen gelezen plekken (wachtrij afgerond na de back-up) tellen in de noemer.
+ * Telt de uitkomst van een herlees-portie. De noemer van de lat: plekken die na de back-up zonder fout gelezen zijn.
  * @param {Rij[]} rijen
  */
 export function telling(rijen) {
@@ -64,9 +72,12 @@ export function telling(rijen) {
     gepubliceerd_voor: 0,
     gelezen: 0,
     gelezen_met_fout: 0,
+    gelezen_zonder_fout: 0,
     open: 0,
     met_nieuw_kernfeit: 0,
     met_gewist_kernfeit: 0,
+    /** Gelezen plekken met een kernveld dat vóór de portie al een open wis-voorstel had (niet zichtbaar in de telling) */
+    met_open_wisvoorstel_vooraf: 0,
     nieuwe_vertrekregel: 0,
     nieuwe_prijs: 0,
     concept_naar_gepubliceerd: 0,
@@ -88,6 +99,8 @@ export function telling(rijen) {
     }
     uit.gelezen++;
     if (r.fout) uit.gelezen_met_fout++;
+    else uit.gelezen_zonder_fout++;
+    if (r.wis_vooraf?.some((f) => KERN.includes(f))) uit.met_open_wisvoorstel_vooraf++;
     let nieuw = false;
     let gewist = false;
     for (const f of VELDEN) {
@@ -113,7 +126,7 @@ export function telling(rijen) {
     if (nieuw) uit.met_nieuw_kernfeit++;
     if (gewist) uit.met_gewist_kernfeit++;
   }
-  const aandeel = uit.gelezen ? uit.met_gewist_kernfeit / uit.gelezen : null;
+  const aandeel = uit.gelezen_zonder_fout ? uit.met_gewist_kernfeit / uit.gelezen_zonder_fout : null;
   return { ...uit, aandeel_gewist: aandeel, binnen_lat: aandeel === null ? null : aandeel <= LAT };
 }
 
@@ -121,9 +134,10 @@ export function telling(rijen) {
 export function verslag(t) {
   const pct = (/** @type {number} */ n, /** @type {number} */ d) => (d ? `${((100 * n) / d).toFixed(1).replace(".", ",")}%` : "–");
   const regels = [
-    `Portie: ${t.totaal} plekken (${t.gepubliceerd_voor} gepubliceerd vooraf); gelezen ${t.gelezen}, nog open ${t.open}, gelezen met fout ${t.gelezen_met_fout}.`,
-    `Nieuw kernfeit: ${t.met_nieuw_kernfeit} plekken (${pct(t.met_nieuw_kernfeit, t.gelezen)}); nieuwe vertrekregel ${t.nieuwe_vertrekregel}, nieuwe prijs ${t.nieuwe_prijs}.`,
-    `Gewist kernfeit (gewist of voorstel om te wissen; toeslagen tellen niet mee): ${t.met_gewist_kernfeit} plekken (${pct(t.met_gewist_kernfeit, t.gelezen)}); lat 3%: ${t.binnen_lat === null ? "nog niets gelezen" : t.binnen_lat ? "gehaald" : "NIET gehaald"}.`,
+    `Portie: ${t.totaal} plekken (${t.gepubliceerd_voor} gepubliceerd vooraf); gelezen ${t.gelezen}, nog open ${t.open}, gelezen met fout ${t.gelezen_met_fout}, zonder fout ${t.gelezen_zonder_fout}.`,
+    `Nieuw kernfeit: ${t.met_nieuw_kernfeit} plekken (${pct(t.met_nieuw_kernfeit, t.gelezen_zonder_fout)}); nieuwe vertrekregel ${t.nieuwe_vertrekregel}, nieuwe prijs ${t.nieuwe_prijs}.`,
+    `Gewist kernfeit (gewist of voorstel om te wissen; toeslagen tellen niet mee): ${t.met_gewist_kernfeit} plekken (${pct(t.met_gewist_kernfeit, t.gelezen_zonder_fout)}); lat 3%: ${t.binnen_lat === null ? "nog niets gelezen" : t.binnen_lat ? "gehaald" : "NIET gehaald"}.`,
+    `Bovengrens: nog ${t.met_open_wisvoorstel_vooraf} gelezen plekken hadden vooraf al een open wis-voorstel voor een kernveld (een tweede voorstel komt er dan niet bij).`,
     `Status: concept → gepubliceerd ${t.concept_naar_gepubliceerd}, gepubliceerd → concept ${t.gepubliceerd_naar_concept}.`,
     "",
     "| Veld | Gevuld | Gewijzigd | Gewist | Voorstel wissen | Voorstel wijzigen |",

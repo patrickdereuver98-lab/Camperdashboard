@@ -23,6 +23,8 @@ test("tellingSql: alleen een tabel private.herlees_jjjjmmdd, geen contactvelden"
   assert.match(sql, /from private\.herlees_20261209 b/);
   assert.match(sql, /'departure', to_jsonb\(b\.departure\)/);
   assert.match(sql, /u\.created_at >= b\.snap_at/);
+  assert.match(sql, /u\.status <> 'rejected'/);
+  assert.match(sql, /as wis_vooraf/);
   assert.doesNotMatch(sql, /email|phone/);
   assert.throws(() => tellingSql("public.places"), /Ongeldige tabel/);
   assert.throws(() => tellingSql("private.herlees_20261209; drop table x"), /Ongeldige tabel/);
@@ -37,10 +39,13 @@ test("telling: gevuld, gewijzigd, gewist en voorstellen per veld; open telt niet
     rij({ place_id: "d", voor: { ...leeg, price_eur: 15 }, na: { ...leeg, price_eur: 15 }, voorstel_wissen: ["price_eur"] }),
     rij({ place_id: "e", gelezen: false, voor: { ...leeg, price_eur: 9 }, na: { ...leeg } }),
     rij({ place_id: "f", fout: "geblokkeerd: 403", status_voor: "concept", status_na: "concept" }),
+    rij({ place_id: "g", wis_vooraf: ["departure"] }),
   ]);
-  assert.equal(t.totaal, 6);
-  assert.equal(t.gepubliceerd_voor, 5);
-  assert.equal(t.gelezen, 5);
+  assert.equal(t.totaal, 7);
+  assert.equal(t.gepubliceerd_voor, 6);
+  assert.equal(t.gelezen, 6);
+  assert.equal(t.gelezen_zonder_fout, 5, "f is met een fout afgesloten en telt niet in de noemer");
+  assert.equal(t.met_open_wisvoorstel_vooraf, 1);
   assert.equal(t.open, 1);
   assert.equal(t.gelezen_met_fout, 1);
   assert.equal(t.per_veld.departure.gevuld, 1);
@@ -53,6 +58,8 @@ test("telling: gevuld, gewijzigd, gewist en voorstellen per veld; open telt niet
   assert.equal(t.met_nieuw_kernfeit, 1);
   assert.equal(t.met_gewist_kernfeit, 2, "c (gewist) en d (voorstel om te wissen)");
   assert.equal(t.aandeel_gewist, 2 / 5);
+  // Een fout gelezen plek drukt het aandeel niet
+  assert.equal(telling([rij({ fout: "time-out" })]).aandeel_gewist, null);
   assert.equal(t.binnen_lat, false);
 });
 
@@ -77,7 +84,8 @@ test("telling: lat van 3% en statuswissels", () => {
 
 test("verslag: leesbare samenvatting met tabel per veld", () => {
   const tekst = verslag(telling([rij({ place_id: "a", na: { ...leeg, price_eur: 18 } }), rij({ place_id: "b", status_na: "concept" })]));
-  assert.match(tekst, /gelezen 2, nog open 0/);
+  assert.match(tekst, /gelezen 2, nog open 0, gelezen met fout 0, zonder fout 2/);
+  assert.match(tekst, /Bovengrens: nog 0 gelezen plekken/);
   assert.match(tekst, /nieuwe prijs 1/);
   assert.match(tekst, /lat 3%: gehaald/);
   assert.match(tekst, /\| `price_eur` \| 1 \| 0 \| 0 \| 0 \| 0 \|/);
