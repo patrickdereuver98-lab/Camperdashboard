@@ -1,7 +1,7 @@
 // Beheer, Plekken: verdachte prijzen (R47) en de site-cache verversen na opslaan.
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { revalidatePlaces, suspiciousRows, type PriceRow } from "../src/app/admin/plekken/price-review.ts";
+import { priceChecked, revalidatePlaces, suspiciousRows, type PriceRow } from "../src/app/admin/plekken/price-review.ts";
 
 const row = (o: Partial<PriceRow>): PriceRow => ({ id: o.name ?? "x", name: "Plek", town: null, kind: "camperplaats", price_eur: 10, price_note: null, ...o });
 
@@ -20,6 +20,24 @@ test("suspiciousRows: lage campingprijs en grote vanaf-spreiding, laagste prijs 
   );
   assert.match(rows[0].reason, /onder € 8/);
   assert.match(rows[1].reason, /vanaf-prijs/);
+});
+
+test("suspiciousRows: een prijs die beheer heeft vastgezet is nagekeken (B6), de rest blijft open", () => {
+  const rows = suspiciousRows([
+    row({ name: "Camping Nagekeken", kind: "camping", price_eur: 5, beheer: ["dogs", "price_eur"] }),
+    row({ name: "Camping Open", kind: "camping", price_eur: 6, beheer: ["dogs"] }),
+    row({ name: "Camping Zonder slot", kind: "camping", price_eur: 7 }),
+  ]);
+  assert.deepEqual(
+    rows.map((r) => [r.name, r.checked]),
+    [["Camping Nagekeken", true], ["Camping Open", false], ["Camping Zonder slot", false]],
+  );
+});
+
+test("priceChecked: alleen een lijst met price_eur telt", () => {
+  assert.equal(priceChecked(["price_eur"]), true);
+  assert.equal(priceChecked(["price_extras", "price_eur"]), true);
+  for (const x of [undefined, null, [], ["price_note"], "price_eur", { price_eur: true }]) assert.equal(priceChecked(x), false);
 });
 
 test("revalidatePlaces: POST met Bearer-token en tag places", async () => {

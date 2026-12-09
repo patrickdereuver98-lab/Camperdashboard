@@ -69,7 +69,9 @@ test("nieuw per dag: een dag zonder nieuwe plek is 0", () => {
 });
 
 test("de SQL van de dagstand telt verdachte prijzen met dezelfde regel als price-check.ts", () => {
-  const sql = readFileSync(new URL("../supabase/migrations/20261209040000_plekken_dagstand.sql", import.meta.url), "utf8");
+  // De nieuwste definitie van private.plekken_tellen() (B6: nagekeken prijzen tellen niet, zoals priceChecked)
+  const sql = readFileSync(new URL("../supabase/migrations/20261209080000_verdachte_prijs_nagekeken.sql", import.meta.url), "utf8");
+  assert.ok(sql.includes("not coalesce(jsonb_typeof(p.sources -> 'beheer') = 'array' and p.sources -> 'beheer' ? 'price_eur', false)"), "nagekeken prijzen tellen mee in de dagstand");
   const getal = (re: RegExp) => Number(re.exec(sql)?.[1]);
   assert.equal(getal(/price_eur\s*<\s*([\d.]+)\)/), SUSPICIOUS_CAMPING_PRICE);
   assert.equal(getal(/hoog\s*\/\s*nullif\(v\.laag,\s*0\)\s*>\s*([\d.]+)\)/), SUSPICIOUS_RANGE_FACTOR);
