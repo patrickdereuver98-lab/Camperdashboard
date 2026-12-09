@@ -51,3 +51,38 @@ na de route als een dag te lang is (`e2e/mijn-reis-laden.spec.ts` legt beide vas
 - Productie is pas te meten als de wijziging op `main` staat (P21). Daarna:
   `node web/scripts/lab-meting.mjs https://camperdashboard.vercel.app 5 --paginas=/mijn-reis --reis`.
 - Een lab in een cloud-container is geen echte telefoon (LANCERING 3.2).
+
+## Deel 2 (9 december, avond): slepen pas na het laden
+
+Taak 7 deel 2. `motion` (50,4 kB gecomprimeerd) zat in de code die Mijn reis nodig heeft vóór de lijst kan verschijnen,
+alleen voor het slepen van stops. Nu:
+
+1. **De lijst begint als gewone `<ol>`** met dezelfde `<li>`'s en klassen; de pijltjes, nachten, notities en het
+   weghalen werken meteen. Het slepen zit in een eigen bestand (`mijn-reis/stop-drag.tsx`).
+2. **Slepen komt binnen na `load`, op een rustig moment** (`lib/after-load.ts`: `requestIdleCallback`, in Safari na
+   0,5 s; hangt `load` op een trage foto, dan na 5 s), of meteen als je de lijst aanraakt of met de muis op een greep
+   komt. Daarna wordt de lijst één keer opnieuw
+   opgebouwd als sleepbare lijst (`data-sleep="klaar"` op de `<ol>`).
+3. **Wat je typt en waar je bent gaat niet verloren:** staat er een notitie open, dan wacht die wissel tot je hem
+   sluit; staat de toetsenbordfocus in de lijst, dan wacht hij tot je de lijst verlaat (behalve als je een greep pakt).
+4. **Zonder bereik** en zonder de code in de cache: geen slepen, de pijltjes blijven werken; bij de volgende aanraking
+   van een greep probeert hij het opnieuw.
+
+Bewijs dat motion uit het begin is: in de build laadt `/mijn-reis` vóór `load` 15 scripts, waarvan het motion-bestand
+er één was; na de wijziging 14, en het motion-bestand komt ±0,4 s na `load`. `tests/mijn-reis-motion.test.ts` loopt de
+statische imports vanaf `page.tsx` na en faalt als motion er weer in komt (op de oude code: via `trip-app.tsx`).
+
+Lokaal (offline build, zelfde machine, mediaan van 5 runs; één ronde vóór, drie na, de derde na de reviewpunten):
+
+| Stand | LCP vóór | LCP na | TBT vóór | TBT na | CLS | axe |
+|---|---|---|---|---|---|---|
+| Reis met 5 stops (`--reis`) | **2.888** | **2.600, 2.520 en 2.532** | 346 | 260, 247 en 215 | 0,003 → 0,003 | 0 |
+| Reis met 5 stops, eerste bezoek | | 2.552 | | 223 | 0,003 | 0 |
+| Lege reis, terugkerend | 2.648 | 2.544 | 215 | 236 | 0,000 | 0 |
+
+**Lat van 2,5 s: nog net niet aangetoond.** De wijziging haalt ±0,3 s van de reis met stops af en brengt hem op
+2,5 tot 2,6 s; tussen rondes schommelt deze container ±0,1 s (de 2.664 ms na deel 1 vanochtend tegen 2.888 ms nu, op
+dezelfde code). Wat er vóór `load` overblijft is ±216 kB gecomprimeerd: React en Next (±118 kB), de gedeelde
+site-code en de app van Mijn reis zelf (±26 kB). Verder omlaag vraagt de app zelf kleiner te maken (onderdelen die pas
+op een tab nodig zijn, zoals Kaart, Kosten en Uitgaven, apart laden); dat is een nieuwe taak, geen deel van deze.
+Opnieuw meten op productie na de release (P21).
