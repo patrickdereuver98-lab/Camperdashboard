@@ -87,6 +87,12 @@ Als 16 tot en met 14 geblokkeerd zijn (zie hierboven): taak **15**, zoek zelf de
 
 ## Opgemerkt (nog niet ingepland)
 
+- Gedaan op 9 december (bouwer 05:00): taak 16 rest, **steekproef 3** ([verslag](data/steekproef-2026-12-09.md),
+  draft-PR naar `acceptatie`). Vast 17 van 17, Zonder vertrektijd 9 van 9; rondes 2 en 3 samen vast 94% (82 tot 98%).
+  Drie live waarden rechtgezet met back-up `private.d1_steekproef_20261209` (Bruinsbergen vertrek leeg, Molecaten
+  Kuierpad en Halfweg aankomst). De vier waarden uit de droge proef waren al afgehandeld (pipeline v82). Volgende
+  ronde na de herlees-portie (taak 19), met de telling over meerdere trekkingen.
+
 - **Triage Inbox:** 380 wachtende voorstellen, zie P22. Het getal komt uit `public.updates_queue` (live, 9 december 05:00 UTC).
 - **Statusbalk:** back-up en deploy blijven grijs "Geen gegevens" tot P13 (nooit een verzonnen datum). De migratie
   `20261208230000_statusbalk` staat sinds 9 december live.

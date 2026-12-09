@@ -5,8 +5,8 @@
 //       Trekt gelaagd uit de gepubliceerde plekken met een getoonde vertrekregel en een website: laag "vast"
 //       (vaste vertrektijd) en laag "vrij_per24" (Zonder vertrektijd). Volgorde = md5(id || zaad), dus herhaalbaar.
 //       Plekken uit eerdere steekproeven (JSON met een veld slug) gaan eruit. Schrijft JSON naar stdout (via sql.sh).
-//   node web/scripts/steekproef.mjs telling <steekproef.json> <uitkomst.json> [...]
-//       Telt de oordelen per laag en geeft juistheid = juist / (juist + fout) met een Wilson-interval van 95%.
+//   node web/scripts/steekproef.mjs telling <steekproef.json>[,<steekproef2.json>…] <uitkomst.json> [...]
+//       Telt de oordelen per laag (meerdere rondes opgeteld: trekkingen met komma's, uitkomsten als losse bestanden) en geeft juistheid = juist / (juist + fout) met een Wilson-interval van 95%.
 //       "twijfel" telt apart en gaat niet in de noemer; het verslag noemt elke twijfel bij naam.
 //
 // Geen persoonsgegevens: het script leest en schrijft alleen slug, naam, website en de vertrekvelden.
@@ -73,7 +73,11 @@ from genummerd where (laag = 'vast' and rn <= ${vast}) or (laag = 'vrij_per24' a
  * @returns {{ lagen: (Stand & { laag: string })[], totaal: Stand, ontbreekt: string[] }}
  */
 export function telling(steekproef, uitkomsten) {
-  const laagVan = new Map(steekproef.map((p) => [p.slug, p.laag]));
+  const laagVan = new Map();
+  for (const p of steekproef) {
+    if (laagVan.has(p.slug)) throw new Error(`Plek "${p.slug}" staat dubbel in de steekproef`);
+    laagVan.set(p.slug, p.laag);
+  }
   const gezien = new Set();
   /** @type {Record<string, Record<string, number>>} */
   const perLaag = {};
@@ -134,8 +138,9 @@ function main(argv) {
   }
   if (cmd === "telling") {
     const [s, ...u] = rest;
-    if (!s || !u.length) throw new Error("Gebruik: telling <steekproef.json> <uitkomst.json> [...]");
-    const res = telling(JSON.parse(readFileSync(s, "utf8")), u.flatMap((f) => JSON.parse(readFileSync(f, "utf8"))));
+    if (!s || !u.length) throw new Error("Gebruik: telling <steekproef.json>[,…] <uitkomst.json> [...]");
+    const lees = (f) => JSON.parse(readFileSync(f, "utf8"));
+    const res = telling(s.split(",").flatMap(lees), u.flatMap(lees));
     console.log(tabel(res));
     if (res.ontbreekt.length) console.log(`\nZonder uitkomst: ${res.ontbreekt.join(", ")}`);
     return;
