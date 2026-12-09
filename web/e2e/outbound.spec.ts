@@ -1,4 +1,4 @@
-// Review R45: doorkliks naar website en telefoon tellen als 'outbound' met soort en slug; een route is een eigen 'route'.
+// Review R45: een doorklik naar de website telt als 'outbound' met soort en slug; een route is een eigen 'route'.
 // Sinds R75 staan telefoon en e-mail niet meer in de snapshot (die komen per plek uit place_contact), dus de test kiest
 // een plek met alleen een website (backlog 21).
 import snapshot from "../src/data/snapshot.json";
