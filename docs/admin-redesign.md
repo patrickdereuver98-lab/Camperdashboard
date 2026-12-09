@@ -26,6 +26,23 @@ verandert. Geen schema- of datawijzigingen nodig voor fase 1 en 2.
 | 6 | Marketing en Statistieken: dezelfde kop en bouwstenen; grafieken volgens de dataviz-regels | ✅ 8 dec: kop met uitleg, lege staten met titel, h2 op `text-h3`, navigatie h-11 op alle marketingpagina's (ochtend); `Loading` op Statistieken; beide dagdiagrammen (Statistieken en Marketing > Vindbaarheid) hebben een leesregel bij aanwijzen, pijltjestoetsen (de waarden waren alleen met een muis te lezen) en "Als tabel"; reeks-logica in `lib/admin-stats.ts` met test |
 | 7 | Rollen: support ziet alleen Werk-groep (hangt aan besluit rol support, README #1) | ⬜ |
 
+## Startpagina in zones (A1, 9 december 2026)
+
+Volgorde van boven naar beneden, elk met een h2 en een regel uitleg (`ZONES` in `web/src/lib/admin-kop.ts`):
+
+1. **Kop**: begroeting en datum (Nederlandse tijd, uit `generated_at`), stand ("Alles in orde", storingen of aandachtspunten), Vernieuwen.
+2. **Statusbalk** (A2): vijf lampjes met reden.
+3. **Zonenavigatie**: ankers naar de zones; teller bij Vandaag te doen (open werk) en Gezondheid (problemen).
+4. **Vandaag te doen**: werkvoorraad per wachtrij, grootste eerst.
+5. **Gezondheid**: diensten en API's, geplande taken, fouten en waarschuwingen.
+6. **Plekken**: kerncijfers, recente besluiten, links naar Plekken, Datakwaliteit en Dubbelen (A3 voegt trends toe).
+7. **Support**: binnenkomend (A4 voegt termijnen en de oudste per soort toe).
+8. **Groei**: links naar Statistieken en Marketing; cijfers pas met A7 en alleen met bron.
+9. **Updates**: wat de bouwers doen (A10) en updates van pakketten (A5 voegt GitHub toe).
+10. **Lancering**: dagen tot 1 januari 2027 en links naar het lanceerplan en de backlog (A6 haalt de voortgang uit één bron).
+
+Panelen binnen een zone hebben een h3.
+
 ## Menu (fase 1)
 
 - **Werk:** Overzicht, Inzendingen, Reviews, Support, Foto's, Vertrektijden

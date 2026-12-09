@@ -359,6 +359,14 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   `backup`; herbouwtest `11_statusbalk`, droog geslaagd op live), e2e `admin-statusbalk.spec.ts`. Live toepassen na
   samenvoegen. Back-up en deploy blijven grijs tot `backup.yml` en een deploy-stap zich in `admin_logs` melden
   (workflow, P13 in de backlog). 🟡
+- A1 Kop en zones (sprintplan, 9 december): één kop met begroeting en datum in Nederlandse tijd ("Goedenacht",
+  "Woensdag 9 december 2026, bijgewerkt om 04:04") en de stand ("Alles in orde", "1 storing" of "2 aandachtspunten");
+  daaronder de statusbalk (A2), een zonenavigatie met ankers en zeven zones met een h2 en een regel uitleg: Vandaag te
+  doen (werkvoorraad), Gezondheid (diensten, geplande taken, fouten), Plekken (kerncijfers, besluiten, links), Support
+  (binnenkomend), Groei (links naar Statistieken en Marketing, geen cijfers zonder bron), Updates (autopilot, pakketten)
+  en Lancering (dagen tot 1 januari 2027, links naar het lanceerplan en de backlog). Paneelkoppen zijn nu h3. Regels in
+  `web/src/lib/admin-kop.ts` (test `admin-kop.test.ts`), e2e `admin-overzicht.spec.ts` (volgorde, ankers, axe, 390 px).
+  Geen databasewijziging. A3 tot en met A7 vullen de zones. ✅
 - Gevonden en hersteld: de prijscontrole in Plekken ververste de site-cache via `/api/revalidate`, die niet bestaat
   (nu `/api/admin/revalidate`); de cookiebalk verscheen in beheer.
 
