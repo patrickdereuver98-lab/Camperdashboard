@@ -40,7 +40,7 @@
 
 ## Opgemerkt (nog niet ingepland)
 
-- Gebouwd op 9 december (bouwer 03:00): A1 kop en zones op de beheer-startpagina (draft-PR naar `acceptatie`, geen
+- Gebouwd op 9 december (bouwer 03:00): A1 kop en zones op de beheer-startpagina (draft-PR #252 naar `acceptatie`, geen
   migratie, geen edge function). Volgende dashboardtaak: A3 (Plekken-zone met trends).
 - Gebouwd op 8 december (bouwer 23:00): A2 statusbalk bovenin het Overzicht (PR naar `acceptatie`, migratie
   `20261208230000_statusbalk`). Na samenvoegen: migratie live met `web/scripts/sql.sh -f` en registreren in
