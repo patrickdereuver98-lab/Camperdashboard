@@ -360,6 +360,12 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   prijzen, gelijk aan de weergave in Plekken), test `plekken-trend.test.ts` (ook: SQL-regel gelijk aan `price-check.ts`).
   Live toepassen na samenvoegen; de trend begint op die dag. Deel 2 (de zone tonen, met klik naar de gefilterde lijst)
   volgt na A1 (#252), dat dezelfde pagina ombouwt. 🟡
+- B6 verdachte prijzen (backlog 20, 9 december): de 70 verdachte nachtprijzen in de bron nagelopen en live rechtgezet
+  ([verslag](../data/verdachte-prijzen-2026-12-09.md), back-up `private.b6_prijzen_20261209`). Een prijs met slot in
+  `sources.beheer` telt als nagekeken: `priceChecked()` in `admin/plekken/price-review.ts` zet die in de weergave
+  Verdachte prijzen apart ("Nagekeken door beheer"), en migratie `20261209080000_verdachte_prijs_nagekeken.sql` laat
+  `private.plekken_tellen()` hetzelfde tellen (herbouwtest `13_verdachte_prijs_nagekeken`). Migratie live na
+  samenvoegen. 🟡
 - A2 Statusbalk (sprintplan, 8 december): vijf lampjes bovenin het Overzicht (site, laatste lezing, back-up, deploy,
   fouten in 24 uur), groen, oranje, rood of grijs, altijd met reden; zonder bron grijs "Geen gegevens". Regels en
   termijnen in `web/src/lib/admin-status.ts` (lezing 24/48 uur zoals de bewaking, back-up wekelijks: 8/15 dagen, site

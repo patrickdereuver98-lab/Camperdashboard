@@ -8,7 +8,7 @@ import { FIELD_LABEL, SOURCE_LABEL, formatHistoryValue, revertableIds, type Hist
 import { KIND_LABEL, PROVINCES } from "@/lib/types";
 import { errorMessage, type Database } from "@/lib/supabase-browser";
 import { Badge, Empty, ErrorNote, Loading, PageTitle, Segmented, db, input, primary, secondary, textarea, useQuery, when } from "../ui";
-import { revalidatePlaces, SUSPICIOUS_PREFILTER, suspiciousRows, type PriceRow } from "./price-review";
+import { revalidatePlaces, SUSPICIOUS_PREFILTER, suspiciousRows, type PriceRow, type SuspiciousRow } from "./price-review";
 
 type Row = {
   id: string;
@@ -94,17 +94,20 @@ export default function PlacesAdmin() {
   }, []);
 
   // Verdachte nachtprijzen (R47): een camping onder € 8, of een vanaf-prijs ver onder het hoogste tarief. Vaak een
-  // toeslag of prijs per persoon. Beheer kijkt het na in de bron; verborgen plekken tellen niet mee.
+  // toeslag of prijs per persoon. Beheer kijkt het na in de bron; verborgen plekken tellen niet mee. Een prijs die beheer
+  // heeft vastgezet telt als nagekeken en staat apart (B6).
   const prices = useQuery(async () => {
     const r = await db()
       .from("places")
-      .select("id,name,town,kind,price_eur,price_note")
+      .select("id,name,town,kind,price_eur,price_note,beheer:sources->beheer")
       .neq("status", "hidden")
       .gt("price_eur", 0)
       .or(SUSPICIOUS_PREFILTER)
       .limit(1000);
     return { data: suspiciousRows((r.data ?? []) as PriceRow[]), error: r.error };
   }, []);
+  const openPrices = (prices.data ?? []).filter((r) => !r.checked);
+  const checkedPrices = (prices.data ?? []).filter((r) => r.checked);
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
@@ -116,7 +119,7 @@ export default function PlacesAdmin() {
         options={[
           { value: "plekken", label: "Alle plekken" },
           { value: "nakijken", label: "Handmatig nakijken", count: review.data?.length ?? 0 },
-          { value: "prijzen", label: "Verdachte prijzen", count: prices.data?.length ?? 0 },
+          { value: "prijzen", label: "Verdachte prijzen", count: openPrices.length },
         ]}
       />
       {view === "plekken" && (
@@ -172,29 +175,29 @@ export default function PlacesAdmin() {
       ) : (
         <Empty title="Niets na te kijken">{review.loading ? "Laden…" : "Geen plekken waarvan de website onleesbaar is."}</Empty>
       ))}
-      {view === "prijzen" && (prices.data?.length ? (
+      {view === "prijzen" && (openPrices.length ? (
         <section className="rounded-lg border border-line" data-testid="suspicious-prices" aria-labelledby="prijzen">
           <h2 id="prijzen" className="border-b border-line px-4 py-2 font-semibold">
-            Verdachte prijzen ({prices.data.length})
+            Verdachte prijzen ({openPrices.length})
             <span className="block text-sm font-normal text-muted">Vaak een toeslag of prijs per persoon. Kijk de prijs na in de bron.</span>
           </h2>
-          <ul className="divide-y divide-line">
-            {prices.data.map((r) => (
-              <li key={r.id}>
-                <button onClick={() => setEditing(r.id)} className="flex min-h-11 w-full items-center gap-3 px-4 py-2 text-left hover:bg-sunken">
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold">{r.name}</span>
-                    <span className="block truncate text-sm text-muted">{r.town ?? "plaats onbekend"}: {r.reason}</span>
-                  </span>
-                  <Badge tone="yellow">{eur(r.price_eur)}</Badge>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <PriceList rows={openPrices} onOpen={setEditing} />
         </section>
       ) : (
-        <Empty title="Geen verdachte prijzen">{prices.loading ? "Laden…" : "Alle nachtprijzen lijken te kloppen."}</Empty>
+        !prices.error && <Empty title="Geen verdachte prijzen">{prices.loading ? "Laden…" : "Alle nachtprijzen lijken te kloppen of zijn nagekeken."}</Empty>
       ))}
+      {view === "prijzen" && checkedPrices.length > 0 && (
+        <details className="group rounded-lg border border-line" data-testid="checked-prices">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2 font-semibold [&::-webkit-details-marker]:hidden">
+            Nagekeken door beheer ({checkedPrices.length})
+            <Icon name="chevronDown" size={16} className="transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" />
+          </summary>
+          <p className="px-4 pb-2 text-sm text-muted">
+            Laag, maar zo staat het in de bron (vaak een plaatsprijs met een prijs per persoon erbij). Een nieuwe lezing wordt een voorstel in de Triage Inbox.
+          </p>
+          <PriceList rows={checkedPrices} onOpen={setEditing} />
+        </details>
+      )}
       {view === "plekken" && (loading ? <Loading /> : <p className="text-sm text-muted">{count.toLocaleString("nl-NL")} plekken</p>)}
       {view === "plekken" && !loading && rows.length === 0 ? (
         <Empty title="Geen plekken gevonden">Pas de zoekterm of de filters aan.</Empty>
@@ -228,6 +231,24 @@ export default function PlacesAdmin() {
       </div>}
       {editing && <Editor id={editing} onClose={() => setEditing(null)} onSaved={() => (reload(), review.reload(), prices.reload())} />}
     </div>
+  );
+}
+
+function PriceList({ rows, onOpen }: { rows: SuspiciousRow[]; onOpen: (id: string) => void }) {
+  return (
+    <ul className="divide-y divide-line">
+      {rows.map((r) => (
+        <li key={r.id}>
+          <button onClick={() => onOpen(r.id)} className="flex min-h-11 w-full items-center gap-3 px-4 py-2 text-left hover:bg-sunken">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-semibold">{r.name}</span>
+              <span className="block truncate text-sm text-muted">{r.town ?? "plaats onbekend"}: {r.reason}</span>
+            </span>
+            <Badge tone={r.checked ? "green" : "yellow"}>{eur(r.price_eur)}</Badge>
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 
