@@ -39,13 +39,16 @@ function staticPackages(entry: string) {
   return { packages, files: seen };
 }
 
-test("Mijn reis laadt motion niet statisch", () => {
-  const { packages, files } = staticPackages(join(SRC, "app/(site)/mijn-reis/page.tsx"));
-  assert.ok([...files].some((f) => f.endsWith("stop-list.tsx")), "de walker vindt stop-list.tsx");
-  for (const pkg of ["motion/react", "motion", "framer-motion"]) {
-    assert.equal(packages.has(pkg), false, `${pkg} via ${packages.get(pkg)?.join(" → ")}`);
-  }
-});
+// De pagina zelf en de layouts eromheen (de site-chrome laadt motion alleen lui, via sheet.tsx en deferred.tsx)
+for (const entry of ["app/(site)/mijn-reis/page.tsx", "app/(site)/layout.tsx", "app/layout.tsx"]) {
+  test(`Mijn reis laadt motion niet statisch: ${entry}`, () => {
+    const { packages, files } = staticPackages(join(SRC, entry));
+    if (entry.endsWith("page.tsx")) assert.ok([...files].some((f) => f.endsWith("stop-list.tsx")), "de walker vindt stop-list.tsx");
+    for (const pkg of ["motion/react", "motion", "framer-motion"]) {
+      assert.equal(packages.has(pkg), false, `${pkg} via ${packages.get(pkg)?.join(" → ")}`);
+    }
+  });
+}
 
 test("de walker ziet een statische motion-import wel (stop-drag.tsx)", () => {
   const { packages } = staticPackages(join(SRC, "app/(site)/mijn-reis/stop-drag.tsx"));

@@ -21,7 +21,7 @@ type DragModule = typeof import("./stop-drag");
  * Slepen zit in ./stop-drag (motion, ±50 kB gz) en komt pas binnen na het laden van de pagina, of meteen bij de eerste
  * aanraking van een greep (taak 7 deel 2). Tot dan is de lijst een gewone `<ol>` en werken de pijltjes al.
  */
-const DragContext = createContext<{ mod: DragModule | null; request: () => void; trackEditor: (delta: 1 | -1) => void }>({
+const DragContext = createContext<{ mod: DragModule | null; request: (now?: boolean) => void; trackEditor: (delta: 1 | -1) => void }>({
   mod: null,
   request: () => {},
   trackEditor: () => {},
@@ -32,21 +32,25 @@ export function StopListGroup({ values, onReorder, children }: { values: string[
   const [loaded, setLoaded] = useState<DragModule | null>(null);
   const [mod, setMod] = useState<DragModule | null>(null);
   const [editors, setEditors] = useState(0);
+  // Focus in de lijst (toetsenbord): de wissel zou hem laten wegvallen, dus wachten, tenzij iemand een greep pakt
+  const [focused, setFocused] = useState(false);
+  const [forced, setForced] = useState(false);
   const requested = useRef(false);
-  const request = useCallback(() => {
+  const request = useCallback((now = false) => {
+    if (now) setForced(true);
     if (requested.current) return;
     requested.current = true;
     import("./stop-drag").then(
       (m) => setLoaded(m),
-      // Zonder bereik en nog niet in de cache: de pijltjes werken; bij de volgende aanraking van een greep opnieuw
+      // Zonder bereik en nog niet in de cache: de pijltjes werken; bij de volgende aanraking opnieuw
       () => {
         requested.current = false;
       },
     );
   }, []);
-  useEffect(() => afterLoad(request), [request]);
+  useEffect(() => afterLoad(() => request()), [request]);
   // De wissel bouwt de stops opnieuw op; wacht dus tot er geen notitie meer open staat, anders gaat wat je typt verloren
-  if (loaded && !mod && editors === 0) setMod(loaded);
+  if (loaded && !mod && editors === 0 && (!focused || forced)) setMod(loaded);
   const trackEditor = useCallback((delta: 1 | -1) => setEditors((n) => n + delta), []);
   const ctx = useMemo(() => ({ mod, request, trackEditor }), [mod, request, trackEditor]);
   return (
@@ -56,7 +60,16 @@ export function StopListGroup({ values, onReorder, children }: { values: string[
           {children}
         </mod.DragList>
       ) : (
-        <ol>{children}</ol>
+        <ol
+          // Op een telefoon komt er geen pointerenter vóór de aanraking: elke aanraking van de lijst haalt het slepen al op
+          onPointerDown={() => request()}
+          onFocus={() => setFocused(true)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
+          }}
+        >
+          {children}
+        </ol>
       )}
     </DragContext>
   );
@@ -370,8 +383,8 @@ export function StopItem({
             type="button"
             aria-label={`${s.place.name} verslepen`}
             title="Sleep om te verplaatsen"
-            onPointerEnter={drag.request}
-            onPointerDown={(e) => (startDrag ? startDrag(e) : drag.request())}
+            onPointerEnter={() => drag.request()}
+            onPointerDown={(e) => (startDrag ? startDrag(e) : drag.request(true))}
             className="-my-1 -ml-2 grid min-h-11 w-11 shrink-0 cursor-grab touch-none place-items-center rounded-md text-muted hover:bg-sunken active:cursor-grabbing"
           >
             <Icon name="grip" size={22} strokeWidth={3} />

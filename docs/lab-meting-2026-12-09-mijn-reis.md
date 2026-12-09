@@ -60,9 +60,11 @@ alleen voor het slepen van stops. Nu:
 1. **De lijst begint als gewone `<ol>`** met dezelfde `<li>`'s en klassen; de pijltjes, nachten, notities en het
    weghalen werken meteen. Het slepen zit in een eigen bestand (`mijn-reis/stop-drag.tsx`).
 2. **Slepen komt binnen na `load`, op een rustig moment** (`lib/after-load.ts`: `requestIdleCallback`, in Safari na
-   0,5 s), of meteen als je een greep aanraakt of er met de muis op komt. Daarna wordt de lijst één keer opnieuw
+   0,5 s; hangt `load` op een trage foto, dan na 5 s), of meteen als je de lijst aanraakt of met de muis op een greep
+   komt. Daarna wordt de lijst één keer opnieuw
    opgebouwd als sleepbare lijst (`data-sleep="klaar"` op de `<ol>`).
-3. **Wat je typt gaat niet verloren:** staat er een notitie open, dan wacht die wissel tot je hem sluit.
+3. **Wat je typt en waar je bent gaat niet verloren:** staat er een notitie open, dan wacht die wissel tot je hem
+   sluit; staat de toetsenbordfocus in de lijst, dan wacht hij tot je de lijst verlaat (behalve als je een greep pakt).
 4. **Zonder bereik** en zonder de code in de cache: geen slepen, de pijltjes blijven werken; bij de volgende aanraking
    van een greep probeert hij het opnieuw.
 
@@ -70,11 +72,11 @@ Bewijs dat motion uit het begin is: in de build laadt `/mijn-reis` vóór `load`
 er één was; na de wijziging 14, en het motion-bestand komt ±0,4 s na `load`. `tests/mijn-reis-motion.test.ts` loopt de
 statische imports vanaf `page.tsx` na en faalt als motion er weer in komt (op de oude code: via `trip-app.tsx`).
 
-Lokaal (offline build, zelfde machine, mediaan van 5 runs; één ronde vóór, twee na):
+Lokaal (offline build, zelfde machine, mediaan van 5 runs; één ronde vóór, drie na, de derde na de reviewpunten):
 
 | Stand | LCP vóór | LCP na | TBT vóór | TBT na | CLS | axe |
 |---|---|---|---|---|---|---|
-| Reis met 5 stops (`--reis`) | **2.888** | **2.600 en 2.520** | 346 | 260 en 247 | 0,003 → 0,003 | 0 |
+| Reis met 5 stops (`--reis`) | **2.888** | **2.600, 2.520 en 2.532** | 346 | 260, 247 en 215 | 0,003 → 0,003 | 0 |
 | Reis met 5 stops, eerste bezoek | | 2.552 | | 223 | 0,003 | 0 |
 | Lege reis, terugkerend | 2.648 | 2.544 | 215 | 236 | 0,000 | 0 |
 

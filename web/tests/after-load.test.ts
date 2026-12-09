@@ -36,11 +36,21 @@ test("wacht op load, daarna op een rustig moment", () => {
   const f = fakeWindow({ readyState: "interactive", idle: true });
   let runs = 0;
   afterLoad(() => runs++, f.win);
-  f.flush();
-  assert.equal(runs, 0, "niet vóór load");
+  assert.equal(f.timers.size, 1, "plafond staat klaar");
   f.listeners.get("load")!();
+  assert.equal(f.timers.size, 0, "plafond weg na load");
   assert.equal(f.idleQueue.size, 1);
   f.flush();
+  assert.equal(runs, 1);
+});
+
+test("hangt load (trage foto), dan toch na het plafond, en maar één keer", () => {
+  const f = fakeWindow({ readyState: "interactive", idle: true });
+  let runs = 0;
+  afterLoad(() => runs++, f.win);
+  f.flush(); // het plafond loopt af
+  assert.equal(f.listeners.size, 0, "load-luisteraar weg");
+  f.flush(); // het rustige moment
   assert.equal(runs, 1);
 });
 
@@ -67,6 +77,7 @@ test("opruimen vóór load of vóór het rustige moment: niets draait", () => {
   let runs = 0;
   afterLoad(() => runs++, a.win)();
   assert.equal(a.listeners.size, 0, "luisteraar weg");
+  assert.equal(a.timers.size, 0, "plafond weg");
   const b = fakeWindow({ readyState: "complete", idle: true });
   afterLoad(() => runs++, b.win)();
   b.flush();
