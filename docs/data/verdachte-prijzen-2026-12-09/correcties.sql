@@ -1,7 +1,12 @@
 -- B6, backlog taak 20 (9 december 2026): de 70 verdachte nachtprijzen nagelopen in de bron. Verslag:
 -- docs/data/verdachte-prijzen-2026-12-09.md. Gemaakt met besluiten.py. Elk aangeraakt veld komt in sources.beheer, zodat
 -- een nieuwe lezing een voorstel in de Triage Inbox wordt (R61). Back-up: private.b6_prijzen_20261209 (terugzetten:
--- update vanuit die tabel op id). EENMALIG uitgevoerd op 9 december 2026; niet opnieuw draaien.
+-- zie hieronder). EENMALIG uitgevoerd op 9 december 2026; niet opnieuw draaien. Terugzetten:
+--   update public.places p set price_eur = b.price_eur, price_note = b.price_note, price_extras = b.price_extras,
+--   tourist_tax_included = b.tourist_tax_included,
+--   sources = case when b.sources ? 'beheer' then jsonb_set(p.sources, '{beheer}', b.sources -> 'beheer') else p.sources - 'beheer' end
+--   from private.b6_prijzen_20261209 b where p.id = b.id;
+-- (alleen de prijsvelden en de sloten; de rest van sources kan intussen veranderd zijn; status rekent de trigger opnieuw)
 begin;
 create table if not exists private.b6_prijzen_20261209 as
   select id, slug, status, price_eur, price_note, price_extras, tourist_tax_included, sources, now() as bewaard_op

@@ -14,7 +14,8 @@ Backlog taak 20, sprintplan B6, LANCERING 1.2. Bouwer, 9 december 2026 07:00 tot
 | Open in de weergave Verdachte prijzen na afloop (live gemeten) | **0** (47 plekken voldoen nog aan de signaalregel, alle 47 nagekeken door beheer) |
 
 Back-up van alle 70 rijen vóór de wijziging: `private.b6_prijzen_20261209` (status, prijs, prijsnotitie, toeslagen,
-toeristenbelasting inbegrepen, sources). Terugzetten: update vanuit die tabel op `id`. De SQL staat in
+toeristenbelasting inbegrepen, sources). Terugzetten: zie de kop van `correcties.sql` (alleen de prijsvelden en de
+sloten in `sources.beheer`, niet de hele `sources`). De back-up mag weg na 9 maart 2027. De SQL staat in
 [`correcties.sql`](verdachte-prijzen-2026-12-09/correcties.sql), gemaakt met
 [`besluiten.py`](verdachte-prijzen-2026-12-09/besluiten.py) (per plek het besluit, de bron en het citaat).
 

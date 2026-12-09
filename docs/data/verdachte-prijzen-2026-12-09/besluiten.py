@@ -123,11 +123,13 @@ if __name__ == "__main__":
                     f"jsonb_array_elements_text(coalesce(p.sources->'beheer', '[]'::jsonb) || {locks}) x))")
         sql.append(f"-- {r['name']} ({d['a']}): {d['cite']}\nupdate public.places p set {', '.join(sets)}\nwhere p.slug = {q(slug)};")
         nieuw = "leeg" if price is None else f"€ {price:.2f}".replace(".", ",")
-        md.append(f"| {r['name']} | {r['status']} | € {float(r['price_eur']):.2f}".replace(".", ",") + f" | {d['a']} | {nieuw} | {d['cite']} | {d['url']} |")
+        was = f"€ {float(r['price_eur']):.2f}".replace(".", ",")
+        md.append(f"| {r['name']} | {r['status']} | {was} | {d['a']} | {nieuw} | {d['cite']} | {d['url']} |")
     head = ("-- B6, backlog taak 20 (9 december 2026): de 70 verdachte nachtprijzen nagelopen in de bron. Verslag:\n"
             "-- docs/data/verdachte-prijzen-2026-12-09.md. Gemaakt met besluiten.py. Elk aangeraakt veld komt in sources.beheer, zodat\n"
             "-- een nieuwe lezing een voorstel in de Triage Inbox wordt (R61). Back-up: private.b6_prijzen_20261209 (terugzetten:\n"
-            "-- update vanuit die tabel op id). EENMALIG uitgevoerd op 9 december 2026; niet opnieuw draaien.\n"
+            "-- zie correcties.sql). EENMALIG uitgevoerd op 9 december 2026; niet opnieuw draaien. Bij een volgende batch:\n"
+            "-- create table zonder 'if not exists', en case jsonb_typeof(beheer) in plaats van coalesce (database-review B6).\n"
             "begin;\ncreate table if not exists private.b6_prijzen_20261209 as\n"
             "  select id, slug, status, price_eur, price_note, price_extras, tourist_tax_included, sources, now() as bewaard_op\n"
             "  from public.places where slug in (" + ", ".join(q(s) for s in D) + ");\n\n")

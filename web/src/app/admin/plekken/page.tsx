@@ -184,12 +184,13 @@ export default function PlacesAdmin() {
           <PriceList rows={openPrices} onOpen={setEditing} />
         </section>
       ) : (
-        <Empty title="Geen verdachte prijzen">{prices.loading ? "Laden…" : "Alle nachtprijzen lijken te kloppen of zijn nagekeken."}</Empty>
+        !prices.error && <Empty title="Geen verdachte prijzen">{prices.loading ? "Laden…" : "Alle nachtprijzen lijken te kloppen of zijn nagekeken."}</Empty>
       ))}
       {view === "prijzen" && checkedPrices.length > 0 && (
-        <details className="rounded-lg border border-line" data-testid="checked-prices">
-          <summary className="flex min-h-11 cursor-pointer items-center px-4 py-2 font-semibold">
+        <details className="group rounded-lg border border-line" data-testid="checked-prices">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2 font-semibold [&::-webkit-details-marker]:hidden">
             Nagekeken door beheer ({checkedPrices.length})
+            <Icon name="chevronDown" size={16} className="transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" />
           </summary>
           <p className="px-4 pb-2 text-sm text-muted">
             Laag, maar zo staat het in de bron (vaak een plaatsprijs met een prijs per persoon erbij). Een nieuwe lezing wordt een voorstel in de Triage Inbox.

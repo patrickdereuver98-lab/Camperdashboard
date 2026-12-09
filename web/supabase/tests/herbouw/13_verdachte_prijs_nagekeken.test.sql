@@ -22,6 +22,16 @@ declare
   b jsonb := private.plekken_tellen();
 begin
   assert (b ->> 'verdachte_prijs')::int - (a ->> 'verdachte_prijs')::int = 2, format('verdachte_prijs: %s -> %s', a, b);
+  -- De andere getallen blijven gelijk (gepubliceerd en concept veranderen door de testrijen zelf)
+  assert (b - 'verdachte_prijs' - 'gepubliceerd' - 'concept') = (a - 'verdachte_prijs' - 'gepubliceerd' - 'concept'),
+    format('andere getallen veranderd: %s -> %s', a, b);
+end $$;
+
+-- Een object met de sleutel price_eur is geen slot (zoals priceChecked in price-review.ts): telt nog
+update public.places set sources = '{"beheer": {"price_eur": true}}' where id = '00000000-0000-4000-8000-0000000000f3';
+do $$ begin
+  assert (private.plekken_tellen() ->> 'verdachte_prijs')::int - ((select t from t0) ->> 'verdachte_prijs')::int = 2,
+    'beheer als object telt als slot';
 end $$;
 
 -- Een slot op de prijs zetten haalt de plek uit de telling
@@ -33,6 +43,8 @@ end $$;
 
 do $$ begin
   assert not has_function_privilege('authenticated', 'private.plekken_tellen()', 'execute'), 'authenticated mag plekken_tellen aanroepen';
+  assert not has_function_privilege('anon', 'private.plekken_tellen()', 'execute'), 'anon mag plekken_tellen aanroepen';
+  assert not has_function_privilege('service_role', 'private.plekken_tellen()', 'execute'), 'service_role mag plekken_tellen aanroepen';
   assert (select proconfig from pg_proc where oid = 'private.plekken_tellen()'::regprocedure) = array['search_path=""'],
     'plekken_tellen heeft geen vaste lege search_path';
   raise notice 'verdachte prijs nagekeken geslaagd';

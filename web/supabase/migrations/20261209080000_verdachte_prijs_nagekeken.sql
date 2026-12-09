@@ -5,8 +5,10 @@
 -- Plekken-zone dezelfde open lijst, zodat dashboard en beheerscherm hetzelfde getal geven.
 --
 -- Alleen de telling van verdachte_prijs verandert; handtekening, rechten en de andere getallen blijven gelijk.
--- Achterwaarts compatibel (create or replace). Live zetten na het samenvoegen van de code. Gevolg voor de trend: de
--- dagstand van 9 december en later telt open verdachte prijzen (0 na de controle); oudere dagen blijven zoals gemeten.
+-- Net als priceChecked() telt alleen een array met "price_eur" als nagekeken.
+-- Achterwaarts compatibel (create or replace). Live zetten na het samenvoegen van de code, en daarna eenmalig
+-- `select private.plekken_dagstand_meten();` zodat de dagstand van vandaag de open telling krijgt (de cron van 21:50 UTC
+-- doet dat anders pas 's avonds). Oudere dagen blijven zoals gemeten.
 
 create or replace function private.plekken_tellen()
 returns jsonb
@@ -30,7 +32,7 @@ as $$
           from public.places p
          where p.status <> 'hidden' and p.price_eur > 0
            -- B6: een prijs die beheer heeft vastgezet is nagekeken in de bron en telt niet meer als verdacht
-           and not coalesce(p.sources -> 'beheer' ? 'price_eur', false)) v
+           and not coalesce(jsonb_typeof(p.sources -> 'beheer') = 'array' and p.sources -> 'beheer' ? 'price_eur', false)) v
        where (v.camping and v.price_eur < 8)
           or (v.laag > 0 and v.hoog is not null and v.hoog / nullif(v.laag, 0) > 4)),
     'dubbelen', (select count(*)

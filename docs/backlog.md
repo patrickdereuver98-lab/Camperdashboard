@@ -90,7 +90,7 @@ Als 16 tot en met 14 geblokkeerd zijn (zie hierboven): taak **15**, zoek zelf de
   draft-PR naar `acceptatie`). 70 plekken in de bron nagelopen: 46 bevestigd, 10 gecorrigeerd, 14 geleegd, live met
   back-up `private.b6_prijzen_20261209`; Boerderij camping Kaag viel daardoor naar concept. Na merge live zetten:
   migratie `20261209080000_verdachte_prijs_nagekeken` (`web/scripts/sql.sh -f`, registreren in `schema_migrations`),
-  zodat de dagstand ook 0 open telt. Vervolg voor B6: 45 gepubliceerde prijzen gelijk aan een toeslag (32 vastgezet).
+  daarna eenmalig `select private.plekken_dagstand_meten();`, zodat de dagstand ook 0 open telt. Back-up mag weg na 9 maart 2027. Vervolg voor B6: 45 gepubliceerde prijzen gelijk aan een toeslag (32 vastgezet).
 
 - Gedaan op 9 december (bouwer 05:00): taak 16 rest, **steekproef 3** ([verslag](data/steekproef-2026-12-09.md),
   draft-PR naar `acceptatie`). Vast 17 van 17, Zonder vertrektijd 9 van 9; rondes 2 en 3 samen vast 94% (82 tot 98%).
