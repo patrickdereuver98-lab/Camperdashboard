@@ -361,7 +361,18 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   `20261209040000_plekken_dagstand.sql` (herbouwtest `12_plekken_dagstand`, droog geslaagd op live; daar 69 verdachte
   prijzen, gelijk aan de weergave in Plekken), test `plekken-trend.test.ts` (ook: SQL-regel gelijk aan `price-check.ts`).
   Live toepassen na samenvoegen; de trend begint op die dag. Deel 2 (de zone tonen, met klik naar de gefilterde lijst)
-  volgt na A1 (#252), dat dezelfde pagina ombouwt. 🟡
+  volgt na A1 (#252), dat dezelfde pagina ombouwt. ✅ (gemerged #253, migratie live sinds 9 december)
+- A3 Plekken-zone, deel 2 (backlog 17, 9 december): de zone Plekken op de beheer-startpagina toont zes tegels
+  (gepubliceerd, concept, met vertrekregel, zonder prijs, verdachte prijzen, mogelijke dubbelen) met het getal, een lijn
+  van 14 dagen en een zin ("+12 sinds 8 december", groen of rood naar wat goed is; met één meting "Nog geen trend:
+  eerste meting 9 december"). Een dag zonder meting is een gat in de lijn. Daaronder nieuw vandaag en deze week met
+  staafjes per dag (uit `created_at`, een dag zonder nieuwe plek is echt 0). Elke tegel opent de lijst met hetzelfde
+  filter: `/admin/plekken` leest `status`, `vertrek`, `prijs` (nieuw filter Nachtprijs) en `weergave` uit de link
+  (`web/src/lib/admin-plekken-filter.ts`), dubbelen gaan naar `/admin/dubbelen`. Eén aanroep van
+  `admin_plekken_zone()` per paginalading (de RPC rekent dubbelen elke keer). Lukt die niet, dan de oude kerncijfers uit
+  `admin_dashboard()` met een melding. Code `web/src/app/admin/plekken-zone.tsx`, regels in `plekken-trend.ts`
+  (`PLEKKEN_TEGELS`, `trendZin`), tests `plekken-trend.test.ts`, `admin-plekken-filter.test.ts` en vier nieuwe gevallen in
+  `e2e/admin-overzicht.spec.ts`; schermafbeeldingen in `docs/review/a3/`. Geen databasewijziging. 🟡
 - B6 verdachte prijzen (backlog 20, 9 december): de 70 verdachte nachtprijzen in de bron nagelopen en live rechtgezet
   ([verslag](../data/verdachte-prijzen-2026-12-09.md), back-up `private.b6_prijzen_20261209`). Een prijs met slot in
   `sources.beheer` telt als nagekeken: `priceChecked()` in `admin/plekken/price-review.ts` zet die in de weergave

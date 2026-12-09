@@ -12,7 +12,7 @@ const TZ = "Europe/Amsterdam";
 export const ZONES = [
   { id: "vandaag", titel: "Vandaag te doen", uitleg: "Wachtrijen met werk, grootste eerst. Een klik opent de lijst." },
   { id: "gezondheid", titel: "Gezondheid", uitleg: "Diensten, geplande taken en fouten van de laatste 24 uur." },
-  { id: "plekken", titel: "Plekken", uitleg: "Kerncijfers van de gepubliceerde plekken en de laatste besluiten." },
+  { id: "plekken", titel: "Plekken", uitleg: "Zes getallen met de trend van 14 dagen, nieuwe plekken en de laatste besluiten. Een klik opent de lijst." },
   { id: "support", titel: "Support", uitleg: "Wat bezoekers en eigenaren het laatst instuurden." },
   { id: "groei", titel: "Groei", uitleg: "Bezoek, zoekopdrachten en campagnes." },
   { id: "updates", titel: "Updates", uitleg: "Wat de bouwers doen en welke updates van pakketten klaarliggen." },
