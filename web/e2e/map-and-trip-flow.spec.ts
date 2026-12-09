@@ -146,6 +146,8 @@ test.describe("Mijn reis", () => {
     // Tijdens de reis draagt het blok data-testid "trip-today" (de app zet "next-stop" niet meer op dit blok)
     const next = page.getByTestId("trip-today");
     await expect(next).toBeVisible();
+    // Na het laden wordt de lijst sleepbaar en bouwt hij de stops één keer opnieuw op (taak 7 deel 2): eerst daarop wachten
+    await expect(page.locator('ol[data-sleep="klaar"]')).toBeAttached();
     const nb = (await next.boundingBox())!;
     const fb = (await stops.first().boundingBox())!;
     expect(nb.y + nb.height).toBeLessThanOrEqual(fb.y);

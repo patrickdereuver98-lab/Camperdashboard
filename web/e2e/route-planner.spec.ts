@@ -96,6 +96,8 @@ test("slepen verandert de volgorde", async ({ page, request }, info) => {
   await expect(stops).toHaveCount(3);
   // Eerst de route af laten komen: de regels tussen de stops veranderen anders de indeling tijdens het slepen
   await expect(page.getByTestId("leg-times")).toHaveCount(2);
+  // Slepen komt pas na het laden binnen (taak 7 deel 2); tot dan is de lijst een gewone <ol>
+  await expect(page.locator('ol[data-sleep="klaar"]')).toBeAttached();
   const grip = stops.first().getByRole("button", { name: `${picked[0].name} verslepen` });
   await grip.scrollIntoViewIfNeeded();
   const box = (await grip.boundingBox())!;

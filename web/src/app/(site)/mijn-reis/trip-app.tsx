@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MotionConfig } from "motion/react";
 import { useSession } from "@/lib/auth";
 import { coarse, distanceKm, formatKm, type LatLng } from "@/lib/geo";
 import { departureShort, eur, extraLabel, formatDuration, pluralize } from "@/lib/format";
@@ -49,7 +48,7 @@ import { ExportPanel } from "./export-panel";
 import { ExpensesPanel } from "./expenses-panel";
 import { RoutePrefsPanel, vehicleText } from "./route-prefs-panel";
 import { SharedCard } from "./shared-card";
-import { LegRow, OvernightList, Reorder, StopItem } from "./stop-list";
+import { LegRow, OvernightList, StopItem, StopListGroup } from "./stop-list";
 import { NextStop } from "./next-stop";
 import { TripSkeleton } from "@/components/place-ui";
 import { TripSwitcher } from "./trip-switcher";
@@ -721,12 +720,12 @@ export function TripApp() {
           </details>
 
           <p className="mb-1 text-sm text-muted">Sleep een stop aan de greep, of gebruik de pijltjes, om de volgorde te veranderen.</p>
-          <MotionConfig reducedMotion="user">
-            <Reorder.Group axis="y" values={display.map((s) => s.slug)} onReorder={(order: string[]) => {
+          <StopListGroup
+              values={display.map((s) => s.slug)}
+              onReorder={(order: string[]) => {
                 dragRef.current = order;
                 setDragOrder(order);
               }}
-              as="ol"
             >
               {display.map((s, i) => {
                 const leg = dragOrder ? undefined : legFor(i);
@@ -775,8 +774,7 @@ export function TripApp() {
                   />
                 );
               })}
-            </Reorder.Group>
-          </MotionConfig>
+            </StopListGroup>
 
           {endPt && !dragOrder && (
             <LegRow

@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { Reorder, useDragControls } from "motion/react";
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { departureShort, eur, formatDuration, pluralize } from "@/lib/format";
 import { distanceKm, formatKm, type LatLng } from "@/lib/geo";
 import { closedText, shortDay, type DatedStop } from "@/lib/trip-dates";
@@ -14,6 +13,54 @@ import { Chip } from "@/components/chip";
 import { Icon } from "@/components/icons";
 import { DepartureChip, OpenChip, PlacePhoto } from "@/components/place-ui";
 import { isIncomplete } from "@/lib/place-status";
+import { afterLoad } from "@/lib/after-load";
+
+type DragModule = typeof import("./stop-drag");
+
+/**
+ * Slepen zit in ./stop-drag (motion, ±50 kB gz) en komt pas binnen na het laden van de pagina, of meteen bij de eerste
+ * aanraking van een greep (taak 7 deel 2). Tot dan is de lijst een gewone `<ol>` en werken de pijltjes al.
+ */
+const DragContext = createContext<{ mod: DragModule | null; request: () => void; trackEditor: (delta: 1 | -1) => void }>({
+  mod: null,
+  request: () => {},
+  trackEditor: () => {},
+});
+
+/** De lijst van stops: eerst zonder motion, daarna sleepbaar. Dezelfde `<ol>` en `<li>`, dus niets verspringt. */
+export function StopListGroup({ values, onReorder, children }: { values: string[]; onReorder: (order: string[]) => void; children: ReactNode }) {
+  const [loaded, setLoaded] = useState<DragModule | null>(null);
+  const [mod, setMod] = useState<DragModule | null>(null);
+  const [editors, setEditors] = useState(0);
+  const requested = useRef(false);
+  const request = useCallback(() => {
+    if (requested.current) return;
+    requested.current = true;
+    import("./stop-drag").then(
+      (m) => setLoaded(m),
+      // Zonder bereik en nog niet in de cache: de pijltjes werken; bij de volgende aanraking van een greep opnieuw
+      () => {
+        requested.current = false;
+      },
+    );
+  }, []);
+  useEffect(() => afterLoad(request), [request]);
+  // De wissel bouwt de stops opnieuw op; wacht dus tot er geen notitie meer open staat, anders gaat wat je typt verloren
+  if (loaded && !mod && editors === 0) setMod(loaded);
+  const trackEditor = useCallback((delta: 1 | -1) => setEditors((n) => n + delta), []);
+  const ctx = useMemo(() => ({ mod, request, trackEditor }), [mod, request, trackEditor]);
+  return (
+    <DragContext value={ctx}>
+      {mod ? (
+        <mod.DragList values={values} onReorder={onReorder}>
+          {children}
+        </mod.DragList>
+      ) : (
+        <ol>{children}</ol>
+      )}
+    </DragContext>
+  );
+}
 
 /**
  * Een stop zoals de lijst hem toont. Bij een eigen punt (`point`) is `place` alleen naam en ligging (zie `pointPlace`
@@ -125,6 +172,11 @@ export function LegRow({
 function NoteEditor({ note, onSave, onCancel, onRemove }: { note: TripNote; onSave: (n: TripNote) => void; onCancel: () => void; onRemove?: () => void }) {
   const [draft, setDraft] = useState(note.text);
   const [shared, setShared] = useState(!!note.shared);
+  const { trackEditor } = use(DragContext);
+  useEffect(() => {
+    trackEditor(1);
+    return () => trackEditor(-1);
+  }, [trackEditor]);
   return (
     <div className="mt-2" data-testid="note-editor">
       <label className="block">
@@ -295,11 +347,11 @@ export function StopItem({
   actions: StopActions;
   onDragEnd: () => void;
 }) {
-  const controls = useDragControls();
+  const drag = use(DragContext);
   const s = stop;
   const own = s.point;
-  return (
-    <Reorder.Item value={s.slug} dragListener={false} dragControls={controls} onDragEnd={onDragEnd} className="relative list-none" data-testid="trip-stop">
+  const body = (startDrag?: (e: React.PointerEvent) => void) => (
+    <>
       {legRow}
       <div className="rounded-lg border border-line bg-surface p-3">
         <div className="relative flex gap-3">
@@ -318,7 +370,8 @@ export function StopItem({
             type="button"
             aria-label={`${s.place.name} verslepen`}
             title="Sleep om te verplaatsen"
-            onPointerDown={(e) => controls.start(e)}
+            onPointerEnter={drag.request}
+            onPointerDown={(e) => (startDrag ? startDrag(e) : drag.request())}
             className="-my-1 -ml-2 grid min-h-11 w-11 shrink-0 cursor-grab touch-none place-items-center rounded-md text-muted hover:bg-sunken active:cursor-grabbing"
           >
             <Icon name="grip" size={22} strokeWidth={3} />
@@ -427,8 +480,18 @@ export function StopItem({
         </div>
         <StopNotes notes={s.notes ?? []} onSave={(n) => actions.saveNote(s.slug, n)} onRemove={(id) => actions.removeNote(s.slug, id)} />
       </div>
-    </Reorder.Item>
+    </>
+  );
+  const className = "relative list-none";
+  if (!drag.mod)
+    return (
+      <li className={className} data-testid="trip-stop">
+        {body()}
+      </li>
+    );
+  return (
+    <drag.mod.DragItem value={s.slug} onDragEnd={onDragEnd} className={className}>
+      {body}
+    </drag.mod.DragItem>
   );
 }
-
-export { Reorder };
