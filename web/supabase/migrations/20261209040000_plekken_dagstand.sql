@@ -23,7 +23,7 @@ create table if not exists private.plekken_dagstand (
   dubbelen integer not null
 );
 alter table private.plekken_dagstand enable row level security;
-revoke all on private.plekken_dagstand from public, anon, authenticated;
+revoke all on private.plekken_dagstand from public, anon, authenticated, service_role;
 comment on table private.plekken_dagstand is
   'A3: dagelijkse stand van de plekken voor de trend op de beheer-startpagina. Dagen zonder meting ontbreken (geen gok). Geen persoonsgegevens.';
 
@@ -56,7 +56,7 @@ as $$
           from public.places p
          where p.status <> 'hidden' and p.price_eur > 0) v
        where (v.camping and v.price_eur < 8)
-          or (v.laag > 0 and v.hoog is not null and v.hoog / v.laag > 4)),
+          or (v.laag > 0 and v.hoog is not null and v.hoog / nullif(v.laag, 0) > 4)),
     'dubbelen', (select count(*)
         from public.places a
         join public.places b
@@ -68,7 +68,7 @@ as $$
          and not exists (select 1 from public.duplicate_dismissals d where d.a = a.id and d.b = b.id))
   );
 $$;
-revoke all on function private.plekken_tellen() from public, anon, authenticated;
+revoke all on function private.plekken_tellen() from public, anon, authenticated, service_role;
 
 create or replace function private.plekken_dagstand_meten()
 returns void
@@ -93,7 +93,7 @@ begin
     verdachte_prijs = excluded.verdachte_prijs,
     dubbelen = excluded.dubbelen;
 end $$;
-revoke all on function private.plekken_dagstand_meten() from public, anon, authenticated;
+revoke all on function private.plekken_dagstand_meten() from public, anon, authenticated, service_role;
 
 create or replace function public.admin_plekken_zone()
 returns jsonb
@@ -133,8 +133,9 @@ begin
     'eerste_meting', (select min(dag) from private.plekken_dagstand)
   );
 end $$;
-revoke all on function public.admin_plekken_zone() from public, anon, authenticated;
+revoke all on function public.admin_plekken_zone() from public, anon, authenticated, service_role;
 grant execute on function public.admin_plekken_zone() to authenticated;
+grant execute on function public.admin_plekken_zone() to service_role;
 
 -- Elke avond om 21:50 UTC (22:50 in de winter, 23:50 in de zomer): dan valt de meting altijd op dezelfde Nederlandse dag
 select cron.schedule('plekken-dagstand', '50 21 * * *', $$select private.plekken_dagstand_meten()$$);

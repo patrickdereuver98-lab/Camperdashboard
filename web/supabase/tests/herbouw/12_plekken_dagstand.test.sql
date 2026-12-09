@@ -5,7 +5,7 @@ begin;
 
 create temp table t0 as select private.plekken_tellen() as t;
 
--- 1. Testplekken, ver weg in Groningen zodat ze geen paar vormen met andere plekken
+-- 1. Testplekken aan de oostgrens (Dollard), ver van andere plekken, zodat ze geen paar vormen met bestaande plekken
 insert into public.places (id, slug, name, kind, lat, lng, status, status_locked, departure, price_eur, price_note) values
   -- camping op naam (geen kind), onder € 8, met vertrekregel: gepubliceerd, vertrekregel, verdacht
   ('00000000-0000-4000-8000-0000000000d1', 'a3-camping-testduin', 'Camping Testduin', null, 53.50000, 7.20000, 'published', true, 'vast', 5, null),
@@ -19,7 +19,10 @@ insert into public.places (id, slug, name, kind, lat, lng, status, status_locked
   -- 'Campingweg' is geen camping (woordgrens, zoals \b in price-check.ts): gepubliceerd, niet verdacht
   ('00000000-0000-4000-8000-0000000000d5', 'a3-campingweg', 'Parkeerplaats Campingweg', 'parkeerplaats', 53.20000, 6.80000, 'published', true, null, 6, null),
   -- naast de verborgen plek: geen dubbel paar, want verborgen telt niet
-  ('00000000-0000-4000-8000-0000000000d6', 'a3-naast-verborgen', 'Naast verborgen', 'camperplaats', 53.30020, 6.90000, 'published', true, 'vrij', 0, null);
+  ('00000000-0000-4000-8000-0000000000d6', 'a3-naast-verborgen', 'Naast verborgen', 'camperplaats', 53.30020, 6.90000, 'published', true, 'vrij', 0, null),
+  -- vanaf € 0,00: geen deling door nul (de meting en de RPC mogen niet stuklopen), niet verdacht
+  ('00000000-0000-4000-8000-0000000000d7', 'a3-vanaf-nul', 'A3 vanaf nul', 'camperplaats', 53.10000, 6.70000, 'draft', true, null, 10,
+   'vanaf € 0,00 per nacht; hoogste genoemde tarief € 25,00');
 
 do $$
 declare
@@ -31,7 +34,7 @@ begin
     assert b ? d, format('plekken_tellen mist %s: %s', d, b);
   end loop;
   assert (b ->> 'gepubliceerd')::int - (a ->> 'gepubliceerd')::int = 4, format('gepubliceerd: %s -> %s', a, b);
-  assert (b ->> 'concept')::int - (a ->> 'concept')::int = 1, format('concept: %s -> %s', a, b);
+  assert (b ->> 'concept')::int - (a ->> 'concept')::int = 2, format('concept: %s -> %s', a, b);
   assert (b ->> 'met_vertrekregel')::int - (a ->> 'met_vertrekregel')::int = 2, format('met_vertrekregel: %s -> %s', a, b);
   assert (b ->> 'zonder_prijs')::int - (a ->> 'zonder_prijs')::int = 1, format('zonder_prijs: %s -> %s', a, b);
   assert (b ->> 'verdachte_prijs')::int - (a ->> 'verdachte_prijs')::int = 2, format('verdachte_prijs: %s -> %s', a, b);
@@ -80,15 +83,18 @@ begin
   assert z ?& array['generated_at', 'vandaag', 'nu', 'nieuw_vandaag', 'nieuw_week', 'nieuw_per_dag', 'dagstand', 'eerste_meting'],
     format('admin_plekken_zone mist sleutels: %s', z);
   assert (z ->> 'vandaag')::date = vandaag, format('vandaag is geen Nederlandse datum: %s', z ->> 'vandaag');
-  -- d1, d2, d3, d5 en d6 zijn vandaag toegevoegd; de verborgen d4 telt niet
-  assert (z ->> 'nieuw_vandaag')::int >= 5, format('nieuw_vandaag: %s', z ->> 'nieuw_vandaag');
+  -- d1, d2, d3, d5, d6 en d7 zijn vandaag toegevoegd; de verborgen d4 telt niet
+  assert (z ->> 'nieuw_vandaag')::int >= 6, format('nieuw_vandaag: %s', z ->> 'nieuw_vandaag');
   assert (z ->> 'nieuw_week')::int >= (z ->> 'nieuw_vandaag')::int, 'nieuw_week is kleiner dan nieuw_vandaag';
   assert exists (select 1 from jsonb_array_elements(z -> 'nieuw_per_dag') e
                   where (e ->> 'dag')::date = vandaag and (e ->> 'n')::int = (z ->> 'nieuw_vandaag')::int),
     format('nieuw_per_dag mist vandaag: %s', z -> 'nieuw_per_dag');
-  assert jsonb_array_length(z -> 'dagstand') = 1 and (z -> 'dagstand' -> 0 ->> 'dag')::date = vandaag,
-    format('dagstand hoort alleen vandaag te bevatten (de meting van 20 dagen terug valt buiten 14 dagen): %s', z -> 'dagstand');
-  assert (z ->> 'eerste_meting')::date = vandaag - 20, format('eerste_meting: %s', z ->> 'eerste_meting');
+  -- Alleen de laatste 14 dagen; vandaag staat erin, de meting van 20 dagen terug niet (ook als er al echte historie is)
+  assert not exists (select 1 from jsonb_array_elements(z -> 'dagstand') e where (e ->> 'dag')::date <= vandaag - 14),
+    format('dagstand bevat een dag buiten de 14 dagen: %s', z -> 'dagstand');
+  assert exists (select 1 from jsonb_array_elements(z -> 'dagstand') e where (e ->> 'dag')::date = vandaag),
+    format('dagstand mist vandaag: %s', z -> 'dagstand');
+  assert (z ->> 'eerste_meting')::date <= vandaag - 20, format('eerste_meting: %s', z ->> 'eerste_meting');
 end $$;
 
 -- 5. Een gewone gebruiker en een beheerder zonder tweestap komen er niet in

@@ -72,7 +72,7 @@ test("de SQL van de dagstand telt verdachte prijzen met dezelfde regel als price
   const sql = readFileSync(new URL("../supabase/migrations/20261209040000_plekken_dagstand.sql", import.meta.url), "utf8");
   const getal = (re: RegExp) => Number(re.exec(sql)?.[1]);
   assert.equal(getal(/price_eur\s*<\s*([\d.]+)\)/), SUSPICIOUS_CAMPING_PRICE);
-  assert.equal(getal(/hoog\s*\/\s*v\.laag\s*>\s*([\d.]+)\)/), SUSPICIOUS_RANGE_FACTOR);
+  assert.equal(getal(/hoog\s*\/\s*nullif\(v\.laag,\s*0\)\s*>\s*([\d.]+)\)/), SUSPICIOUS_RANGE_FACTOR);
   // Dezelfde woorden voor een camping op naam, met woordgrenzen (\b in JavaScript is \y in Postgres), hoofdletterongevoelig
   const vorm = /^\\b\(([a-z|]+)\)\\b$/.exec(CAMPING_NAME.source);
   assert.ok(vorm, `CAMPING_NAME heeft een andere vorm gekregen: ${CAMPING_NAME.source}; pas de SQL en deze test aan`);
