@@ -1,10 +1,12 @@
-// Review R45: doorkliks naar website en telefoon tellen als 'outbound' met soort en slug; een route is een eigen 'route'.
+// Review R45: een doorklik naar de website telt als 'outbound' met soort en slug; een route is een eigen 'route'.
+// Sinds R75 staan telefoon en e-mail niet meer in de snapshot (die komen per plek uit place_contact), dus de test kiest
+// een plek met alleen een website (backlog 21).
 import snapshot from "../src/data/snapshot.json";
 import { expect, PRERENDERED, test } from "./fixtures";
 
-type Snap = { slug: string; website?: string; phone?: string };
-const withContact = new Set((snapshot as unknown as { places: Snap[] }).places.filter((p) => p.website && p.phone).map((p) => p.slug));
-const place = PRERENDERED.find((p) => withContact.has(p.slug))!;
+type Snap = { slug: string; website?: string };
+const withWebsite = new Set((snapshot as unknown as { places: Snap[] }).places.filter((p) => p.website).map((p) => p.slug));
+const place = PRERENDERED.find((p) => withWebsite.has(p.slug));
 
 test.beforeEach(async ({ page, context }) => {
   await page.addInitScript(() => {
@@ -24,6 +26,8 @@ test("website en route tellen elk apart, met de slug van de plek", async ({ page
     events.push(route.request().postDataJSON());
     await route.fulfill({ status: 204, body: "" });
   });
+  expect(place, "geen voorgerenderde plek met website in de snapshot").toBeTruthy();
+  if (!place) return;
   await page.goto(`/plek/${place.slug}`);
 
   // Mobiel staat de website bij Reserveren en Contact, vanaf md bij Route openen
