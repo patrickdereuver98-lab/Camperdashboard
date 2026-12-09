@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/icons";
 import { AutopilotZone } from "./autopilot";
+import { jobOffReason, statusbalk, statusSamenvatting, type StatusBron, type StatusLamp } from "@/lib/admin-status";
 import { Dot, Panel, ago } from "./dashboard-parts";
 import { ErrorNote, db, secondary, useQuery } from "./ui";
 
@@ -31,6 +32,7 @@ type Dashboard = {
   decided_24h: { approved: number; rejected: number };
   activity: Activity[];
   updates: Update[];
+  status?: StatusBron["status"];
 };
 
 const QUEUES: Record<string, { label: string; hint: string; href: string; icon: IconName }> = {
@@ -54,15 +56,6 @@ const API_LABEL: Record<string, [string, string]> = {
   pg_net: ["pg_net", "Uitgaande aanroepen van de database"],
 };
 
-// Taken die bewust uit staan, met de reden (implementatieplan en LANCERING)
-const JOB_OFF_REASON: Record<string, string> = {
-  scrape: "Gepauzeerd door de herlees-rem (parser 47, 20 november)",
-  "scrape-refresh": "Gepauzeerd door de herlees-rem (20 november)",
-  "stealth-enqueue": "Gepauzeerd door de herlees-rem (20 november)",
-  "ai-lezer": "Uit tot er een budget op de Gemini-sleutel staat (22 november)",
-  "review-lezer": "Uit, besluit Patrick 26 november",
-};
-
 const nf = new Intl.NumberFormat("nl-NL");
 const pct = (n: number, d: number) => (d ? (100 * n) / d : 0);
 
@@ -76,7 +69,11 @@ export default function Overzicht() {
   const failingApis = d?.apis.filter((a) => a.status === "failed" && !stale(a)) ?? [];
   const failingJobs = d?.jobs.filter((j) => j.active && j.failed_24h > 0) ?? [];
   const errors24 = d?.errors.by_source.filter((e) => e.level === "error").reduce((a, e) => a + e.count, 0) ?? 0;
-  const issues = failingApis.length + failingJobs.length;
+  // A2: een rood lampje in de statusbalk (lezing, back-up, deploy) telt ook als storing; de site zit al in failingApis
+  const lampen = d ? statusbalk(d, now) : [];
+  const issues = failingApis.length + failingJobs.length + lampen.filter((l) => l.toon === "bad" && l.key !== "site").length;
+  // Oranje lampjes zonder storing: de kop zegt dan niet "Alles draait" (code-review A2)
+  const aandacht = issues ? 0 : lampen.filter((l) => l.toon === "warn").length;
   const openWork = d?.queues.reduce((a, q) => a + q.count, 0) ?? 0;
 
   return (
@@ -92,12 +89,20 @@ export default function Overzicht() {
           {d && (
             <span
               className={`inline-flex h-11 items-center gap-2 rounded-md border px-3 text-sm font-semibold ${
-                issues ? "border-alert/40 bg-alert-tint text-alert" : "border-forest/30 bg-forest-tint text-forest"
+                issues
+                  ? "border-alert/40 bg-alert-tint text-alert"
+                  : aandacht
+                    ? "border-ember/40 bg-ember-tint text-ember"
+                    : "border-forest/30 bg-forest-tint text-forest"
               }`}
               role="status"
             >
-              <Dot tone={issues ? "bad" : "ok"} />
-              {issues ? `${issues} ${issues === 1 ? "storing" : "storingen"}` : "Alles draait"}
+              <Dot tone={issues ? "bad" : aandacht ? "warn" : "ok"} />
+              {issues
+                ? `${issues} ${issues === 1 ? "storing" : "storingen"}`
+                : aandacht
+                  ? `${aandacht} ${aandacht === 1 ? "aandachtspunt" : "aandachtspunten"}`
+                  : "Alles draait"}
             </span>
           )}
           <button onClick={reload} className={secondary} disabled={loading}>
@@ -110,6 +115,9 @@ export default function Overzicht() {
 
       {d && (
         <>
+          {/* A2: statusbalk, elke kleur met een bron in de database */}
+          <StatusBalk lampen={lampen} />
+
           {/* Kerncijfers */}
           <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line lg:grid-cols-5">
             <Kpi label="Vertrekregel bekend" value={`${pct(d.core.departure, d.core.published).toFixed(1).replace(".", ",")}%`} sub={`${nf.format(d.core.departure)} van ${nf.format(d.core.published)} · doel 90%`}>
@@ -226,7 +234,9 @@ export default function Overzicht() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
-                    {[...d.jobs].sort((a, b) => Number(a.active) - Number(b.active) || b.failed_24h - a.failed_24h || a.name.localeCompare(b.name)).map((j) => (
+                    {[...d.jobs].sort((a, b) => Number(a.active) - Number(b.active) || b.failed_24h - a.failed_24h || a.name.localeCompare(b.name)).map((j) => {
+                      const offReason = j.active ? null : jobOffReason(j.name, d.status?.rem_paused_at);
+                      return (
                       <tr key={j.name} className={j.active ? "" : "bg-sunken/40"}>
                         <td className="px-4 py-2">
                           <span className="flex items-center gap-2">
@@ -234,13 +244,14 @@ export default function Overzicht() {
                             <span className="font-mono font-semibold">{j.name}</span>
                             {!j.active && <span className="rounded-sm bg-sunken px-1.5 text-muted">uit</span>}
                           </span>
-                          {!j.active && JOB_OFF_REASON[j.name] && <span className="mt-0.5 block pl-4.5 text-muted">{JOB_OFF_REASON[j.name]}</span>}
+                          {offReason && <span className="mt-0.5 block pl-4.5 text-muted">{offReason}</span>}
                           <span className="block pl-4.5 text-muted sm:hidden">Laatste run {ago(j.last, now)}</span>
                         </td>
                         <td className="hidden px-2 py-2 whitespace-nowrap text-ink-2 sm:table-cell">{ago(j.last, now)}</td>
                         <td className={`px-4 py-2 text-right tabular-nums ${j.failed_24h ? "font-semibold text-alert" : "text-muted"}`}>{j.failed_24h}</td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -348,6 +359,48 @@ const ACTION_LABEL: Record<string, string> = {
   a4_vertrekregel: "Vertrekregel bijgewerkt",
   a5_kernfeit: "Kernfeit bijgewerkt",
 };
+
+const TOON_TEKST = { ok: "text-forest", warn: "text-ember", bad: "text-alert", off: "text-muted" } as const;
+const TOON_WOORD = { ok: "in orde", warn: "let op", bad: "storing", off: "geen gegevens" } as const;
+
+/** A2: vijf lampjes met kleur en reden (regels en termijnen in src/lib/admin-status.ts) */
+function StatusBalk({ lampen }: { lampen: StatusLamp[] }) {
+  const sam = statusSamenvatting(lampen);
+  return (
+    <section aria-labelledby="statusbalk-kop">
+      <h2 id="statusbalk-kop" className="sr-only">
+        Status: {sam.tekst}
+      </h2>
+      <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line lg:grid-cols-5">
+        {lampen.map((l) => {
+          const inhoud = (
+            <>
+              <span className="flex items-center gap-2 text-sm font-semibold text-muted">
+                <Dot tone={l.toon} />
+                {l.label}
+                <span className="sr-only">: {TOON_WOORD[l.toon]}</span>
+                {l.key === "fouten" && <Icon name="chevronRight" size={16} className="ml-auto shrink-0" />}
+              </span>
+              <span className={`mt-0.5 block font-semibold ${TOON_TEKST[l.toon]}`}>{l.waarde}</span>
+              <span className="mt-0.5 block text-sm text-ink-2">{l.reden}</span>
+            </>
+          );
+          return (
+            <li key={l.key} className="bg-surface last:col-span-2 lg:last:col-span-1">
+              {l.key === "fouten" ? (
+                <Link href="/admin/logs" className="block h-full px-4 py-3 hover:bg-sunken/60">
+                  {inhoud}
+                </Link>
+              ) : (
+                <div className="px-4 py-3">{inhoud}</div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
 
 function Kpi({ label, value, sub, tone, children }: { label: string; value: string; sub: string; tone?: "forest"; children?: React.ReactNode }) {
   return (

@@ -350,6 +350,15 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   Tabel `private.autopilot_log`, `private.autopilot_meld` en RPC `admin_autopilot()` (migratie
   `20261208200000_autopilot_log.sql`, herbouwtest `09_autopilot_log`); melden met `web/scripts/autopilot-log.mjs`.
   Live toepassen na samenvoegen. 🟡
+- A2 Statusbalk (sprintplan, 8 december): vijf lampjes bovenin het Overzicht (site, laatste lezing, back-up, deploy,
+  fouten in 24 uur), groen, oranje, rood of grijs, altijd met reden; zonder bron grijs "Geen gegevens". Regels en
+  termijnen in `web/src/lib/admin-status.ts` (lezing 24/48 uur zoals de bewaking, back-up wekelijks: 8/15 dagen, site
+  zonder meting na 30 minuten). Een rood lampje telt mee in de kop ("1 storing" in plaats van "Alles draait"). De
+  verouderde pauze-reden van 20 november bij scrape-taken is weg; nu alleen de laatste ingreep van de herlees-rem uit
+  `app_logs`. Migratie `20261208230000_statusbalk.sql` (`admin_dashboard()` krijgt `status`, `admin_logs.kind` ook
+  `backup`; herbouwtest `11_statusbalk`, droog geslaagd op live), e2e `admin-statusbalk.spec.ts`. Live toepassen na
+  samenvoegen. Back-up en deploy blijven grijs tot `backup.yml` en een deploy-stap zich in `admin_logs` melden
+  (workflow, P13 in de backlog). 🟡
 - Gevonden en hersteld: de prijscontrole in Plekken ververste de site-cache via `/api/revalidate`, die niet bestaat
   (nu `/api/admin/revalidate`); de cookiebalk verscheen in beheer.
 
