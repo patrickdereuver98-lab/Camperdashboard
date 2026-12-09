@@ -709,10 +709,18 @@ export function maxStay(text: string): number | undefined {
   return undefined;
 }
 
-/** Gaat deze pagina alleen over verhuur? Minstens twee verhuurwoorden en geen enkel woord voor camper of kampeerplaats */
+/** Gaat deze pagina alleen over verhuur? Minstens twee verhuurwoorden en geen enkel woord voor camper of kampeerplaats.
+ *  Een zin die camping en verhuur naast elkaar opsomt telt niet mee ("tarieven voor Camping, Bed & Breakfast,
+ *  Appartementen", "13:00 uur camping, vanaf 15:00 accommodaties"): dat is geen verhuurpagina (droge proef parser 48,
+ *  9 december 2026). "Op onze camping kun je ook een safaritent boeken" telt wel. */
 function rentalOnlyPage(t: string): boolean {
-  const rental = (t.match(new RegExp(RENTAL_STAY.source, "g")) ?? []).length;
-  return rental >= 2 && !/camper|kampeerauto|kampeerpla|kampeerplek|standpla|staanpla|kampeermiddel|caravan|stellplatz|motorhome|wohnmobil/.test(t);
+  if (/camper|kampeerauto|kampeerpla|kampeerplek|standpla|staanpla|kampeermiddel|caravan|stellplatz|motorhome|wohnmobil/.test(t)) return false;
+  const stay = new RegExp(RENTAL_STAY.source, "g");
+  const rental = t
+    .split(/[.!?](?!\d)/)
+    .filter((s) => !CAMPING_AND_RENTAL.test(s))
+    .reduce((n, s) => n + (s.match(stay) ?? []).length, 0);
+  return rental >= 2;
 }
 
 // ── Gratis overnachten ─────────────────────────────────────────────────────
@@ -1210,6 +1218,10 @@ const ARRIVAL_WINDOW = new RegExp(
 // Smaller dan RENTAL: "melden bij de receptie" of "de slagboom" is geen verhuur
 const RENTAL_STAY =
   /\b(\w*chalets?|(?!(?:kampeer|camping|camper)\w*acc)\w*acc?om+odaties?|huurtent(en)?|stacaravans?|bungalows?|\w*lodges?|safaritent(en)?|glamping|hotel|kamers?|b&b|bed (?:&|and) breakfast|trekkershut(ten)?|groepshuis|groepsterrein|jamboreehuis|recreatiewoning(en)?|vakantiewoning(en)?|huurders?|vakantiehui(s|zen|sjes?)|appartement(en)?|tiny ?houses?|cottages?|huisjes?)\b/;
+// Camping en verhuur in één opsomming: hoogstens drie woorden, dan een komma, "en", "&" of "/", dan hoogstens drie woorden
+const LIST_GAP = String.raw`(?:\s+\S+){0,3}?\s*(?:,|\ben\b|&|\/)\s*(?:\S+\s+){0,3}?`;
+const CAMPING_WORD = String.raw`\b(?:camping|kamperen|kampeer\w*)\b`;
+const CAMPING_AND_RENTAL = new RegExp(`${CAMPING_WORD}${LIST_GAP}${RENTAL_STAY.source}|${RENTAL_STAY.source}${LIST_GAP}${CAMPING_WORD}`);
 const MORE_WINDOW = new RegExp(String.raw`^\s*(?:uur\s*)?(?:,\s*)?of\s*(?:van|tussen)\s*${CLOCK}\s*(?:en|-|–|tot)\s*${CLOCK}`);
 const WEEKDAYS = /\b(maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag)(en|s)?\b|\bweekend/;
 

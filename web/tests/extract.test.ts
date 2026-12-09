@@ -567,3 +567,21 @@ test("review backlog 16: kampeeraccommodaties is geen verhuur; kopje met dubbele
   const v = page("<p>Vrij vertrek</p><p>Reserveren via 06 12345678 of de site.</p><p>Uitchecken voor 11.00 uur op de camperplaats.</p>");
   assert.doesNotMatch(String(v.times_note ?? ""), /Vrij vertrek: Reserveren/);
 });
+
+// Droge proef parser 48 op private.page_texts (9 december 2026): een campingpagina die B&B en appartementen opsomt
+// viel als "alleen verhuur" weg; een verhuurpagina die de camping in een gewone zin noemt blijft verhuur
+test("een opsomming van camping en verhuur maakt een pagina niet tot verhuurpagina", () => {
+  const tarieven = "<p>Tarieven voor Camping, Bed &amp; Breakfast, Appartementen en De Stee.</p><p>De prijs hangt af van de periode en het aantal personen.</p><p>Aankomst na 13:00 uur</p><p>Vertrek vóór 11:00 uur</p>";
+  const t = page(tarieven);
+  assert.equal(t.checkin_from, "13:00");
+  assert.equal(t.checkout_until, "11:00");
+  // Omgekeerde volgorde: verhuur eerst, dan de camping
+  const omgekeerd = page("<p>Prijzen 2026 voor Appartementen, B&amp;B en Camping.</p><p>De prijs hangt af van de periode en het aantal personen.</p><p>Aankomst na 13:00 uur</p><p>Vertrek vóór 11:00 uur</p>");
+  assert.equal(omgekeerd.checkout_until, "11:00");
+  const verhuur = extract(
+    ["<p>Uitchecken voor 12.00 uur.</p><p>Op de camperplaats staat u ruim.</p>",
+      "<p>Op onze camping kun je ook een vakantieverblijf boeken in een van onze safaritenten.</p><p>Helaas mag uw hond ook in deze accommodatie niet mee.</p><p>Uitchecken voor 11.00 uur</p>"],
+    base,
+  ) as Record<string, unknown>;
+  assert.equal(verhuur.checkout_until, "12:00");
+});
