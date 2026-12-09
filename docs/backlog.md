@@ -87,6 +87,11 @@ Als 16 tot en met 14 geblokkeerd zijn (zie hierboven): taak **15**, zoek zelf de
 
 ## Opgemerkt (nog niet ingepland)
 
+- Gedaan op 9 december (bouwer 20:00): **T3, Next 16.5.0 via `acceptatie`** (Dependabot #227 overgenomen). Check,
+  845 unit-tests en build groen; lokale proef: `revalidateTag` ververst een `'use cache'`-plekpagina op 16.5.0 net als
+  op 16.4.6 ([advies, uitvoering](advies-next-16-5-0.md)). Na de merge: controle 2 op de preview (beheerwijziging,
+  plekpagina twee keer openen) en #227 sluiten zodra het op `main` staat.
+
 - Gedaan op 9 december (bouwer 12:00): taak 27, [advies Next 16.5.0](advies-next-16-5-0.md). Les: na een lab-meting
   met live data eerst `rm -rf .next` vóór de e2e, anders levert de ververste sitemap slugs die de offline server niet
   kent (sweep: "0 keer <h1>").
