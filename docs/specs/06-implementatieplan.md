@@ -368,7 +368,18 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   (`useDashboard`), de menutellers en de tellers op Reviews en Inzendingen (`useQueueCounts`) lezen daaruit; Vernieuwen
   of een beoordeling werkt pagina en menu samen bij. Was twee aanroepen per pagina (shell en pagina apart). Tellers uit
   `web/src/lib/admin-dashboard.ts` (`wachtrijTellers`, onbekend blijft leeg), test `admin-dashboard.test.ts`, e2e
-  `admin-een-aanroep.spec.ts`; lab-meting op 390 px in `docs/lab-meting-2026-12-09-beheer.md`. Geen databasewijziging. 🟡
+  `admin-een-aanroep.spec.ts`; lab-meting op 390 px in `docs/lab-meting-2026-12-09-beheer.md`. Geen databasewijziging. ✅ (gemerged #271)
+- A6 Lanceerzone uit één bron (backlog 25, 9 december): `web/scripts/lancering-json.mjs` (`npm run lancering`) leest de
+  tekens ✅, 🔄/🟡 en ⬜ per fase uit `docs/LANCERING.md` (elke kop met een tabel met kolom Status of Stand; een rij zonder
+  teken is een fout) en de rijen P<n> onder "Wacht op Patrick" in `docs/backlog.md` (vraag ingekort tot het eerste
+  vraagteken) en schrijft `web/src/data/lancering.json`, zonder tijdstip. De JSON staat niet in git: `predev`, `prebuild`
+  en `typecheck` maken hem met `--zacht` (een onleesbare bron geeft `fout` en een lege staat, nooit een gebroken build;
+  ontbreken de docs in de bouwomgeving, dan ook een lege staat met uitleg). De zone
+  Lancering (`web/src/app/admin/lancering.tsx`) toont dagen tot 1 januari, per fase een balk met de aantallen als tekst
+  en de besluiten die de backlog vooraan zet; een ontbrekende bron geeft een lege staat. Test `lancering-json.test.ts`
+  (leest de echte docs streng: een rij zonder teken, een verdwenen P-tabel of vijf-minutenregel faalt), e2e in
+  `admin-overzicht.spec.ts`; schermafbeeldingen in
+  `docs/review/a6/`. Geen databasewijziging. 🟡
 - A3 Plekken-zone, deel 2 (backlog 17, 9 december): de zone Plekken op de beheer-startpagina toont zes tegels
   (gepubliceerd, concept, met vertrekregel, zonder prijs, verdachte prijzen, mogelijke dubbelen) met het getal, een lijn
   van 14 dagen en een zin ("+12 sinds 8 december", groen of rood naar wat goed is; met één meting "Nog geen trend:
@@ -379,7 +390,7 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   `admin_plekken_zone()` per paginalading (de RPC rekent dubbelen elke keer). Lukt die niet, dan de oude kerncijfers uit
   `admin_dashboard()` met een melding. Code `web/src/app/admin/plekken-zone.tsx`, regels in `plekken-trend.ts`
   (`PLEKKEN_TEGELS`, `trendZin`), tests `plekken-trend.test.ts`, `admin-plekken-filter.test.ts` en vier nieuwe gevallen in
-  `e2e/admin-overzicht.spec.ts`; schermafbeeldingen in `docs/review/a3/`. Geen databasewijziging. 🟡
+  `e2e/admin-overzicht.spec.ts`; schermafbeeldingen in `docs/review/a3/`. Geen databasewijziging. ✅ (gemerged #265)
 - B6 verdachte prijzen (backlog 20, 9 december): de 70 verdachte nachtprijzen in de bron nagelopen en live rechtgezet
   ([verslag](../data/verdachte-prijzen-2026-12-09.md), back-up `private.b6_prijzen_20261209`). Een prijs met slot in
   `sources.beheer` telt als nagekeken: `priceChecked()` in `admin/plekken/price-review.ts` zet die in de weergave

@@ -3,6 +3,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "./fixtures";
 import { signInAdmin, SUPABASE } from "./session";
+import lancering from "../src/data/lancering.json" with { type: "json" };
 
 const now = Date.now();
 const iso = (minAgo: number) => new Date(now - minAgo * 60_000).toISOString();
@@ -202,5 +203,19 @@ test.describe("beheer: kop en zones", () => {
     await expect(zone).toContainText("Termijn van meldingen niet op te halen");
     await expect(zone.getByText("te laat")).toHaveCount(0);
     await expect(zone).toContainText("Vraag over een plek");
+  });
+  test("Lancering-zone: voortgang per fase en besluiten uit lancering.json, niets handgetypt", async ({ page }) => {
+    await page.goto("/admin");
+    const zone = page.getByRole("region", { name: "Lancering" });
+    const fasen = zone.locator("li[data-fase]");
+    await expect(fasen).toHaveCount(lancering.fasen.length);
+    const eerste = lancering.fasen[0];
+    await expect(fasen.first()).toContainText(eerste.titel);
+    const totaal = lancering.fasen.reduce((a, f) => a + f.klaar + f.bezig + f.open, 0);
+    const klaar = lancering.fasen.reduce((a, f) => a + f.klaar, 0);
+    await expect(zone).toContainText(`${klaar} van ${totaal} onderdelen klaar`);
+    await expect(zone).toContainText(`${lancering.besluiten.length} open`);
+    for (const id of lancering.eerst) await expect(zone.getByText(id, { exact: true })).toBeVisible();
+    await expect(zone.getByRole("link", { name: /Besluiten en taken/ })).toHaveAttribute("href", /docs\/backlog\.md$/);
   });
 });

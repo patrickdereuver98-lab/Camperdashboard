@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/icons";
 import { AutopilotZone } from "./autopilot";
+import { LanceringZone } from "./lancering";
 import { PlekkenZone } from "./plekken-zone";
 import { SupportZone } from "./support-zone";
-import { LIVEGANG, ZONES, begroeting, kopDatum, kopStand, lanceerTekst, type ZoneId } from "@/lib/admin-kop";
+import { ZONES, begroeting, kopDatum, kopStand, type ZoneId } from "@/lib/admin-kop";
 import { jobOffReason, statusbalk, statusSamenvatting, type StatusBron, type StatusLamp } from "@/lib/admin-status";
-import { REPO_URL } from "@/lib/autopilot";
 import { SUPPORT_SOORTEN } from "@/lib/admin-termijn";
-import { Dot, Panel, ago } from "./dashboard-parts";
+import { Dot, Panel, ZoneLink, ago } from "./dashboard-parts";
 import { ErrorNote, secondary, useDashboard } from "./ui";
 
 /**
@@ -19,7 +19,7 @@ import { ErrorNote, secondary, useDashboard } from "./ui";
  *
  * A1 (sprintplan 8 december): één kop met begroeting, datum en de stand, de statusbalk (A2) en daaronder zeven zones in
  * een vaste volgorde (`ZONES` in src/lib/admin-kop.ts). A3 tot en met A7 vullen de zones verder (A3: plekken-zone.tsx,
- * A4: support-zone.tsx).
+ * A4: support-zone.tsx, A6: lancering.tsx).
  */
 
 type Queue = { key: string; count: number; oldest: string | null };
@@ -362,16 +362,8 @@ export default function Overzicht() {
           </Zone>
 
           <Zone id="lancering">
-            <Panel title="Livegang" action={<span className="text-sm text-muted">{new Date(`${LIVEGANG}T12:00:00Z`).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Amsterdam" })}</span>}>
-              <p className="flex items-center gap-2 px-4 py-4 font-semibold">
-                <Icon name="flag" size={18} className="shrink-0 text-forest" />
-                {lanceerTekst(now)}
-              </p>
-              <ul className="divide-y divide-line border-t border-line">
-                <ZoneLink href={`${REPO_URL}/blob/main/docs/LANCERING.md`} label="Lanceerplan" hint="Voorwaarden en voortgang per fase" extern />
-                <ZoneLink href={`${REPO_URL}/blob/main/docs/backlog.md`} label="Besluiten en taken" hint="Wat op jou wacht en wat de bouwers oppakken" extern />
-              </ul>
-            </Panel>
+            {/* A6: voortgang en besluiten uit src/data/lancering.json (npm run lancering) */}
+            <LanceringZone now={now} />
           </Zone>
         </>
       )}
@@ -420,34 +412,6 @@ function ZoneNav({ tellers }: { tellers: Partial<Record<ZoneId, [number, string]
         })}
       </ul>
     </nav>
-  );
-}
-
-/** Regel in een zone die naar een beheerscherm (of het plan op GitHub) gaat */
-function ZoneLink({ href, label, hint, extern }: { href: string; label: string; hint: string; extern?: boolean }) {
-  const inhoud = (
-    <>
-      <span className="min-w-0 flex-1">
-        <span className="block font-semibold">{label}</span>
-        <span className="block text-sm text-muted">{hint}</span>
-      </span>
-      <Icon name="chevronRight" size={18} className="shrink-0 text-muted" />
-    </>
-  );
-  const cls = "flex min-h-14 items-center gap-3 px-4 py-2.5 hover:bg-sunken/60";
-  return (
-    <li>
-      {extern ? (
-        <a href={href} target="_blank" rel="noopener noreferrer" className={cls}>
-          {inhoud}
-          <span className="sr-only"> (opent GitHub in een nieuw tabblad)</span>
-        </a>
-      ) : (
-        <Link href={href} className={cls}>
-          {inhoud}
-        </Link>
-      )}
-    </li>
   );
 }
 
