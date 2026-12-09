@@ -37,7 +37,7 @@ export function PlekkenZone({ vertrekDoel, zonderVertrektijd, terugval }: { vert
     return (
       <>
         <ErrorNote message={error && /admin_plekken_zone/.test(error) ? "De trend van de plekken is nog niet live in de database (migratie 20261209040000)." : error} />
-        {error ? terugval : loading && <p className="px-1 text-sm text-muted">Plekkencijfers laden…</p>}
+        {loading ? <p className="px-1 text-sm text-muted">Plekkencijfers laden…</p> : terugval}
       </>
     );
   }
@@ -85,7 +85,7 @@ export function PlekkenZone({ vertrekDoel, zonderVertrektijd, terugval }: { vert
           <p className="mt-0.5 font-display text-h2 leading-tight font-semibold tabular-nums">
             {nf.format(z.nieuw_vandaag)} vandaag, {nf.format(z.nieuw_week)} deze week
           </p>
-          <p className="mt-1 text-sm text-ink-2">Plekken die er nu nog zijn, naar de dag van toevoegen (laatste 7 dagen, vandaag meegeteld)</p>
+          <p className="mt-1 text-sm text-ink-2">Deze week is de laatste 7 dagen met vandaag erbij. De staafjes tonen 14 dagen, naar de dag van toevoegen, alleen plekken die er nu nog zijn</p>
         </div>
         <Staven reeks={nieuw} />
       </section>

@@ -7,7 +7,7 @@ import { Sheet } from "@/components/sheet";
 import { eur } from "@/lib/format";
 import { FIELD_LABEL, SOURCE_LABEL, formatHistoryValue, revertableIds, type HistoryRow } from "@/lib/place-history";
 import { KIND_LABEL, PROVINCES } from "@/lib/types";
-import { plekkenFilter, type BekendFilter } from "@/lib/admin-plekken-filter";
+import { plekkenFilter, type BekendFilter, type PlekkenFilter } from "@/lib/admin-plekken-filter";
 import { errorMessage, type Database } from "@/lib/supabase-browser";
 import { Badge, Empty, ErrorNote, Loading, PageTitle, Segmented, db, input, primary, secondary, textarea, useQuery, when } from "../ui";
 import { revalidatePlaces, SUSPICIOUS_PREFILTER, suspiciousRows, type PriceRow, type SuspiciousRow } from "./price-review";
@@ -50,14 +50,19 @@ const BOOLS = [
 export default function PlacesAdminPage() {
   return (
     <Suspense>
-      <PlacesAdmin />
+      <MetFilterUitLink />
     </Suspense>
   );
 }
 
-function PlacesAdmin() {
-  // A3 deel 2: de tegels op de beheer-startpagina openen deze lijst met een filter in de link
-  const start = plekkenFilter(useSearchParams());
+// A3 deel 2: de tegels op de beheer-startpagina openen deze lijst met een filter in de link. Een andere link (menu,
+// terug en vooruit) begint opnieuw met de filters uit die link.
+function MetFilterUitLink() {
+  const params = useSearchParams();
+  return <PlacesAdmin key={params.toString()} start={plekkenFilter(params)} />;
+}
+
+function PlacesAdmin({ start }: { start: PlekkenFilter }) {
   const [q, setQ] = useState("");
   const [term, setTerm] = useState("");
   const [status, setStatus] = useState<"alle" | Row["status"]>(start.status);
