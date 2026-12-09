@@ -474,3 +474,5 @@ Leidraad: [README, VrijStaan 2.0](README.md#vrijstaan-20---visie-strategie--toek
 2. Controleer de acceptatiecriteria uit de PRD die bij de mijlpaal horen.
 3. `npm run check` en `VRIJSTAAN_OFFLINE=1 npm run build` zijn schoon.
 4. Werk deze documenten bij als iets verandert, en noteer open punten in `docs/specs/README.md`.
+
+- ✅ Pipeline Supabase-versie 82 (9 december 2026): parser 49 (verhuurzin tegen kampeerzin, #250 en #251), uitgerold met `web/scripts/deploy-pipeline.sh origin/acceptatie`. Vier live tijden gecorrigeerd met back-up `private.droge_proef_20261209` (`docs/data/steekproef-2026-12-09/correcties.sql`).
