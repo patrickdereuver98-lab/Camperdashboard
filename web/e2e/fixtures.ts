@@ -1,4 +1,4 @@
-import { test as base, expect } from "@playwright/test";
+import { test as base, expect, type Page } from "@playwright/test";
 import snapshot from "../src/data/snapshot.json";
 import { rankForPrerender } from "../src/lib/prerender";
 
@@ -38,3 +38,16 @@ export const test = base.extend<{ pageErrors: Error[]; welcomeSeen: boolean; wel
   ],
 });
 export { expect };
+
+/**
+ * Plekkenlijst nabootsen, ook voor `?slugs=` (Bewaard en Mijn reis halen alleen hun eigen plekken op, taak 7): de
+ * hele lijst zonder parameter, anders alleen de gevraagde plekken. Een kaartuitsnede (`?bbox=`) gaat naar de server.
+ */
+export async function mockPlaces(page: Page, list: { slug: string }[]) {
+  await page.route(/\/api\/places(\?slugs=[^&]*)?$/, (r) => {
+    const slugs = new URL(r.request().url()).searchParams.get("slugs");
+    if (slugs === null) return r.fulfill({ json: list });
+    const wanted = new Set(slugs.split(","));
+    return r.fulfill({ json: list.filter((p) => wanted.has(p.slug)) });
+  });
+}

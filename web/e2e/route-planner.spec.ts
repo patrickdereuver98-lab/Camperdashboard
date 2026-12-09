@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { expect, test, mockPlaces } from "./fixtures";
 
 type P = { slug: string; name: string; lat: number; lng: number; checkinFrom?: string; checkinUntil?: string; departure?: string; checkoutUntil?: string };
 
@@ -8,7 +8,7 @@ async function setup(page: Page, request: import("@playwright/test").APIRequestC
   const all = (await (await request.get("/api/places")).json()) as P[];
   const picked = all.slice(0, n).map((p, i) => ({ ...p, ...patch(p, i) }));
   const bySlug = new Map(picked.map((p) => [p.slug, p]));
-  await page.route("**/api/places", (r) => r.fulfill({ json: all.map((p) => bySlug.get(p.slug) ?? p) }));
+  await mockPlaces(page, all.map((p) => bySlug.get(p.slug) ?? p));
   // Vaste route: elke etappe 90 minuten en 100 km, lijn langs de stops
   await page.route("**/api/route?**", (r) => {
     const pts = new URL(r.request().url()).searchParams.get("p")!.split(";").map((s) => s.split(",").map(Number));
@@ -157,7 +157,7 @@ test("plekken langs de route toevoegen als tussenstop", async ({ page, request }
   const between = { lat: (picked[0].lat + picked[1].lat) / 2, lng: (picked[0].lng + picked[1].lng) / 2 };
   const candidate = all.find((p) => !picked.some((x) => x.slug === p.slug))!;
   const moved = all.map((p) => (p.slug === candidate.slug ? { ...p, ...between } : p));
-  await page.route("**/api/places", (r) => r.fulfill({ json: moved.map((p) => picked.find((x) => x.slug === p.slug) ?? p) }));
+  await mockPlaces(page, moved.map((p) => picked.find((x) => x.slug === p.slug) ?? p));
   await store(page, "vrijstaan:reis", { v: 3, stops: picked.map((p) => ({ slug: p.slug, nights: 1 })) });
   await page.goto("/mijn-reis");
   await page.getByRole("button", { name: "Langs de route" }).click();
@@ -178,7 +178,7 @@ test("te lange dag: overnachtingen voorstellen, toevoegen doe je zelf", async ({
   const fixed = { ...others[0], ...at(0.62), departure: "vast", checkoutUntil: "10:00", departureCheck: undefined };
   const free = { ...others[1], ...at(0.7), departure: "vrij", departureCheck: undefined };
   const moved = new Map([fixed, free].map((p) => [p.slug, p]));
-  await page.route("**/api/places", (r) => r.fulfill({ json: all.map((p) => picked.find((x) => x.slug === p.slug) ?? moved.get(p.slug) ?? p) }));
+  await mockPlaces(page, all.map((p) => picked.find((x) => x.slug === p.slug) ?? moved.get(p.slug) ?? p));
   await store(page, "vrijstaan:reis", { v: 3, stops: picked.map((p) => ({ slug: p.slug, nights: 1 })) });
   await store(page, "vrijstaan:routevoorkeuren", { departTime: "10:00", maxDriveMin: 60, pauseMin: 0 });
   await page.goto("/mijn-reis");
