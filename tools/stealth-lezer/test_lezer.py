@@ -251,6 +251,97 @@ def test_run_waarin_alles_faalt_is_rood():
     from lezer import exit_code
 
     assert exit_code(done=5, errors=5, record_failed=0) == 1
+    assert exit_code(done=12, errors=12, record_failed=0) == 1
     assert exit_code(done=5, errors=2, record_failed=1) == 1
     assert exit_code(done=5, errors=2, record_failed=0) == 0
     assert exit_code(done=0, errors=0, record_failed=0) == 0
+
+
+def test_kleine_shard_met_onbereikbare_sites_is_niet_rood():
+    """Backlog 22: run van 8 december 20:48, shard 3 met twee onbereikbare sites, was rood. Onder de vijf plekken
+    blijft alles-faalt groen; fouten die niet vast te leggen zijn blijven altijd rood."""
+    from lezer import MIN_PLEKKEN_VOOR_ROOD, exit_code
+
+    grens = MIN_PLEKKEN_VOOR_ROOD
+    assert exit_code(done=2, errors=2, record_failed=0) == 0
+    assert exit_code(done=grens - 1, errors=grens - 1, record_failed=0) == 0
+    assert exit_code(done=grens, errors=grens, record_failed=0) == 1
+    assert exit_code(done=1, errors=1, record_failed=1) == 1
+    assert exit_code(done=2, errors=2, record_failed=2) == 1
+
+
+def test_shard_met_twee_onbereikbare_sites_eindigt_groen(tmp_path, monkeypatch, capsys):
+    """Backlog 22, na run 48157988877 (8 december 20:48): twee plekken, beide geen startpagina. De fouten gaan per plek
+    naar de pipeline (`stealth_apply` met `error`) en de run eindigt met 0 en een regel waarom."""
+    import lezer
+
+    for naam in ("STEALTH_PROXIES", "STEALTH_MINUTES", "STEALTH_BATCH", "STEALTH_SHARD", "STEALTH_SHARDS"):
+        monkeypatch.delenv(naam, raising=False)
+    monkeypatch.setenv("PIPELINE_URL", "https://pipeline.test/")
+    monkeypatch.setenv("PIPELINE_KEY", "geheim")
+    monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "out"))
+
+    class NepReader:
+        def __init__(self, proxies):
+            pass
+
+        def close(self):
+            pass
+
+    batches = [[{"id": 1, "name": "A", "website": "https://a.test"}, {"id": 2, "name": "B", "website": "https://b.test"}]]
+    vastgelegd = []
+
+    def call(self, action, **body):
+        if action == "stealth_batch":
+            return batches.pop(0) if batches else []
+        assert action == "stealth_apply", action
+        vastgelegd.append(body)
+        return {}
+
+    def read_place(reader, pipe, place):
+        raise RuntimeError("geen startpagina")
+
+    monkeypatch.setattr(lezer, "Reader", NepReader)
+    monkeypatch.setattr(lezer.Pipeline, "call", call)
+    monkeypatch.setattr(lezer, "read_place", read_place)
+
+    assert lezer.main() == 0
+    assert [b["id"] for b in vastgelegd] == [1, 2]
+    assert all(b["error"] == "geen startpagina" for b in vastgelegd)
+    uit = capsys.readouterr().out
+    assert "Klaar: 2 plekken gelezen, 0 met gegevens, 2 fouten" in uit
+    assert "::warning::Alle 2 plekken faalden" in uit
+
+
+def test_fout_niet_vast_te_leggen_is_rood_ook_bij_een_plek(tmp_path, monkeypatch):
+    """R72 blijft gelden onder de grens: kan `stealth_apply` de fout niet opslaan (sleutel of OIDC stuk), dan rood."""
+    import lezer
+
+    for naam in ("STEALTH_PROXIES", "STEALTH_MINUTES", "STEALTH_BATCH", "STEALTH_SHARD", "STEALTH_SHARDS"):
+        monkeypatch.delenv(naam, raising=False)
+    monkeypatch.setenv("PIPELINE_URL", "https://pipeline.test/")
+    monkeypatch.setenv("PIPELINE_KEY", "geheim")
+    monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "out"))
+
+    class NepReader:
+        def __init__(self, proxies):
+            pass
+
+        def close(self):
+            pass
+
+    batches = [[{"id": 1, "name": "A", "website": "https://a.test"}]]
+
+    def call(self, action, **body):
+        if action == "stealth_batch":
+            return batches.pop(0) if batches else []
+        raise RuntimeError("401 Unauthorized")
+
+    def read_place(reader, pipe, place):
+        raise RuntimeError("geen startpagina")
+
+    monkeypatch.setattr(lezer, "Reader", NepReader)
+    monkeypatch.setattr(lezer.Pipeline, "call", call)
+    monkeypatch.setattr(lezer, "read_place", read_place)
+
+    assert lezer.main() == 1
