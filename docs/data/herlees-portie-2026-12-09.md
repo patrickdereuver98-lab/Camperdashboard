@@ -8,8 +8,9 @@
 
 - De backlog ging uit van lege wachtrijen (`health()` 04:44: `stealth_open` 0, `scrape_open` 1). Om 05:23 vulde de
   cron `stealth-enqueue` (`private.enqueue_stealth(30, 300)`) de stealth-wachtrij zelf met **296 plekken**, allemaal
-  met reden `kernfeit`. Om 06:06 waren er daarvan nog **288** open: 143 gepubliceerd, 145 concept (een plek zonder
-  vertrekregel kan niet gepubliceerd zijn, zie trigger `places_before_write`). Alle 288 missen een prijs of een
+  met reden `kernfeit`. Om 06:06 waren er daarvan nog **288** open: 143 gepubliceerd, 145 concept (`places_before_write` publiceert
+  alleen een plek met contact en minstens 2 punten uit `place_meets_must_haves`: vertrekregel telt 2, seizoen, stroom
+  en prijs elk 1). Alle 288 missen een prijs of een
   vertrekregel (274 zonder vertrekregel, 176 zonder prijs).
 - Om op 200 gepubliceerde plekken te komen zijn er **57 gepubliceerde plekken bij gezet**
   ([`aanvulling.sql`](herlees-portie-2026-12-09/aanvulling.sql)). Grootste kans eerst: nooit door de stealth-lezer
@@ -37,13 +38,13 @@ Telling op 9 december om 06:57 UTC, na de stealth-run van 06:04 (run 48240837835
 plekken gelezen**, 0 met een fout afgesloten. De 75 die nog open staan (67 nog niet aan de beurt, 8 met "Startpagina
 niet te lezen") leest de volgende run; daarna geeft hetzelfde commando de eindstand.
 
-| Uitkomst | Aantal | Van 270 gelezen |
+| Uitkomst | Aantal | Van 270 gelezen of toelichting |
 |---|---|---|
 | Plek met een nieuw kernfeit | 11 | 4,1% |
 | waarvan nieuwe vertrekregel | 4 | |
 | waarvan nieuwe prijs | 9 | |
 | Plek met een gewist kernfeit (of voorstel om te wissen) | **4** | **1,5%** (lat 3%: gehaald) |
-| Concept → gepubliceerd (nieuwe vertrekregel) | 4 | |
+| Concept → gepubliceerd | 4 | 2 door een vertrekregel (Hiddema State, De Norgerberg), 2 door een prijs (`camping-den-borg-eibergen` € 17, `camping-lentemaheerd-appingedam-2` € 57) |
 | Gepubliceerd → concept | **0** | |
 
 | Veld | Gevuld | Gewijzigd | Gewist | Voorstel wissen | Voorstel wijzigen |
