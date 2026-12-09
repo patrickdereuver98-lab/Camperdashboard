@@ -55,6 +55,8 @@ test("telling: per laag, twijfel buiten de noemer, ontbrekende en onbekende plek
   assert.equal(r(res.totaal.juistheid!.p), 0.667);
   assert.deepEqual(res.ontbreekt, ["e"]);
   assert.throws(() => telling(steekproef, [{ slug: "z", vertrek: { oordeel: "juist" } }]), /onbekende plek/);
+  // Rondes optellen mag, maar dezelfde plek in twee trekkingen zou dubbel tellen.
+  assert.throws(() => telling([...steekproef, { slug: "a", laag: "vast" }], []), /dubbel in de steekproef/);
   assert.throws(() => telling(steekproef, [{ slug: "a", vertrek: { oordeel: "misschien" } }]), /Onbekend oordeel/);
   assert.throws(
     () => telling(steekproef, [{ slug: "a", vertrek: { oordeel: "juist" } }, { slug: "a", vertrek: { oordeel: "fout" } }]),
