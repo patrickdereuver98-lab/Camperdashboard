@@ -87,6 +87,13 @@ Als 16 tot en met 14 geblokkeerd zijn (zie hierboven): taak **15**, zoek zelf de
 
 ## Opgemerkt (nog niet ingepland)
 
+- Gedaan op 9 december (bouwer 21:00): **T5, A8 (taak 24): één aanroep van `admin_dashboard()` per paginawissel.**
+  `DashboardProvider` in de shell; startpagina, menu en tabbladtellers lezen daaruit. Lab-meting op 390 px: 2 naar 1
+  aanroep op `/admin` en `/admin/reviews`, LCP en TBT gelijk ([meting](lab-meting-2026-12-09-beheer.md)). Gebouwd terwijl
+  taak 18 (T4, #269) nog open stond, hoewel de volgorde hierboven "één tegelijk in `page.tsx`" vraagt: de to-do van
+  vandaag zet T5 bij de bouwer, en de wijziging in `page.tsx` is twee regels (import en de aanroep) buiten de stukken
+  die #269 verandert; rij 24 hierboven en `docs/specs/README.md` zijn bewust niet aangepast, omdat #269 de regels
+  ernaast wijzigt (merge-conflict). Na de merge van beide: rij 24 op ✅ zetten.
 - Gedaan op 9 december (bouwer 20:00): **T3, Next 16.5.0 via `acceptatie`** (Dependabot #227 overgenomen). Check,
   845 unit-tests en build groen; lokale proef: `revalidateTag` ververst een `'use cache'`-plekpagina op 16.5.0 net als
   op 16.4.6 ([advies, uitvoering](advies-next-16-5-0.md)). Na de merge: controle 2 op de preview (beheerwijziging,

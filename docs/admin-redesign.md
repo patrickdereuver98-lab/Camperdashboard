@@ -13,7 +13,7 @@ verandert. Geen schema- of datawijzigingen nodig voor fase 1 en 2.
 3. Elk scherm laadt zijn eigen cijfers; de tellers voor tickets, reviews, inzendingen en fouten zijn nergens zichtbaar.
 4. Pagina's hebben een kop maar geen uitleg, en lege staten zeggen niet wat er normaal staat.
 5. Grote schermen mengen laden, tonen en acties: op 9 december `admin/plekken/page.tsx` 531 regels, `admin/mission-control/page.tsx` 513 en de startpagina `admin/page.tsx` 548 regels. Opsplitsen staat in de backlog (taak 30, pas na A7 zodat er nooit twee werkers in `page.tsx` zitten).
-6. Dezelfde RPC `admin_dashboard()` wordt dubbel opgehaald: op de startpagina in `shell.tsx:55` (menutellers) en `page.tsx:68`, op Reviews en Inzendingen in `shell.tsx:55` en `ui.tsx:146`. Een gedeelde provider (A8, backlog 24) lost dat op voordat `admin_plekken_zone()` een derde aanroep toevoegt.
+6. Dezelfde RPC `admin_dashboard()` wordt dubbel opgehaald: op de startpagina in `shell.tsx:55` (menutellers) en `page.tsx:68`, op Reviews en Inzendingen in `shell.tsx:55` en `ui.tsx:146`. Een gedeelde provider (A8, backlog 24) lost dat op voordat `admin_plekken_zone()` een derde aanroep toevoegt. **Opgelost 9 december (A8, T5):** `DashboardProvider` in `ui.tsx` haalt het dashboard één keer per paginawissel op; startpagina, menu en tabbladtellers lezen daaruit ([meting](lab-meting-2026-12-09-beheer.md)).
 
 ## Fasen
 
