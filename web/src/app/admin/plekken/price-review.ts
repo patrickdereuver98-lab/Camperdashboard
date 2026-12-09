@@ -2,19 +2,37 @@
 import { SUSPICIOUS_CAMPING_PRICE, suspiciousPrice } from "@/lib/price-check";
 import type { PlaceKind } from "@/lib/types";
 
-export type PriceRow = { id: string; name: string; town: string | null; kind: string; price_eur: number | null; price_note: string | null };
-export type SuspiciousRow = PriceRow & { price_eur: number; reason: string };
+export type PriceRow = {
+  id: string;
+  name: string;
+  town: string | null;
+  kind: string;
+  price_eur: number | null;
+  price_note: string | null;
+  /** `sources->beheer`: de velden die beheer heeft vastgezet (R61); een nieuwe lezing wordt dan een voorstel */
+  beheer?: unknown;
+};
+/** `checked`: beheer heeft de prijs vastgezet, dus nagekeken in de bron (B6, 9 december 2026) */
+export type SuspiciousRow = PriceRow & { price_eur: number; reason: string; checked: boolean };
+
+/** Heeft beheer de nachtprijs vastgezet? Alleen een lijst met "price_eur" telt; al het andere is "nee". */
+export function priceChecked(beheer: unknown): boolean {
+  return Array.isArray(beheer) && beheer.includes("price_eur");
+}
 
 /** Ruime voorselectie in de database; `suspiciousPrice` beslist. Lage prijzen en vanaf-prijzen (met hoogste tarief). */
 export const SUSPICIOUS_PREFILTER = `price_eur.lt.${SUSPICIOUS_CAMPING_PRICE},price_note.ilike.vanaf*`;
 
-/** De plekken waarvan de nachtprijs nagekeken moet worden, met de reden; laagste prijs eerst */
+/**
+ * De plekken met een verdachte nachtprijs, met de reden en of beheer hem al heeft nagekeken; laagste prijs eerst.
+ * Een signaal, geen oordeel: veel minicampings rekenen echt een lage plaatsprijs plus een prijs per persoon.
+ */
 export function suspiciousRows(rows: PriceRow[]): SuspiciousRow[] {
   const out: SuspiciousRow[] = [];
   for (const r of rows) {
     if (r.price_eur === null) continue;
     const reason = suspiciousPrice({ kind: r.kind as PlaceKind, name: r.name, priceEur: r.price_eur, priceNote: r.price_note ?? undefined });
-    if (reason) out.push({ ...r, price_eur: r.price_eur, reason });
+    if (reason) out.push({ ...r, price_eur: r.price_eur, reason, checked: priceChecked(r.beheer) });
   }
   return out.sort((a, b) => a.price_eur - b.price_eur || a.name.localeCompare(b.name, "nl"));
 }
