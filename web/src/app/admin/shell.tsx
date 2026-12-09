@@ -8,7 +8,7 @@ import { Icon, Logo, type IconName } from "@/components/icons";
 import { adminMfaStep, qrDataUrl, totpCode } from "@/lib/admin-mfa";
 import { errorMessage } from "@/lib/supabase-browser";
 import { supabaseClient as supabase } from "@/lib/supabase-client";
-import { ErrorNote, input, primary } from "./ui";
+import { DashboardProvider, ErrorNote, input, primary, useQueueCounts } from "./ui";
 
 // Gegroepeerd (beheerdashboard, 26 november 2026): eerst het werk dat binnenkomt, dan de gegevens, dan het systeem.
 // `count` is de sleutel van een wachtrij uit public.admin_dashboard(); het getal staat dan achter het menu-item.
@@ -45,25 +45,6 @@ const NAV: { title?: string; items: { href: string; label: string; icon: IconNam
   { title: "Marketing", items: [{ href: "/admin/marketing", label: "Marketing", icon: "share" }] },
 ];
 
-/** Aantallen per wachtrij voor het menu; ververst bij elke paginawissel */
-function useQueueCounts(enabled: boolean, pathname: string): Record<string, number> {
-  const [counts, setCounts] = useState<Record<string, number>>({});
-  useEffect(() => {
-    if (!enabled) return;
-    let live = true;
-    supabase()
-      .rpc("admin_dashboard")
-      .then(({ data }) => {
-        const q = (data as { queues?: { key: string; count: number }[] } | null)?.queues;
-        if (live && q) setCounts(Object.fromEntries(q.map((x) => [x.key, x.count])));
-      });
-    return () => {
-      live = false;
-    };
-  }, [enabled, pathname]);
-  return counts;
-}
-
 type State = "laden" | "uit" | "mfa-code" | "mfa-instellen" | "geen-admin" | "admin" | "herstel" | "fout";
 
 export function AdminShell({ children }: { children: ReactNode }) {
@@ -76,7 +57,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
   // weigert een wachtwoordwijziging zonder aal2 als het account een factor heeft. Een ref, zodat een check() die al
   // liep (SIGNED_IN komt vóór PASSWORD_RECOVERY) het herstel niet overschrijft.
   const recovering = useRef(false);
-  const counts = useQueueCounts(state === "admin", pathname);
 
   useEffect(() => {
     const sb = supabase();
@@ -177,8 +157,46 @@ export function AdminShell({ children }: { children: ReactNode }) {
       </Gate>
     );
 
+  // A8: één aanroep van admin_dashboard() per paginawissel; het menu en de pagina lezen uit deze provider
+  return (
+    <DashboardProvider pagina={pathname}>
+      <div className="flex min-h-dvh flex-col lg:flex-row">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-surface px-4 lg:hidden">
+          <button onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-label="Menu" className="-ml-2 grid h-11 w-11 place-items-center rounded-lg hover:bg-sunken">
+            <Icon name={menu ? "x" : "menu"} size={22} />
+          </button>
+          <Logo size={28} />
+          <span className="font-display font-semibold text-forest">Beheer</span>
+          <Link href="/" className="ml-auto text-sm font-semibold text-forest">Naar de site</Link>
+        </header>
+        {menu && <nav className="border-b border-line bg-surface p-3 lg:hidden" aria-label="Beheermenu"><Menu pathname={pathname} onPick={() => setMenu(false)} /></nav>}
+        <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-surface p-4 lg:flex">
+          <Link href="/admin" className="mb-6 flex items-center gap-2.5 px-2">
+            <Logo size={30} />
+            <span className="font-display text-lg font-semibold text-forest">Beheer</span>
+          </Link>
+          <nav aria-label="Beheermenu" className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1"><Menu pathname={pathname} onPick={() => setMenu(false)} /></nav>
+          <div className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
+            <p className="truncate px-2 text-muted">{session?.user.email}</p>
+            <Link href="/" className="flex h-10 items-center gap-2 rounded-lg px-2 font-semibold hover:bg-sunken">
+              <Icon name="external" size={18} /> Naar de site
+            </Link>
+            <button onClick={() => supabase().auth.signOut()} className="flex h-10 w-full items-center gap-2 rounded-lg px-2 font-semibold hover:bg-sunken">
+              <Icon name="logout" size={18} /> Uitloggen
+            </button>
+          </div>
+        </aside>
+        <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-10">{children}</main>
+      </div>
+    </DashboardProvider>
+  );
+}
+
+/** Menu in groepen; de tellers komen uit het gedeelde dashboard (A8), dus geen eigen aanroep */
+function Menu({ pathname, onPick }: { pathname: string; onPick: () => void }) {
+  const { counts } = useQueueCounts();
   const isActive = (href: string) => (href === "/admin" ? pathname === href : pathname.startsWith(href));
-  const nav = (
+  return (
     <div className="space-y-4">
       {NAV.map((g, gi) => (
         <div key={gi}>
@@ -190,7 +208,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 <li key={n.href}>
                   <Link
                     href={n.href}
-                    onClick={() => setMenu(false)}
+                    onClick={onPick}
                     aria-current={isActive(n.href) ? "page" : undefined}
                     className="flex h-11 items-center gap-3 rounded-md px-3 font-semibold text-ink-2 hover:bg-sunken aria-[current=page]:bg-forest-tint aria-[current=page]:text-forest"
                   >
@@ -207,37 +225,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </ul>
         </div>
       ))}
-    </div>
-  );
-
-  return (
-    <div className="flex min-h-dvh flex-col lg:flex-row">
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-surface px-4 lg:hidden">
-        <button onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-label="Menu" className="-ml-2 grid h-11 w-11 place-items-center rounded-lg hover:bg-sunken">
-          <Icon name={menu ? "x" : "menu"} size={22} />
-        </button>
-        <Logo size={28} />
-        <span className="font-display font-semibold text-forest">Beheer</span>
-        <Link href="/" className="ml-auto text-sm font-semibold text-forest">Naar de site</Link>
-      </header>
-      {menu && <nav className="border-b border-line bg-surface p-3 lg:hidden" aria-label="Beheermenu">{nav}</nav>}
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-surface p-4 lg:flex">
-        <Link href="/admin" className="mb-6 flex items-center gap-2.5 px-2">
-          <Logo size={30} />
-          <span className="font-display text-lg font-semibold text-forest">Beheer</span>
-        </Link>
-        <nav aria-label="Beheermenu" className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">{nav}</nav>
-        <div className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
-          <p className="truncate px-2 text-muted">{session?.user.email}</p>
-          <Link href="/" className="flex h-10 items-center gap-2 rounded-lg px-2 font-semibold hover:bg-sunken">
-            <Icon name="external" size={18} /> Naar de site
-          </Link>
-          <button onClick={() => supabase().auth.signOut()} className="flex h-10 w-full items-center gap-2 rounded-lg px-2 font-semibold hover:bg-sunken">
-            <Icon name="logout" size={18} /> Uitloggen
-          </button>
-        </div>
-      </aside>
-      <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-10">{children}</main>
     </div>
   );
 }

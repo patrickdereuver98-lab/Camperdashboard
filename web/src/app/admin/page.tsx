@@ -8,7 +8,7 @@ import { LIVEGANG, ZONES, begroeting, kopDatum, kopStand, lanceerTekst, type Zon
 import { jobOffReason, statusbalk, statusSamenvatting, type StatusBron, type StatusLamp } from "@/lib/admin-status";
 import { REPO_URL } from "@/lib/autopilot";
 import { Dot, Panel, ago } from "./dashboard-parts";
-import { ErrorNote, db, secondary, useQuery } from "./ui";
+import { ErrorNote, secondary, useDashboard } from "./ui";
 
 /**
  * Beheerdashboard (opdracht Patrick, 26 november 2026): wat er binnenkomt, wat er klaarligt en of alles draait, in één
@@ -66,7 +66,8 @@ const nf = new Intl.NumberFormat("nl-NL");
 const pct = (n: number, d: number) => (d ? (100 * n) / d : 0);
 
 export default function Overzicht() {
-  const { data, error, loading, reload } = useQuery(() => db().rpc("admin_dashboard"), []);
+  // A8: het antwoord komt uit de shell (één aanroep per paginawissel, ook voor de menutellers); reload geldt voor beide
+  const { data, error, loading, reload } = useDashboard();
   const d = data as Dashboard | null;
   const now = d ? new Date(d.generated_at).getTime() : 0;
 
