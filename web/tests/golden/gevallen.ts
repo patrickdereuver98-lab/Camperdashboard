@@ -33,6 +33,15 @@ export const GEVALLEN: Geval[] = [
   // Tweede steekproef (8 december 2026, backlog 16): twee tijden op één site, de kampeer- of camperpagina wint van de
   // verhuurpagina (B&B, appartement, chalet). Opgehaald op 9 december 2026.
   {
+    naam: "huttert-tarieven",
+    url: "https://www.dehuttert.nl/tarieven/",
+    // Een campingpagina die B&B en appartementen opsomt naast "Camping" gaat niet alleen over verhuur (droge proef
+    // parser 48 op private.page_texts, 9 december 2026: de tijden vielen weg)
+    vertrek: "vast",
+    tijd: "11:00",
+    aankomst: "13:00",
+  },
+  {
     naam: "bovenstebos-kampeer",
     url: "https://bovenstebos.nl/kampeerboomgaard/",
     extra: ["bovenstebos-landhuis"],
