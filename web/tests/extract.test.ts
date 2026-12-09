@@ -558,3 +558,12 @@ test("kopje en tijd in losse blokken met een leeg blok ertussen", () => {
   assert.equal(r.checkout_until, "11:00");
   assert.match(String(r.times_note), /^Uitchecken: Voor 11\.00u/);
 });
+
+test("review backlog 16: kampeeraccommodaties is geen verhuur; kopje met dubbele punt; alleen een tijd hoort bij het kopje", () => {
+  const k = page("<p>Kampeeraccommodaties: bij aankomst inchecken vanaf 14.00 uur, wij wijzen u graag de weg.</p><p>Appartementen: bij aankomst inchecken vanaf 16.00 uur, de sleutel ligt klaar.</p>");
+  assert.equal(k.checkin_from, "14:00");
+  const r = page("<div><div>Uitchecken:</div><div>Voor 11.00u</div></div><p>Camperplaats</p>");
+  assert.match(String(r.times_note), /^Uitchecken: Voor 11\.00u/);
+  const v = page("<p>Vrij vertrek</p><p>Reserveren via 06 12345678 of de site.</p><p>Uitchecken voor 11.00 uur op de camperplaats.</p>");
+  assert.doesNotMatch(String(v.times_note ?? ""), /Vrij vertrek: Reserveren/);
+});

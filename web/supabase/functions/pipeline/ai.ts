@@ -265,7 +265,7 @@ const hhmm = (v: unknown) => {
 };
 
 // Onderwerp: een tijd of prijs van verhuur, receptie of voorzieningen hoort niet bij de camperplaats
-const RENTAL = /\b(\w*chalets?|\w*acc?om+odaties?|huurtent(en)?|stacaravans?|bungalows?|\w*lodges?|safaritent(en)?|glamping|hotel|kamers?|b&b|bed (?:&|and) breakfast|trekkershut(ten)?|vakantiewoning(en)?|vakantiehui(s|zen|sjes?)|appartement(en)?|tiny ?houses?|cottages?|huisjes?|pipowagen|receptie|winkel|restaurant|zwembad|sauna|ontbijt|arrangement(en)?)\b/;
+const RENTAL = /\b(\w*chalets?|(?!(?:kampeer|camping|camper)\w*acc)\w*acc?om+odaties?|huurtent(en)?|stacaravans?|bungalows?|\w*lodges?|safaritent(en)?|glamping|hotel|kamers?|b&b|bed (?:&|and) breakfast|trekkershut(ten)?|vakantiewoning(en)?|vakantiehui(s|zen|sjes?)|appartement(en)?|tiny ?houses?|cottages?|huisjes?|pipowagen|receptie|winkel|restaurant|zwembad|sauna|ontbijt|arrangement(en)?)\b/;
 const PITCH = /camper|kampeerauto|kampeerplaats|camperplaats|camperplek|standplaats|staanplaats|kampeerplek|plaats per nacht|plek per nacht|stellplatz|motorhome|kampeerders/;
 
 /**

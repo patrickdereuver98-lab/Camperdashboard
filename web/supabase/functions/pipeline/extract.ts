@@ -749,7 +749,7 @@ const KEY =
   /(aankomsttijd(?:en)?|aankomst|aankomen|inchecktijd|inchecken|check[- ]?in|anreise|arrival|vertrektijd(?:en)?|vertrekuur|vertrekken|vertrek|uitchecktijd|uitchecken|uitcheckt|uit te checken|leeg (?:te )?(?:zijn|maken)|vrij (?:te )?maken|opgeleverd|opleveren|verlaat|laatste dag van (?:uw|je|jullie) verblijf|check[- ]?out|auschecken|abreise|departure|verlaten|verlassen|vrij te zijn|vrij zijn)/g;
 const ARRIVAL_KEY = /aankom|incheck|check[- ]?in|anreise|arrival/;
 const RENTAL =
-  /\b(\w*chalets?|\w*acc?om+odaties?|huurtent(en)?|stacaravans?|bungalows?|\w*lodges?|safaritent(en)?|glamping|hotel|kamers?|b&b|bed (?:&|and) breakfast|trekkershut(ten)?|groepshuis|jamboreehuis|recreatiewoning(en)?|vakantiewoning(en)?|huurders?|vakantiehui(s|zen|sjes?)|appartement(en)?|tiny ?houses?|cottages?|huisjes?|houseboats?|woonboot|pipowagen|ferienh(?:a|ä)us(?:er)?|ferienwohnung(?:en)?|mobilheime?|zimmer|receptie|winkel|restaurant|zwembad|snackbar|kantine|slagboom|arrangement(en)?|pakket(ten)?|groepen?)\b/;
+  /\b(\w*chalets?|(?!(?:kampeer|camping|camper)\w*acc)\w*acc?om+odaties?|huurtent(en)?|stacaravans?|bungalows?|\w*lodges?|safaritent(en)?|glamping|hotel|kamers?|b&b|bed (?:&|and) breakfast|trekkershut(ten)?|groepshuis|jamboreehuis|recreatiewoning(en)?|vakantiewoning(en)?|huurders?|vakantiehui(s|zen|sjes?)|appartement(en)?|tiny ?houses?|cottages?|huisjes?|houseboats?|woonboot|pipowagen|ferienh(?:a|ä)us(?:er)?|ferienwohnung(?:en)?|mobilheime?|zimmer|receptie|winkel|restaurant|zwembad|snackbar|kantine|slagboom|arrangement(en)?|pakket(ten)?|groepen?)\b/;
 const EXCEPTION =
   /\d+ (werk)?dagen voor (vertrek|aankomst)|weken voor (vertrek|aankomst)|deelnemers|aanbetaling|restbedrag|voldaan|vroege? aankomst|eerder aankomen|vroeg aankomen|laat vertrek|later vertrek|later vertrekken|laat vertrekken|late check[- ]?out|early check[- ]?in|late check[- ]?in|annuler|toeslag|bijbetaling|tegen betaling|datum|kiezen|keuze/;
 // "In overleg" is geen voorwaarde: "vertrek vóór 11:00 of in overleg" is gewoon een vaste tijd met uitzonderingen op verzoek
@@ -844,9 +844,9 @@ function quote(raw: string, text: string, index: number): string {
   // Een kopje ("Uitchecken" boven "Voor 11.00u"): het blok erna met de tijd hoort bij het citaat
   if (e - s < 30 && e < text.length - 1) {
     const [s2, e2] = sentenceBounds(text, nextBlock(text, e));
-    const head = raw.slice(s, e).replace(/\s+/g, " ").trim();
+    const head = raw.slice(s, e).replace(/\s+/g, " ").trim().replace(/[\s:]+$/, "");
     const body = raw.slice(s2, Math.min(e2, s2 + 200)).replace(/\s*\|\s*/g, " ").replace(/\s+/g, " ").trim();
-    if (head && !/\d/.test(head) && /\d/.test(body)) return `${head.charAt(0).toUpperCase()}${head.slice(1)}: ${body}${e2 > s2 + 200 ? " …" : ""}`;
+    if (head && !/\d/.test(head) && /^\S*\s*(?:\w+\s+)?\d{1,2}[:.]\d{2}\s*(?:uur|u\b)?|^\S*\s*(?:\w+\s+)?\d{1,2}\s*(?:uur|u)\b/i.test(body)) return `${head.charAt(0).toUpperCase()}${head.slice(1)}: ${body}${e2 > s2 + 200 ? " …" : ""}`;
   }
   let from = s;
   let to = e;
@@ -1209,7 +1209,7 @@ const ARRIVAL_WINDOW = new RegExp(
 );
 // Smaller dan RENTAL: "melden bij de receptie" of "de slagboom" is geen verhuur
 const RENTAL_STAY =
-  /\b(\w*chalets?|\w*acc?om+odaties?|huurtent(en)?|stacaravans?|bungalows?|\w*lodges?|safaritent(en)?|glamping|hotel|kamers?|b&b|bed (?:&|and) breakfast|trekkershut(ten)?|groepshuis|groepsterrein|jamboreehuis|recreatiewoning(en)?|vakantiewoning(en)?|huurders?|vakantiehui(s|zen|sjes?)|appartement(en)?|tiny ?houses?|cottages?|huisjes?)\b/;
+  /\b(\w*chalets?|(?!(?:kampeer|camping|camper)\w*acc)\w*acc?om+odaties?|huurtent(en)?|stacaravans?|bungalows?|\w*lodges?|safaritent(en)?|glamping|hotel|kamers?|b&b|bed (?:&|and) breakfast|trekkershut(ten)?|groepshuis|groepsterrein|jamboreehuis|recreatiewoning(en)?|vakantiewoning(en)?|huurders?|vakantiehui(s|zen|sjes?)|appartement(en)?|tiny ?houses?|cottages?|huisjes?)\b/;
 const MORE_WINDOW = new RegExp(String.raw`^\s*(?:uur\s*)?(?:,\s*)?of\s*(?:van|tussen)\s*${CLOCK}\s*(?:en|-|–|tot)\s*${CLOCK}`);
 const WEEKDAYS = /\b(maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag)(en|s)?\b|\bweekend/;
 
