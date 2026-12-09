@@ -6,14 +6,14 @@ import { Panel, ZoneLink } from "./dashboard-parts";
 
 /**
  * A6 (sprintplan werkstroom A, backlog taak 25): de Lancering-zone van de beheer-startpagina. Alle getallen komen uit
- * src/data/lancering.json, die `npm run lancering` (scripts/lancering-json.mjs) maakt uit docs/LANCERING.md (tekens per
- * fase) en docs/backlog.md (open besluiten voor Patrick). Niets is hier handgetypt; tests/lancering-json.test.ts faalt
- * als de JSON niet meer bij die bestanden past. De stand is die van deze versie van de site, niet live.
+ * src/data/lancering.json, die scripts/lancering-json.mjs bij elke build maakt uit docs/LANCERING.md (tekens per fase)
+ * en docs/backlog.md (open besluiten voor Patrick). Niets is hier handgetypt. De stand is die van de docs in deze versie
+ * van de site, niet live.
  */
 
 type Fase = { titel: string; periode: string | null; klaar: number; bezig: number; open: number };
 type Besluit = { id: string; vraag: string; voor: string | null };
-type Lancering = { bron: string[]; ontbreekt: string[]; fasen: Fase[]; besluiten: Besluit[]; eerst: string[] };
+type Lancering = { bron: string[]; ontbreekt: string[]; fout: string | null; fasen: Fase[]; besluiten: Besluit[]; eerst: string[] };
 
 const nf = new Intl.NumberFormat("nl-NL");
 
@@ -36,7 +36,7 @@ export function LanceringZone({ now, data = lancering as Lancering }: { now: num
         {fasen.length ? (
           <>
             <p className="px-4 pb-3 text-sm text-muted">
-              {nf.format(klaar)} van {nf.format(totaal)} werkpakketten klaar in de code, volgens het lanceerplan
+              {nf.format(klaar)} van {nf.format(totaal)} onderdelen klaar volgens het lanceerplan
             </p>
             <ul className="divide-y divide-line border-t border-line">
               {fasen.map((f) => (
@@ -46,8 +46,11 @@ export function LanceringZone({ now, data = lancering as Lancering }: { now: num
           </>
         ) : (
           <p className="px-4 pb-4 pt-1 text-sm text-muted">
-            Geen voortgang gevonden in {data.ontbreekt.length ? data.ontbreekt.join(" en ") : "het lanceerplan"}. Draai{" "}
-            <code className="font-mono">npm run lancering</code> in <code className="font-mono">web</code> en zet de JSON mee in de commit.
+            {data.fout
+              ? `Het lanceerplan is niet te lezen: ${data.fout}.`
+              : `Geen voortgang gevonden in ${data.ontbreekt.length ? data.ontbreekt.join(" en ") : "het lanceerplan"}.`}{" "}
+            De bouw maakt de zone uit de docs; controleer het bestand en draai <code className="font-mono">npm run lancering</code> in{" "}
+            <code className="font-mono">web</code>.
           </p>
         )}
         <ul className="divide-y divide-line border-t border-line">
@@ -96,7 +99,7 @@ function FaseRij({ f }: { f: Fase }) {
   const deel = (x: number) => `${(100 * x) / n}%`;
   const tekst = [f.klaar && `${f.klaar} klaar`, f.bezig && `${f.bezig} bezig`, f.open && `${f.open} open`].filter(Boolean).join(" · ");
   return (
-    <li className="px-4 py-2.5">
+    <li data-fase className="px-4 py-2.5">
       <span className="flex flex-wrap items-baseline justify-between gap-x-3">
         <span className="min-w-0 font-semibold">{f.titel}</span>
         <span className="text-sm tabular-nums text-ink-2">{tekst}</span>

@@ -40,7 +40,7 @@ Volgorde van boven naar beneden, elk met een h2 en een regel uitleg (`ZONES` in 
 7. **Support**: per soort aantal en oudste, "te laat" voor meldingen via Meld inhoud (A4), en de vijf laatst binnengekomen items.
 8. **Groei**: links naar Statistieken en Marketing; cijfers pas met A7 en alleen met bron.
 9. **Updates**: wat de bouwers doen (A10) en updates van pakketten (A5 voegt GitHub toe).
-10. **Lancering**: dagen tot 1 januari 2027, per fase van `LANCERING.md` een balk met klaar, bezig en open, en de besluiten die de backlog vooraan zet, met links naar het lanceerplan en de backlog (A6: alles uit `web/src/data/lancering.json`, gemaakt door `npm run lancering`).
+10. **Lancering**: dagen tot 1 januari 2027, per fase van `LANCERING.md` een balk met klaar, bezig en open, en de besluiten die de backlog vooraan zet, met links naar het lanceerplan en de backlog (A6: alles uit `web/src/data/lancering.json`, die de build maakt met `scripts/lancering-json.mjs`).
 
 Panelen binnen een zone hebben een h3.
 
@@ -58,7 +58,7 @@ dezelfde bestanden). Taaknummers verwijzen naar [`backlog.md`](backlog.md).
 | A3 deel 2 | Plekken-zone tonen met trend van 14 dagen en klik naar de gefilterde lijst | ✅ gemerged 9 december (#265) | 17 | n.v.t. (geen migratie) |
 | A4 | Support- en inboxzone: aantal en oudste per soort | ✅ gemerged 9 december (#269) | 18 | n.v.t. (geen migratie); P17 voor termijnen van de andere soorten |
 | A8 | Eén aanroep van `admin_dashboard()` per paginawissel, meting van het beheer op 390 px | ✅ gemerged 9 december (#271): `DashboardProvider` in de shell, 2 naar 1 aanroep op `/admin` en `/admin/reviews`, LCP en TBT gelijk ([meting](lab-meting-2026-12-09-beheer.md)) | 24 | n.v.t. |
-| A6 | Lanceerzone uit `LANCERING.md` via een gegenereerde JSON | 🟡 gebouwd 9 december (bouwer 22:00), draft-PR naar `acceptatie`: `npm run lancering` schrijft `web/src/data/lancering.json`, test bewaakt dat hij bij de bronnen past ([schermafbeeldingen](review/a6/)) | 25 | n.v.t. (geen migratie) |
+| A6 | Lanceerzone uit `LANCERING.md` via een gegenereerde JSON | 🟡 gebouwd 9 december (bouwer 22:00), draft-PR naar `acceptatie`: de build schrijft `web/src/data/lancering.json` (niet in git), een test leest de docs streng ([schermafbeeldingen](review/a6/)) | 25 | n.v.t. (geen migratie) |
 | A7 | Groei-zone met alleen bestaande bronnen | ⬜ | 26 | 25 |
 | A5 | Updates-zone met GitHub (alleen lezen) | ⬜ | 28 | P18 (token in een Edge Function) |
 | Fase 7 en A9 | Rollen en de overige schermen in dezelfde bouwstenen | ⬜ | 29 | P7 |

@@ -1,17 +1,20 @@
 #!/usr/bin/env node
 // A6 (sprintplan werkstroom A, backlog taak 25): de lanceerzone van de beheer-startpagina uit één bron.
 //
-//   node web/scripts/lancering-json.mjs          (of: cd web && npm run lancering)
+//   node web/scripts/lancering-json.mjs [--zacht]     (of: cd web && npm run lancering)
 //       Leest de tekens ✅, 🔄 en ⬜ per fase uit docs/LANCERING.md en de open besluiten (P-punten) uit de tabel
 //       "Wacht op Patrick" in docs/backlog.md, en schrijft web/src/data/lancering.json. De zone toont alleen wat
-//       daarin staat: niets handgetypt in de UI. tests/lancering-json.test.ts faalt zodra de JSON niet meer bij de
-//       twee bestanden past; draai dan dit script opnieuw en commit de JSON mee.
+//       daarin staat: niets handgetypt in de UI. De JSON staat niet in git: predev, prebuild en typecheck maken hem
+//       (met --zacht), dus hij past altijd bij de docs van die versie en twee takken botsen er nooit op.
+//       --zacht: een bron die niet te lezen is breekt de build niet; de JSON krijgt dan `fout` en lege lijsten, en de
+//       zone toont een lege staat met de reden. Zonder --zacht stopt het script met een fout (tests en handmatig).
 //
 // Regels:
-// - Een fase is een kop "## ..." met een tabel waarvan een kolom "Status" of "Stand" heet. De eerste teken in die
-//   kolom telt: ✅ klaar, 🔄 (of 🟡) bezig, ⬜ open. Een rij zonder een van die tekens is een fout (geen gok).
+// - Een fase is een kop "## ..." met een tabel waarvan een kolom "Status" of "Stand" heet. Het eerste teken in die
+//   kolom telt: ✅ klaar, 🔄 (of 🟡) bezig, ⬜ open. Een rij zonder een van die tekens is een fout (geen gok);
+//   tests/lancering-json.test.ts draait de strenge versie op de echte docs, zodat CI zo'n rij meteen meldt.
 // - Een besluit is een rij "| P<n> | vraag | waarom | voor |" onder "## Wacht op Patrick". De vraag wordt platte
-//   tekst (zonder opmaak) en ingekort tot de eerste zin; de volledige tekst blijft in de backlog.
+//   tekst (zonder opmaak) en ingekort tot het eerste vraagteken; de volledige tekst blijft in de backlog.
 // - Ontbreekt een bronbestand, dan komt het in `ontbreekt` en blijft het deel leeg (de zone toont dan een lege staat).
 // - Geen datum van het moment van draaien in de JSON: dezelfde bron geeft altijd dezelfde JSON.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -22,7 +25,7 @@ export const BRON_LANCERING = "docs/LANCERING.md";
 export const BRON_BACKLOG = "docs/backlog.md";
 export const UITVOER = "web/src/data/lancering.json";
 /** Hoogstens zoveel tekens voor de korte vraag op het dashboard */
-export const VRAAG_MAX = 140;
+export const VRAAG_MAX = 180;
 
 const TEKEN = { "✅": "klaar", "🔄": "bezig", "🟡": "bezig", "⬜": "open" };
 
@@ -155,10 +158,20 @@ export function lanceringJson({ lancering, backlog }) {
   return {
     bron: [BRON_LANCERING, BRON_BACKLOG],
     ontbreekt,
+    fout: null,
     fasen: lancering === null ? [] : fasenUit(lancering),
     besluiten,
     eerst,
   };
+}
+
+/** Als lanceringJson, maar een fout in de bron wordt `fout` met lege lijsten in plaats van een uitzondering (build) */
+export function lanceringJsonZacht(bron) {
+  try {
+    return lanceringJson(bron);
+  } catch (e) {
+    return { bron: [BRON_LANCERING, BRON_BACKLOG], ontbreekt: [], fout: e instanceof Error ? e.message : String(e), fasen: [], besluiten: [], eerst: [] };
+  }
 }
 
 /** Leest de bronnen vanaf de root van de repo; een ontbrekend bestand wordt `null` */
@@ -175,8 +188,10 @@ export function alsTekst(json) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const json = lanceringJson(leesBronnen(ROOT));
+  const zacht = process.argv.includes("--zacht");
+  const json = (zacht ? lanceringJsonZacht : lanceringJson)(leesBronnen(ROOT));
   writeFileSync(path.join(ROOT, UITVOER), alsTekst(json));
+  if (json.fout) console.warn(`waarschuwing: ${json.fout}; de lanceerzone toont een lege staat`);
   const t = (k) => json.fasen.reduce((a, f) => a + f[k], 0);
   console.log(
     `${UITVOER}: ${json.fasen.length} fasen (${t("klaar")} klaar, ${t("bezig")} bezig, ${t("open")} open), ${json.besluiten.length} besluiten` +

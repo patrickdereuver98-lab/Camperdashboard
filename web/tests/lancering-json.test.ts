@@ -1,5 +1,6 @@
 // A6 (backlog taak 25): de lanceerzone komt uit één bron. De JSON moet passen bij docs/LANCERING.md en docs/backlog.md.
 import { strict as assert } from "node:assert";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
@@ -12,24 +13,27 @@ import {
   fasenUit,
   korteVraag,
   lanceringJson,
+  lanceringJsonZacht,
   leesBronnen,
   platteTekst,
 } from "../scripts/lancering-json.mjs";
 
-test("src/data/lancering.json past bij LANCERING.md en backlog.md (anders: cd web && npm run lancering)", () => {
-  const verwacht = alsTekst(lanceringJson(leesBronnen(ROOT)));
-  const nu = readFileSync(path.join(ROOT, UITVOER), "utf8");
-  assert.equal(nu, verwacht, "lancering.json is verouderd: draai `cd web && npm run lancering` en commit de JSON mee");
-});
-
-test("de echte bronnen: fasen en besluiten gevonden, niets ontbreekt", () => {
+test("de echte docs: LANCERING.md en backlog.md zijn streng te lezen (een rij zonder ✅, 🔄 of ⬜ faalt hier)", () => {
   const j = lanceringJson(leesBronnen(ROOT));
   assert.deepEqual(j.ontbreekt, []);
+  assert.equal(j.fout, null);
   assert.ok(j.fasen.length >= 5, "minstens fase 0 tot en met 3 en de lanceervoorwaarden");
   assert.ok(j.fasen.some((f) => f.titel.startsWith("Fase 3")));
-  assert.ok(j.besluiten.length > 0);
+  assert.ok(j.besluiten.length > 0, "geen rijen P<n> onder Wacht op Patrick");
   for (const b of j.besluiten) assert.match(b.id, /^P\d+$/);
+  assert.ok(j.eerst.length > 0, 'de regel "Heb je maar vijf minuten: **P…**" in de backlog is weg of veranderd');
   for (const id of j.eerst) assert.ok(j.besluiten.some((b) => b.id === id), `${id} staat vooraan maar niet in de tabel`);
+});
+
+test("de gemaakte JSON (predev, prebuild, typecheck) is dezelfde als de strenge versie", () => {
+  const verwacht = alsTekst(lanceringJson(leesBronnen(ROOT)));
+  execFileSync(process.execPath, [path.join(ROOT, "web/scripts/lancering-json.mjs"), "--zacht"], { stdio: "pipe" });
+  assert.equal(readFileSync(path.join(ROOT, UITVOER), "utf8"), verwacht);
 });
 
 const LANCERING = `# Lancering
@@ -135,6 +139,7 @@ test("lanceringJson: een ontbrekende bron geeft een lege lijst en staat in ontbr
   assert.deepEqual(lanceringJson({ lancering: null, backlog: null }), {
     bron: ["docs/LANCERING.md", "docs/backlog.md"],
     ontbreekt: ["docs/LANCERING.md", "docs/backlog.md"],
+    fout: null,
     fasen: [],
     besluiten: [],
     eerst: [],
@@ -142,4 +147,12 @@ test("lanceringJson: een ontbrekende bron geeft een lege lijst en staat in ontbr
   const half = lanceringJson({ lancering: LANCERING, backlog: null });
   assert.equal(half.fasen.length, 2);
   assert.deepEqual(half.ontbreekt, ["docs/backlog.md"]);
+});
+
+test("lanceringJsonZacht: een onleesbare fase breekt de build niet, de fout gaat mee naar de zone", () => {
+  const kapot = "## Fase 9 (1 januari)\n\n| Werkpakket | Status |\n|---|---|\n| 9.1 Iets | klaar |\n";
+  assert.throws(() => lanceringJson({ lancering: kapot, backlog: BACKLOG }));
+  const j = lanceringJsonZacht({ lancering: kapot, backlog: BACKLOG });
+  assert.match(j.fout ?? "", /geen ✅, 🔄 of ⬜/);
+  assert.deepEqual([j.fasen, j.besluiten, j.eerst], [[], [], []]);
 });

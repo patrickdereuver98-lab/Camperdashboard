@@ -372,10 +372,13 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
 - A6 Lanceerzone uit één bron (backlog 25, 9 december): `web/scripts/lancering-json.mjs` (`npm run lancering`) leest de
   tekens ✅, 🔄/🟡 en ⬜ per fase uit `docs/LANCERING.md` (elke kop met een tabel met kolom Status of Stand; een rij zonder
   teken is een fout) en de rijen P<n> onder "Wacht op Patrick" in `docs/backlog.md` (vraag ingekort tot het eerste
-  vraagteken) en schrijft `web/src/data/lancering.json`, zonder tijdstip zodat dezelfde bron dezelfde JSON geeft. De zone
+  vraagteken) en schrijft `web/src/data/lancering.json`, zonder tijdstip. De JSON staat niet in git: `predev`, `prebuild`
+  en `typecheck` maken hem met `--zacht` (een onleesbare bron geeft `fout` en een lege staat, nooit een gebroken build;
+  ontbreken de docs in de bouwomgeving, dan ook een lege staat met uitleg). De zone
   Lancering (`web/src/app/admin/lancering.tsx`) toont dagen tot 1 januari, per fase een balk met de aantallen als tekst
   en de besluiten die de backlog vooraan zet; een ontbrekende bron geeft een lege staat. Test `lancering-json.test.ts`
-  (faalt als de JSON niet bij de bronnen past), e2e in `admin-overzicht.spec.ts`; schermafbeeldingen in
+  (leest de echte docs streng: een rij zonder teken, een verdwenen P-tabel of vijf-minutenregel faalt), e2e in
+  `admin-overzicht.spec.ts`; schermafbeeldingen in
   `docs/review/a6/`. Geen databasewijziging. 🟡
 - A3 Plekken-zone, deel 2 (backlog 17, 9 december): de zone Plekken op de beheer-startpagina toont zes tegels
   (gepubliceerd, concept, met vertrekregel, zonder prijs, verdachte prijzen, mogelijke dubbelen) met het getal, een lijn

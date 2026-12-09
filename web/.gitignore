@@ -51,3 +51,6 @@ next-env.d.ts
 
 # controledump van scripts/dump-schema.sh (R5)
 /supabase/baseline/pg_dump/
+
+# A6: gemaakt door scripts/lancering-json.mjs (predev, prebuild, typecheck)
+/src/data/lancering.json

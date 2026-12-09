@@ -207,13 +207,13 @@ test.describe("beheer: kop en zones", () => {
   test("Lancering-zone: voortgang per fase en besluiten uit lancering.json, niets handgetypt", async ({ page }) => {
     await page.goto("/admin");
     const zone = page.getByRole("region", { name: "Lancering" });
-    const fasen = zone.getByRole("listitem").filter({ hasText: /\d+ (klaar|bezig|open)/ });
+    const fasen = zone.locator("li[data-fase]");
     await expect(fasen).toHaveCount(lancering.fasen.length);
     const eerste = lancering.fasen[0];
     await expect(fasen.first()).toContainText(eerste.titel);
     const totaal = lancering.fasen.reduce((a, f) => a + f.klaar + f.bezig + f.open, 0);
     const klaar = lancering.fasen.reduce((a, f) => a + f.klaar, 0);
-    await expect(zone).toContainText(`${klaar} van ${totaal} werkpakketten klaar`);
+    await expect(zone).toContainText(`${klaar} van ${totaal} onderdelen klaar`);
     await expect(zone).toContainText(`${lancering.besluiten.length} open`);
     for (const id of lancering.eerst) await expect(zone.getByText(id, { exact: true })).toBeVisible();
     await expect(zone.getByRole("link", { name: /Besluiten en taken/ })).toHaveAttribute("href", /docs\/backlog\.md$/);
