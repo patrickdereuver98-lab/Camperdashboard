@@ -350,6 +350,16 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   Tabel `private.autopilot_log`, `private.autopilot_meld` en RPC `admin_autopilot()` (migratie
   `20261208200000_autopilot_log.sql`, herbouwtest `09_autopilot_log`); melden met `web/scripts/autopilot-log.mjs`.
   Live toepassen na samenvoegen. 🟡
+- A3 Plekken-zone, deel 1 (sprintplan, 9 december): historie voor de trend. Er werd nergens een dagstand bewaard, dus
+  een trend van 14 dagen kon niet uit echte gegevens komen. Nieuw: `private.plekken_dagstand` (één rij per Nederlandse
+  dag), `private.plekken_tellen()` (gepubliceerd, concept, met vertrekregel, zonder prijs, verdachte prijzen met de regel
+  van `price-check.ts`, dubbelen binnen 150 m), cron `plekken-dagstand` (21:50 UTC) en RPC `admin_plekken_zone()` (nu,
+  nieuw vandaag en deze week, nieuw per dag uit `created_at`, dagstanden van 14 dagen). Reeksen in
+  `web/src/lib/plekken-trend.ts`: een dag zonder meting blijft leeg, vandaag is het actuele getal. Migratie
+  `20261209040000_plekken_dagstand.sql` (herbouwtest `12_plekken_dagstand`, droog geslaagd op live; daar 69 verdachte
+  prijzen, gelijk aan de weergave in Plekken), test `plekken-trend.test.ts` (ook: SQL-regel gelijk aan `price-check.ts`).
+  Live toepassen na samenvoegen; de trend begint op die dag. Deel 2 (de zone tonen, met klik naar de gefilterde lijst)
+  volgt na A1 (#252), dat dezelfde pagina ombouwt. 🟡
 - A2 Statusbalk (sprintplan, 8 december): vijf lampjes bovenin het Overzicht (site, laatste lezing, back-up, deploy,
   fouten in 24 uur), groen, oranje, rood of grijs, altijd met reden; zonder bron grijs "Geen gegevens". Regels en
   termijnen in `web/src/lib/admin-status.ts` (lezing 24/48 uur zoals de bewaking, back-up wekelijks: 8/15 dagen, site
