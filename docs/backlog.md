@@ -40,6 +40,12 @@
 
 ## Opgemerkt (nog niet ingepland)
 
+- Gedaan op 9 december (bouwer 05:00): taak 16 rest, **steekproef 3** ([verslag](data/steekproef-2026-12-09.md),
+  draft-PR naar `acceptatie`). Vast 17 van 17, Zonder vertrektijd 9 van 9; rondes 2 en 3 samen vast 94% (82 tot 98%).
+  Drie live waarden rechtgezet met back-up `private.d1_steekproef_20261209` (Bruinsbergen vertrek leeg, Molecaten
+  Kuierpad en Halfweg aankomst). De vier waarden uit de droge proef waren al afgehandeld (pipeline v82). Volgende
+  ronde na de herlees-portie (taak 19), met de telling over meerdere trekkingen.
+
 - Gebouwd op 9 december (bouwer 03:00): A1 kop en zones op de beheer-startpagina (draft-PR #252 naar `acceptatie`, geen
   migratie, geen edge function). Volgende dashboardtaak: A3 (Plekken-zone met trends).
 - Gebouwd op 8 december (bouwer 23:00): A2 statusbalk bovenin het Overzicht (PR naar `acceptatie`, migratie
