@@ -948,13 +948,21 @@ function TabLoading({ tall = false }: { tall?: boolean }) {
   );
 }
 
-function TabNotLoaded() {
+/** Krijgt dezelfde props als de luie component; bij het punt kiezen (AddPoint) is er dan ook een knop om te sluiten */
+function TabNotLoaded({ onClose }: { onClose?: () => void }) {
   return (
     <div role="status" className="rounded-lg border border-line bg-surface p-4 sm:p-5" data-testid="tab-not-loaded">
       <p>Dit deel van je reis kon niet laden. Heb je weer bereik? Laad de pagina dan opnieuw.</p>
-      <button type="button" onClick={() => location.reload()} className="mt-2 h-11 font-semibold text-forest underline">
-        Opnieuw laden
-      </button>
+      <div className="mt-2 flex flex-wrap gap-x-5">
+        <button type="button" onClick={() => location.reload()} className="h-11 font-semibold text-forest underline">
+          Opnieuw laden
+        </button>
+        {onClose && (
+          <button type="button" onClick={onClose} className="h-11 font-semibold text-ink-2 underline">
+            Sluiten
+          </button>
+        )}
+      </div>
     </div>
   );
 }
