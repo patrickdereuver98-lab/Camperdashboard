@@ -1,94 +1,106 @@
 # Backlog voor de autopilot
 
 > Onderhouden door de planner (dagelijks) en bijgewerkt door de bouwer en bewaker. Bron: [`LANCERING.md`](LANCERING.md),
-> [review 16 november](review-2026-11-16.md), [`admin-redesign.md`](admin-redesign.md). Eerste versie 8 december 2026.
-> Basisbranch voor alle taken: `acceptatie` (gelijk aan `main` sinds 8 december). Omvang: S tot een uur, M een paar
-> uur, L meer. De bouwer pakt de eerste taak van boven die niet "in uitvoering" is en geen besluit van Patrick nodig heeft.
+> [sprintplan](plan-lancering-sprint.md), [review 16 november](review-2026-11-16.md), [`admin-redesign.md`](admin-redesign.md).
+> Eerste versie 8 december 2026; **bijgewerkt door de planner op 9 december 2026 (05:43)**.
+> Basisbranch voor alle taken: `acceptatie` (loopt op 9 december 7 commits voor op `main`, zie P21). Omvang: S tot een
+> uur, M een paar uur, L meer. Volgorde van voorrang: eerst de livegang op 1 januari 2027, dan het beheerdashboard
+> (admin-redesign), dan de rest. De bouwer pakt de eerste taak van boven die niet "in uitvoering" is, geen besluit van
+> Patrick nodig heeft en niet in dezelfde bestanden werkt als een open PR (nooit twee workers in dezelfde bestanden:
+> taken 17, 18, 24, 25 en 26 raken allemaal `web/src/app/admin/page.tsx`, dus één tegelijk, in die volgorde).
 > De bewaker merget alleen PR's die geen auth, RLS, beveiligingsfuncties, workflows of instellingen raken.
+> **Stand 9 december, 05:43:** 23 dagen tot de livegang, 10 dagen tot de bevriezing (zaterdag 19 december).
 
 ## Wacht op Patrick
 
-| # | Vraag | Waarom het blokkeert |
-|---|---|---|
-| P1 | Is `vrijstaan.nl` van jou en wijs je de DNS naar Vercel (en zet je `NEXT_PUBLIC_SITE_URL`)? | Canonicals, sitemap, mail en Search Console (LANCERING blokkade 1) |
-| P2 | Wil je de geheimen `SUPABASE_DB_URL` en `BACKUP_PASSPHRASE` zetten in GitHub Actions? | Er is nog nooit een back-up gemaakt (blokkade 3); hersteloefening 3.4 hangt eraan |
-| P3 | Welke bedrijfsnaam, welk adres, KvK en btw komen in `lib/company.ts`? (hobby zonder KvK mag, zeg dat dan) | Juridische pagina's tonen "[nog invullen]" (blokkade 4) |
-| P4 | Zet je Dependabot-meldingen aan voor de repo? | Het draaiboek belooft directe beveiligingsupdates (R91) |
-| P5 | De stealth-lezer omzeilt weringen van websites. Houden we dat, of beperken we het tot sites zonder `robots.txt`-verbod? Pas dan kan er een eerlijke `/bot`-pagina komen en kloppen de voorwaarden | R90: voorwaarden verbieden automatisch uitlezen, de lezer doet het zelf |
-| P6 | Welke bronnen noemen we op de privacypagina met licentie (OSM, PDOK, Archies)? Archies staat op `toegestaan` in `geo_bronnen`; mag dat? | R90: de pagina noemt nu alleen OSM en de eigen website |
-| P7 | Rol support: wat mag support wel en niet (README #1)? | Beheer-redesign fase 7 en R-rollen |
-| P8 | R16 (uitvoering meer vertrektijden) en de 90%-eis voor prijzen (besluit 4): wat is het besluit? | LANCERING 1.1 en 1.2 |
-| P9 | Eigen SMTP en OAuth-sleutels (Google, Apple, Facebook) in Supabase Auth | Inloggen en wachtwoord-reset (LANCERING 1.6) |
-| P10 | Test jij 3.2 op een echte iPhone en Android op `camperdashboard.vercel.app`? | Testplan PRD, niet door een agent te doen |
-| P13 | Mogen `backup.yml` en de deploy (Vercel of een CI-stap) zich melden in `admin_logs` (kind `backup` en `deploy`, één `insert` met `psql`)? Raakt `.github/workflows` | De statusbalk (A2) toont back-up en deploy grijs "Geen gegevens" tot er een melding is; nooit een verzonnen datum |
-| P12 | Zet je in Supabase de controle op gelekte wachtwoorden aan? Dashboard → Authentication → Sign In / Providers → Email → "Prevent use of leaked passwords" (HaveIBeenPwned), en daar ook minimaal 10 tekens. Alleen in het dashboard te zetten, niet met SQL; volgens Supabase vanaf het Pro-abonnement | `get_advisors` (security) meldt `auth_leaked_password_protection` (8 december opnieuw); LANCERING B4 |
+Heb je maar vijf minuten: **P1, P2, P3, P16 en P21**. Die houden de livegang of het werk van de autopilot op.
 
-## Taken voor de bouwer
+| # | Vraag (concreet) | Waarom het blokkeert | Voor |
+|---|---|---|---|
+| P1 | Is `vrijstaan.nl` van jou, en wijs je de DNS naar Vercel (en zet je daarna `NEXT_PUBLIC_SITE_URL`)? Op 9 december geeft `vrijstaan.nl` een 301 naar `www.vrijstaan.nl`, en die toont "Website niet bereikbaar \| JouwWeb" (403) | Canonicals, sitemap, mail, Search Console, inlogmail (LANCERING blokkade 1) | 19 dec |
+| P2 | Zet je in GitHub (Settings → Secrets and variables → Actions) de geheimen `SUPABASE_DB_URL` en `BACKUP_PASSPHRASE`? De wekelijkse `backup`-run faalde op 22 en 29 november en 6 december | Er is nog nooit een back-up gemaakt (blokkade 3); hersteloefening 3.4 hangt eraan | 19 dec |
+| P3 | Welke bedrijfsnaam, welk adres, KvK en btw komen in `lib/company.ts`? (hobby zonder KvK mag, zeg dat dan) | Juridische pagina's tonen "[nog invullen]" (blokkade 4) | 19 dec |
+| P4 | Zet je Dependabot-meldingen aan? De API antwoordt op 9 december: "Dependabot alerts are disabled for this repository". Zet aan onder Settings → Advanced Security → Dependabot alerts en Dependabot security updates. De wekelijkse versie-updates draaien al (#226, #227) | Het draaiboek belooft directe beveiligingsupdates (R91) | 19 dec |
+| P5 | De stealth-lezer omzeilt weringen van websites. Houden we dat, of beperken we het tot sites zonder `robots.txt`-verbod? Pas dan kan er een eerlijke `/bot`-pagina komen en kloppen de voorwaarden | R90: voorwaarden verbieden automatisch uitlezen, de lezer doet het zelf | 19 dec |
+| P6 | Welke bronnen noemen we op de privacypagina met licentie (OSM, PDOK, Archies)? Archies staat op `toegestaan` in `geo_bronnen`; mag dat? | R90: de pagina noemt nu alleen OSM en de eigen website (taak 3) | 19 dec |
+| P7 | Rol support: wat mag support wel en niet (README #1)? | Beheer-redesign fase 7 (taak 29) | na 19 dec |
+| P8 | R16 (uitvoering meer vertrektijden) en de 90%-eis voor prijzen (besluit 4): wat is het besluit? Stand 9 december: 1.717 van 2.500 met vertrekregel (68,7%), 1.491 met prijs (59,6%) | LANCERING 1.1 en 1.2 | 19 dec |
+| P9 | Eigen SMTP en OAuth-sleutels (Google, Apple, Facebook) in Supabase Auth | Inloggen en wachtwoord-reset (LANCERING 1.6) | 19 dec |
+| P10 | Test jij 3.2 op een echte iPhone en Android op `camperdashboard.vercel.app`? | Testplan PRD, niet door een agent te doen | 28 dec |
+| P12 | Zet je in Supabase de controle op gelekte wachtwoorden aan? Dashboard → Authentication → Sign In / Providers → Email → "Prevent use of leaked passwords" (HaveIBeenPwned), en daar ook minimaal 10 tekens. Alleen in het dashboard te zetten; volgens Supabase vanaf het Pro-abonnement | `get_advisors` (security) meldt `auth_leaked_password_protection`; LANCERING B4 | 19 dec |
+| P13 | Mogen `backup.yml` en de deploy (Vercel of een CI-stap) zich melden in `admin_logs` (kind `backup` en `deploy`, één `insert` met `psql`)? Raakt `.github/workflows` | De statusbalk (A2) toont back-up en deploy grijs "Geen gegevens" tot er een melding is; nooit een verzonnen datum | 19 dec |
+| P14 | `web/src/data/snapshot.json` in de **openbare** repo bevat nog 1.945 e-mailadressen en 1.903 telefoonnummers (gemeten 9 december; de eerstvolgende `snapshot`-run van maandag 14 december laat ze vallen, maar de git-geschiedenis houdt ze). Wil je de geschiedenis laten schonen (herschrijven, vraagt een force-push op alle takken), de repo privé zetten, of laten staan omdat de gegevens op elke plekpagina openbaar staan? | R75: de kolommen zijn voor `anon` dicht, maar de repo is een tweede kanaal | 19 dec |
+| P15 | Vier oude draft-PR's wijzen naar `main` en lopen achter op `acceptatie`: **#225** (alleen docs, de stealth-enqueue staat al aan: sluiten?), **#223** (45 plekken uit bekendmakingen, scripts en verslag, +1.034 regels: hertarget naar `acceptatie` en mergen?), **#212** (bewegend logo, grotere plekfoto) en **#213** (routepagina als reisplanner, 26 bestanden). Mergen vóór de bevriezing van 19 december of sluiten? En wil je Dependabot voortaan naar `acceptatie` laten wijzen (`.github/dependabot.yml`, raakt instellingen)? | De bouwer kan ze niet zelf beoordelen op wat jij wilt; #223 hoort bij taak B3 (nieuwe plekken) | 14 dec |
+| P16 | **#191** (open redirect dicht en tweestapsverificatie voor beheer, audit 24 november) staat sinds 24 november open en is niet gemerged; de migratie `20261124100000_beheer_alleen_met_tweestap` staat daarom niet live. Nakijken en mergen, en mag de migratie live? Raakt auth, dus de bewaker merget niet | Het beheer (met contactgegevens en moderatie) heeft nu alleen een wachtwoord; de herbouwtest in #253 heeft een blok dat dit nodig heeft | 14 dec |
+| P17 | Welke reactietermijn geldt voor support-tickets, reviews en inzendingen? De PRD noemt alleen "binnen 5 werkdagen" voor verwijderverzoeken van eigenaren. Zonder antwoord markeert het dashboard (taak 18) alleen dat verzoek als te laat en toont voor de rest de oudste | Dashboard A4: nooit een verzonnen termijn | 14 dec |
+| P18 | Mag er een alleen-lezen GitHub-token (fine-grained, alleen Pull requests, Actions en Dependabot lezen op deze repo) als geheim in een Edge Function, zodat het dashboard PR's, deploys en pakketupdates live toont? Zonder: alleen de momentopname via `autopilot-log` | Dashboard A5 (Updates-zone) | 18 dec |
+| P19 | Het Google-quotum: `google-cijfers` kreeg op 6, 7 en 8 december alleen "Google Places 429". Verhoog je het quotum van de sleutel in Google Cloud, of zet ik de dagelijkse run uit tot er budget is? En: budget voor de AI-lezer (Gemini, cron `ai-lezer` staat uit): ja of nee, en hoeveel per dag? | Sprintplan B2; Google-cijfers voor de plekpagina | 14 dec |
+| P21 | Mag er wekelijks een release-PR `acceptatie` → `main` komen (jij merget, zoals #229 en #247)? Nu loopt `acceptatie` 7 commits en 47 bestanden voor (o.a. de nieuwe beheer-startpagina A1 en A2 en de lezer parser 48 en 49); de live site ziet ze pas na een release | Beheerders zien de nieuwe pagina pas live na de release; elke dag uitstel is een dag minder echte gebruikservaring | 14 dec |
+| P22 | De Triage Inbox heeft sinds 3 december 380 wachtende voorstellen (352 van de lezer, 28 van de AI-lezer; geen ouder dan 7 dagen). Meest: `price_eur` (51 nieuwe waarden en 36 wissen), `capacity` 37, `dogs` 35, `water` 34, `power` 33. Wil je een regel (bijvoorbeeld: een nieuwe waarde zonder oude waarde mag automatisch door als er een letterlijk citaat bij staat; wissen en prijzen altijd met de hand), of loop je ze zelf door in beheer? | Zonder beleid groeit de inbox tot de livegang; de bewaker mag niets goedkeuren dat de data raakt | 19 dec |
 
-| # | Taak | Waarom | Bestanden | Klaar als | Omvang |
-|---|---|---|---|---|---|
-| 1 | ~~R75~~ samengevoegd (#241, 8 december 21:23) en beide migraties live (9 december 00:05 gecontroleerd: `anon` en `authenticated` kunnen `email` en `phone` niet selecteren). Oorspronkelijke taak: contactvelden niet meer in bulk leesbaar voor `anon` (view `places_public` zonder `email`, `phone` en `sources`; adres server-side op de plekpagina) **Code klaar op 8 december (bouwer 17:00, draft-PR naar `acceptatie`); wacht op beoordeling door Patrick en daarna migratie 2 live (zie Opgemerkt)**. | `anon` leest 1.938 e-mailadressen via REST (review 16 november R75) | nieuwe migratie, `web/src/lib/places.ts`, plekpagina, herbouwtest | `anon` kan `places.email` en `phone` niet meer selecteren; plekpagina toont contact nog; security- en database-review gedaan. **Raakt RLS: de bewaker merget niet, Patrick beslist** | L |
-| 2 | ~~R76~~ gebouwd 8 december (PR naar `acceptatie`, migratie `20261208150000_limieten_per_afzender`). Rest na samenvoegen: migratie live (gedaan 8 december) en ~~controleren dat `rate_counter` emmers met `:ip:` krijgt~~ (gedaan 8 december 22:00: 21 `track:ip:`-emmers naast 60 globale, de header komt aan); nog open: met een vervalste `x-forwarded-for` dat de hash niet verandert | | | | |
-| 3 | R90: privacyverklaring noemt alle bronnen en rechten (PDOK, Archies, foto's van websites met naamsvermelding) | Verklaring noemt alleen OSM en de eigen website; wacht op P5 en P6 voor de definitieve tekst | `web/src/app/(site)/privacy/page.tsx`, `docs/bronnenbeleid.md` | Elke bron in `geo_bronnen` met licentie staat erin; eerst P6 | S |
-| 6 | 3.3 herhalen: dezelfde lab-meting (`web/scripts/lab-meting.mjs`) op een vaste machine (CI-runner) naast een oudere versie, zodat LCP-cijfers vergelijkbaar zijn | Eerste meting van 8 december wijkt af door de meetomgeving ([verslag](lab-meting-2026-12-08.md)) | `.github/workflows/` (raakt workflows: Patrick), `web/scripts/lab-meting.mjs` | Cijfers van twee versies op dezelfde machine | M |
-| 7 | C.1 (R65): Mijn reis sneller (TBT 1.268 ms in het lab van 16 november) | Zwaarste pagina van de site | `web/src/app/(site)/mijn-reis/` | TBT onder 600 ms in hetzelfde lab, zonder functieverlies, tests groen | L |
-| 8 | 2.3: Zoeken haalt het doel nog niet (TBT 594 ms, LCP 3,0 s) | R33 tot en met R36 deels | `web/src/app/(site)/zoeken/` | LCP onder 2,5 s in het lab | L |
-| 12 | ~~D.1~~ gedaan 8 december (bouwer 22:00): [verslag](data/steekproef-2026-12-08.md). Vast 89% (17/19), Zonder vertrektijd 0 fout en 4 twijfel; 4 plekken live rechtgezet. Herhalen na taak 16 met `web/scripts/steekproef.mjs` (nieuw zaad, eerdere slugs uitsluiten) | | | | |
-| 14 | 3.1 (vanaf 19 december): alleen fixes. Draai de volledige e2e en `sweep` op `main` en herstel wat rood is | Bevriezing voor de livegang | `web/e2e/` | Alles groen op de publieke site | M |
-| 16 | ~~Lezer: verhuurzin tegen kampeerzin~~ gebouwd 9 december (parser 48, #250). Droge proef vóór de uitrol (bouwer 01:00, [verslag](data/droge-proef-parser-2026-12-09.md)) vond een regressie, opgelost als **parser 49** (draft-PR naar `acceptatie`). **Rest na samenvoegen: `pipeline` uitrollen (de orchestrator doet dat; de MCP-uitrol vroeg een goedkeuring die in een bouwer-sessie niemand kan geven), versienummer in 06-implementatieplan, daarna de steekproef herhalen met `web/scripts/steekproef.mjs` (nieuw zaad, eerdere slugs uitsluiten)**. Vier live waarden die volgens de bron niet kloppen staan in het verslag (Ardoer Duinoord, Groot Besselink, Mounewetter, Weilust): aparte datataak met back-up | | | | |
-| 17 | **A3 deel 2: Plekken-zone tonen** (pas oppakken als A1, PR #252, gemerged is: dezelfde `admin/page.tsx`). Deel 1 (dagstand, cron, RPC `admin_plekken_zone()`, `lib/plekken-trend.ts`) is gebouwd op 9 december (bouwer 04:00, draft-PR #253). **Na samenvoegen van deel 1: migratie `20261209040000_plekken_dagstand` live met `web/scripts/sql.sh -f` en registreren in `supabase_migrations.schema_migrations`** | Sprintplan A3 | `web/src/app/admin/page.tsx` (zone Plekken), nieuw paneel met zes getallen plus nieuw vandaag en deze week, kleine trendlijn per getal (`plekkenReeks`, `nieuwReeks`, `trendVerschil`), klik naar `/admin/plekken` (weergave Verdachte prijzen), `/admin/dubbelen` en de filters | Lege dagen zichtbaar als gat met uitleg ("trend sinds …"), schermafbeeldingen 390 en 1440 px, axe 0 | M |
-| 15 | Zoek zelf de kleinste zinvolle verbetering (snelheid, toegankelijkheid, SEO, UX, tests) met bewijs uit de code of een meting | Vult de uurslots als 1 t/m 14 geblokkeerd zijn | n.v.t. | Bewijs in de PR-beschrijving | S |
+## De volgende 15 taken voor de bouwer
+
+Elke taak: bewijs in de PR-beschrijving, tests, docs bijgewerkt in dezelfde commit, `cd web && npm run check && VRIJSTAAN_OFFLINE=1 npm run build` groen vóór de push.
+
+### Livegang (voorrang 1)
+
+| # | Taak | Waarom (bewijs) | Bestanden | Klaar als | Omvang | Afhankelijk van |
+|---|---|---|---|---|---|---|
+| 16 | **Steekproef 3 en de vier live waarden na parser 49.** Pipeline v82 (parser 49) staat live sinds 9 december 03:34. Draai `web/scripts/steekproef.mjs` met nieuw zaad en sluit de slugs van [8 december](data/steekproef-2026-12-08.md) en [9 december](data/steekproef-2026-12-09/) uit. Handel de vier waarden uit het [droge-proefverslag](data/droge-proef-parser-2026-12-09.md) af (Ardoer Duinoord, Groot Besselink, Mounewetter, Weilust): per plek de bron lezen, corrigeren met letterlijk citaat of leegmaken, met back-up | LANCERING D.1: de lat van 90% is op 8 december net niet aangetoond (89%, 17 van 19) | `web/scripts/steekproef.mjs`, nieuw verslag in `docs/data/`, `docs/LANCERING.md` D.1, back-up in `private.*` | Verslag van 30 plekken met interval; vaste vertrektijd ≥ 90% juist of eerlijk "niet aangetoond"; Zonder vertrektijd 0 fout; de vier waarden afgehandeld met back-up | M | niets |
+| 19 | **Gerichte herlees-portie (B1).** Zet een portie van 200 plekken met website maar zonder prijs of vertrekregel in de wachtrijen van de scraper en de stealth-lezer, grootste kans eerst; de herlees-rem blijft aan | `health()` op 9 december 04:44 UTC: `stealth_open` 0 en `scrape_open` 1, dus de wachtrijen zijn leeg terwijl 783 gepubliceerde plekken geen vertrekregel en 1.009 geen prijs hebben (sprintplan: 975 met website) | `docs/data/herlees-portie-<datum>.md`, bestaande enqueue-functies (zie crons `scrape-enqueue` en `stealth-enqueue`), `web/scripts/sql.sh` | Telling vóór en na in het verslag; hoogstens 3% van de gelezen plekken met een gewist kernfeit; afwijkingen staan in de Triage Inbox; elke wijziging met bron en citaat | M | niets (data_pipeline en stealth-lezer draaien, zie 22) |
+| 20 | **Verdachte prijzen naar nul (B6).** Loop de 69 plekken met een verdachte prijs na (de regel van `price-check.ts`; LANCERING 1.2 noemt prijzen onder € 8 voor een camping en prijzen gelijk aan een toeslag). Per plek de bron lezen; corrigeren met citaat, leegmaken of door beheer laten bevestigen zoals in LANCERING A.5 | De droge proef van #253 telde 69 verdachte prijzen op live, gelijk aan `suspiciousRows` in `price-check.ts` op dezelfde 375 kandidaten | `docs/data/verdachte-prijzen-<datum>.md`, `web/src/lib/price-check.ts` (alleen als een regel ontbreekt, met test), back-up in `private.*` | De weergave Verdachte prijzen (Plekken) toont 0 of alleen bevestigde plekken; elke wijziging met citaat; back-up | M | niets |
+| 21 | **Snapshot en `e2e/outbound.spec.ts` los van contactvelden.** De spec kiest een plek met `website` én `phone` uit `snapshot.json`; na R75 komen die kolommen niet meer in de snapshot | `snapshot.json` heeft op 9 december nog 1.945 `email` en 1.903 `phone`; `refresh-snapshot.mjs` leest `PLACE_COLUMNS` uit `places.ts` (sinds R75 zonder die kolommen), dus de snapshot-run van maandag 14 december maakt de spec leeg en rood | `web/e2e/outbound.spec.ts`, `web/scripts/refresh-snapshot.mjs`, eventueel `web/src/lib/places.ts` (offline terugval toont dan geen contact) | Spec groen met een snapshot zonder `email` en `phone` (lokaal een kopie zonder die velden); offline build groen; de PR noemt wat de offline terugval nu toont | S | niets (history schonen: P14) |
+| 22 | **Stealth-lezer: een shard met twee onbereikbare sites is niet rood.** `exit_code` geeft 1 zodra `errors == done`, ook bij twee plekken | Run 48157988877 (8 december 20:48): shards 1 en 3 rood, log van shard 3: "Klaar: 2 plekken gelezen, 0 met gegevens, 2 fouten" (twee sites die ook met stealth geen startpagina geven); eerdere rode runs op 8 december 19:29 en 7 december 23:12. Een rode run per uur verbergt een echte storing | `tools/stealth-lezer/lezer.py` (`exit_code`), `tools/stealth-lezer/test_lezer.py` (regel 251 tot 256) | Rood alleen als het om minstens vijf plekken gaat (of fouten niet vastgelegd kunnen worden); test voor `done=2, errors=2`; de bestaande gevallen blijven gelden | S | niets (de workflow zelf blijft ongemoeid) |
+| 23 | **`google-cijfers`: een quotumfout is geen rode run.** Stop bij de eerste 429, schrijf één regel in de samenvatting ("quotum op, niets geschreven") en eindig met 0; 401 en 403 blijven rood | Drie rode runs achter elkaar (6, 7 en 8 december); log van 8 december: elke plek "Google Places 429"; het script stopt al na drie fouten (`web/scripts/google-ratings.mjs`, `streak >= 3`) maar eindigt dan met 1 | `web/scripts/google-ratings.mjs`, `web/scripts/google-discover.mjs`, test | Eén 429 stopt de run, melding in de samenvatting, exitcode 0; 401 en 403 geven 1 | S | P19 (het quotum zelf) |
+| 27 | **Dependabot #227 beoordelen: Next 16.4.6 naar 16.5.0** (met `@playwright/test` en twee andere kleine updates). Lees de release-notes, draai de lab-meting en de volledige e2e, en geef de bewaker een advies: vóór 19 december mergen of tot na de livegang wachten | Een minor-update van het framework 23 dagen voor de livegang; CI is groen (`web`, `sweep`, `herbouw`) maar dat bewijst geen snelheid. `web/AGENTS.md`: Next 16 wijkt af van oudere kennis | PR #227 (base `main`, zie P15), `docs/lab-meting-2026-12-08.md` | Advies in de PR-beschrijving met meting vóór en na (zelfde machine, zelfde script), release-notes doorgelezen op breuken | S | niets |
+| 8 | **2.3: Zoeken haalt LCP onder 2,5 s.** Lab 8 december: LCP 4,0 s (doel 2,5 s); `/api/places` (261 kB br) deelt de lijn met de eerste foto's | LANCERING 2.3 en 3.3; lanceervoorwaarde 3 | `web/src/app/(site)/zoeken/search-app.tsx` (569 regels), `/api/places`, `web/scripts/lab-meting.mjs` | LCP onder 2,5 s in hetzelfde lab, zonder functieverlies, tests groen | L | niets |
+| 7 | **C.1 (R65): Mijn reis sneller.** TBT 1.268 ms (lab 16 november), LCP 3,5 s (lab 8 december) | Zwaarste pagina van de site: `trip-app.tsx` is met 1.091 regels het grootste paginabestand | `web/src/app/(site)/mijn-reis/` | TBT onder 600 ms en LCP onder 2,5 s in hetzelfde lab, tests groen | L | niets |
+
+### Beheerdashboard (voorrang 2, [`admin-redesign.md`](admin-redesign.md))
+
+| # | Taak | Waarom (bewijs) | Bestanden | Klaar als | Omvang | Afhankelijk van |
+|---|---|---|---|---|---|---|
+| 17 | **A3 deel 2: Plekken-zone tonen.** Zes getallen (gepubliceerd, concept, met vertrekregel, zonder prijs, verdachte prijzen, dubbelen) plus nieuw vandaag en deze week, kleine trendlijn per getal (`plekkenReeks`, `nieuwReeks`, `trendVerschil` uit `lib/plekken-trend.ts`), klik naar `/admin/plekken` (weergave Verdachte prijzen), `/admin/dubbelen` en de filters. De RPC rekent dubbelen bij elke aanroep opnieuw: niet pollen, één keer per paginalading | Zone "Plekken" toont nu alleen kerncijfers en recente besluiten (`ZONES` in `admin-kop.ts`); A1 (#252) is sinds 9 december 04:33 gemerged, dus de pagina is vrij | `web/src/app/admin/page.tsx` (of nieuw `plekken-zone.tsx` om de pagina klein te houden), `web/e2e/admin-overzicht.spec.ts`, `docs/specs/03-app-flow.md` | Lege dagen als gat met uitleg ("trend sinds …"; de eerste meting is de dag dat de migratie live gaat), schermafbeeldingen op 390 en 1440 px, axe 0 | M | **PR #253 gemerged en migratie `20261209040000_plekken_dagstand` live** (de orchestrator of bewaker: `web/scripts/sql.sh -f`, daarna registreren in `schema_migrations`, controleren dat cron `plekken-dagstand` bestaat) |
+| 18 | **A4: Support- en inboxzone.** Per soort (tickets, reviews, foto's, inzendingen met claims, voorstellen) het aantal en de oudste met leeftijd, klik naar de lijst; "te laat" alleen voor het verwijderverzoek (5 werkdagen, PRD regel 215) tot P17 beantwoord is | De zone toont nu alleen de laatst binnengekomen items; `admin_dashboard()` geeft per wachtrij al `count` en `oldest` (`type Queue` in `page.tsx`), dus waarschijnlijk geen migratie | `web/src/app/admin/page.tsx` (of `support-zone.tsx`), nieuw `web/src/lib/admin-termijn.ts` met test, `docs/specs/03-app-flow.md` | Elke soort met aantal en oudste; geen termijn die niet in `docs/specs` staat; schermafbeeldingen, axe 0 | M | 17 gemerged (zelfde bestand); P17 voor termijnen voor de rest |
+| 24 | **A8: één aanroep van `admin_dashboard()` per paginawissel.** Maak één gedeelde provider in de shell; `page.tsx`, de menutellers en `useQueueCounts` lezen daaruit | Dezelfde RPC wordt op de startpagina twee keer aangeroepen: `shell.tsx:55` (menutellers) en `page.tsx:68`; op Reviews en Inzendingen ook twee keer (`shell.tsx:55` en `ui.tsx:146`). Commit b31a29a zegt "useOverview valt terug zonder provider", maar de provider ontbreekt sinds het samenvoegen van 8 december (fase 1 vervallen). Straks komt `admin_plekken_zone()` er nog bij | `web/src/app/admin/shell.tsx`, `web/src/app/admin/ui.tsx`, `web/src/app/admin/page.tsx`, test | Netwerkopname (Playwright) toont één `admin_dashboard` per navigatie; lab-meting van `/admin` op 390 px (LCP en TBT) vastgelegd in `docs/`; geen zijwaarts scrollen | M | 18 gemerged (zelfde bestanden) |
+| 25 | **A6: Lanceerzone uit één bron.** Een script leest de tekens ✅, 🔄 en ⬜ per fase uit `LANCERING.md` en de open P-punten uit dit bestand en schrijft `web/src/data/lancering.json`; de zone toont per fase afgevinkt en open, dagen tot 1 januari en het aantal besluiten dat op Patrick wacht | De zone Lancering toont nu alleen dagen en twee links (`lanceerTekst`); sprintplan A6: "bron is één JSON/tabel, niet handgetypt in de UI" | nieuw `web/scripts/lancering-json.mjs`, `web/src/data/lancering.json`, nieuw `web/src/app/admin/lancering.tsx`, `web/tests/lancering-json.test.ts` | Test faalt als de JSON niet bij `LANCERING.md` past; zone toont cijfers uit de JSON; lege staat als de bron ontbreekt | M | 24 gemerged (vermijdt dezelfde pagina) |
+| 26 | **A7: Groei-zone met alleen echte bronnen.** Toon wat de Statistieken-pagina al uit de database haalt (verwerkte bezoekers sinds R77, doorkliks sinds R45, zoekopdrachten als die bestaan), met de vorige periode ernaast. Zonder data een eerlijke lege staat met uitleg; Search Console pas met P1 | Zone Groei bestaat alleen uit twee links; `lib/admin-stats.ts` met test levert de reeksen al | `web/src/app/admin/page.tsx` of `groei-zone.tsx`, `web/src/lib/admin-stats.ts` | Elk getal heeft een bron (RPC of tabel) in de code genoemd; geen nieuwe tracking, geen derden; schermafbeeldingen, axe 0 | M | 25 gemerged |
+| 14 | **3.1 (vanaf 19 december): alleen fixes.** Draai de volledige e2e (33 spec-bestanden) en `sweep` op `main` en herstel wat rood is | Bevriezing voor de livegang | `web/e2e/` | Alles groen op de publieke site, twee dagen achter elkaar | M | start op 19 december |
+
+Als 16 tot en met 14 geblokkeerd zijn (zie hierboven): taak **15**, zoek zelf de kleinste zinvolle verbetering (snelheid, toegankelijkheid, SEO, UX, tests) met bewijs uit de code of een meting (S, bewijs in de PR-beschrijving).
+
+## Daarna (nog niet in de top 15)
+
+| # | Taak | Waarom of bewijs | Wacht op |
+|---|---|---|---|
+| 3 | R90: privacyverklaring noemt alle bronnen met licentie (PDOK, Archies, foto's van websites met naamsvermelding); daarna de `/bot`-pagina | Verklaring noemt alleen OSM en de eigen website | P5, P6 |
+| 28 | A5: Updates-zone met PR-stand, deploys en Dependabot uit GitHub (alleen lezen) | Zone toont nu de autopilot-log (A10, 57 meldingen) en `dependency_updates`, geen GitHub | P18 |
+| 29 | Beheer-redesign fase 7 (rollen) en A9: Support, Instellingen, Logs en Mission Control in dezelfde bouwstenen | `admin-redesign.md` fase 5 rest en 7 | P7 |
+| 30 | Beheerschermen opsplitsen: `admin/plekken/page.tsx` (531 regels) en `admin/mission-control/page.tsx` (513 regels) in laden, tonen en acties | `admin-redesign.md` probleem 5; gedrag blijft gelijk, tests groen | niets, wel pas na 26 |
+| 31 | B3: nieuwe plekken ontdekken (`plan-camperplaatsen-2026-12.md`): 134 concept-camperplaatsen, 472 OSM-objecten buiten de query, gemeenten als bron | Draft-PR #223 heeft de scripts en het verslag | P15 |
+| 32 | R75(d): bewaartermijnen voor `verwijderde_plekken`, `audit_log` en `admin_logs` voorstellen en bouwen (migratie, database-review, Patrick merget) | Staat sinds 8 december open in "Opgemerkt"; PRD: bewaartermijnen worden automatisch toegepast | niets, raakt persoonsgegevens: Patrick merget |
+| 33 | C7: zachte 404 op onbekende slugs (HTTP 200 met `noindex` door Partial Prerendering) | README 49; gaat pas zinvol zodra het domein er is | P1 |
+| 34 | C2 en C3: elke publieke pagina nalopen met `vrijstaan-stijl` en de stijlgids (teksten, lege staten, 404, offline, donker) en de handmatige a11y-lijst van de vijf persona-reizen | Sprintplan C2 en C3; `site-sweep.spec.ts` en `a11y.spec.ts` dekken de machinecontrole al | start vóór 19 december |
+| 6 | 3.3 herhalen op een vaste machine (CI-runner) naast een oudere versie | Eerste meting van 8 december wijkt af door de meetomgeving ([verslag](lab-meting-2026-12-08.md)); raakt workflows | Patrick |
+| 2 | R76 rest: met een vervalste `x-forwarded-for` controleren dat de hash niet verandert | `rate_counter` krijgt wel `:ip:`-emmers (21 `track:ip:` naast 60 globale, gecontroleerd 8 december) | niets (S) |
+| D3 | Hersteloefening van de back-up in een tweede gratis project (3.4) | Er is nog geen back-up | P2 |
 
 ## Opgemerkt (nog niet ingepland)
 
-- Gebouwd op 8 december (bouwer 23:00): A2 statusbalk bovenin het Overzicht (PR naar `acceptatie`, migratie
-  `20261208230000_statusbalk`). Na samenvoegen: migratie live met `web/scripts/sql.sh -f` en registreren in
-  `supabase_migrations.schema_migrations`. Droog op live geprobeerd in een teruggedraaide transactie (herbouwtest
-  `11_statusbalk` geslaagd). Back-up en deploy blijven grijs tot P13. Volgende dashboardtaak: A1 (zones en kop).
-
-- Gedaan op 8 december (bouwer 21:00): drie punten uit de kwaliteitscontrole. (a) `public.places_beheer` staat al in `20261208170000_plekcontact_apart.sql` op de branch van R75 (PR #241, nog open); de definitie, `security_barrier`, eigenaar en rechten daarin zijn gelijk aan live (8 december 21:05 UTC gecontroleerd met `pg_get_viewdef`), en 05-backend-schema krijgt de regel met die PR. Niet dubbel vastgelegd om een conflict met #241 te voorkomen; komt #241 niet door, dan moet de view alsnog een eigen migratie krijgen. De advisor-melding `security_definer_view` op deze view is bewust (de voorwaarde `is_admin()` staat in de view). (b) `private.gouden_*` met vaste `search_path` in `20261208210000_gouden_vast_zoekpad` (draft-PR, live na merge). (c) P12 hierboven.
-- Gedaan op 8 december (bouwer 17:00): taak 1, R75, in een draft-PR. Aanpak: kolomrechten in plaats van een view `places_public`
-  (`email`, `phone`, `sources` dicht voor `anon` en `authenticated`), contact per plek via `place_contact(slug)`, beheer via
-  de view `places_beheer`, `places_in_bbox` zonder die kolommen. Twee migraties: `20261208170000_plekcontact_apart.sql` is
-  achterwaarts compatibel (**live gezet op 8 december, vóór de PR-merge**) en `20261208170100_contactvelden_dicht.sql` sluit
-  de kolommen (**nog niet live: pas na merge van de code en na de goedkeuring van Patrick, met `web/scripts/sql.sh -f`**).
-  Beide migraties en de herbouwtest `08_contactvelden_dicht` zijn vooraf op de live database geprobeerd in een
-  transactie die werd teruggedraaid (alle controles geslaagd); de herbouwtest in CI is de eerste volledige run.
-  Review (security-reviewer) vond een kritiek punt in migratie 1: de view `places_beheer` was beschrijfbaar voor ingelogde
-  bezoekers (standaardrechten van Supabase). Op 8 december direct live hersteld (alleen `select`, `security_barrier`),
-  in de migratie verwerkt en in de herbouwtest vastgelegd. Het stond ruim een half uur open; in die tijd is
-  geen enkele plek gewijzigd (`updated_at`, gecontroleerd om 17:3x UTC) en er kwamen geen rijen bij.
-  Open: (a) `web/src/data/snapshot.json` bevat nog 1.945 e-mailadressen en 1.903 telefoonnummers uit eerdere verversingen
-  (de volgende `refresh-snapshot` laat ze vallen; wil Patrick ze ook uit de repository? dan telt `e2e/outbound.spec.ts` ze
-  nu mee); (b) wie de site-sleutel heeft kan nog steeds per plek `place_contact` aanroepen: bulk kost nu 2.500 aanroepen
-  in plaats van één, en de gegevens staan sowieso openbaar op elke plekpagina; (c) `e2e/outbound.spec.ts` kiest een plek met `phone` uit de snapshot en breekt na de eerstvolgende `refresh-snapshot` (kolom
-  weg): pas aan zodra de snapshot ververst wordt; ook de offline-terugval toont dan geen contact; de repository is openbaar, dus de
-  contactgegevens in de snapshot en git-geschiedenis blijven bulk-leesbaar tot Patrick beslist (history schonen of privé);
-  `place_contact` heeft nog geen limiet per afzender (komt mee met R76, PR #239); (d) bewaartermijnen voor
-  `verwijderde_plekken`, `audit_log` en `admin_logs` uit R75 staan nog open.
-- Gebouwd op 8 december (bouwer 20:00): A10 Autopilot live in het dashboard (PR naar `acceptatie`, migratie
-  `20261208200000_autopilot_log`). Na samenvoegen: migratie live toepassen met `web/scripts/sql.sh -f` en registreren in
-  `supabase_migrations.schema_migrations`. Daarna meldt elke run zich met
-  `node web/scripts/autopilot-log.mjs <rol> <start|mijlpaal|klaar|vastgelopen> "<zin>" [--taak …] [--pr n] [--run …]`
-  (run valt terug op de branch; de bewaker, planner en kwaliteitscontrole geven `--run <rol>-<jjjjmmdd-uu>` mee). De
-  PR-stand komt nog niet live uit GitHub: de run meldt zelf "PR geopend", "CI groen" en "gemerged". Een live koppeling
-  met GitHub (A5) vraagt een token in een Edge Function en is een aparte taak.
-- Gedaan op 8 december (bouwer 19:00): taak 11, R84. Telling vóór: 4 gepubliceerde plekken met een stock-`image_url` en 14 met stock
-  in `photos` (de 13 en 57 van 16 november waren door latere scrapes al gedaald); 15 plekken geraakt (14 gepubliceerd, 1
-  verborgen), 0 stock erna in alle statussen. Alleen entries die de regex van `isStockPhoto` raken zijn weggehaald; waar
-  `image_url` stock was, is de eerste overgebleven foto de omslag. Back-up `private.r84_stockfotos_20261208`, SQL in
-  `docs/data/r84-stockfotos-2026-12-08.sql`. Een nieuwe scrape zet ze niet terug: `rankPhotos` filtert stock al.
-  Plekken met weinig foto's over (o.a. duinoord-zuid-little-canvas-escape-nes: 3, camping-de-zwaan-herwijnen: 1) tonen nu
-  de oorspronkelijke echte foto's.
-- Gedaan op 8 december (bouwer 18:00): taak 10, admin-redesign fase 6 af. Dagdiagram op Statistieken en DayBars op
-  Marketing: leesregel, pijltjestoetsen, tabel; `Loading` op Statistieken. Fase 7 (rollen) hangt aan P7.
-
-- Gedaan op 8 december (bouwer 16:00): taak 13, R39. Alle vijf punten bleken al gebouwd en getest; per punt nagelopen
-  met bewijs in [`review/seo-r39-controle.md`](review/seo-r39-controle.md), LANCERING 2.6 op ✅. Geen codewijziging.
-- Gedaan op 8 december (bouwer 14:00): taak C.2, crons als migratie en versies gelijkgetrokken (PR in `acceptatie`). De
-  herbouwtest in CI is de eerste echte controle van het cron-rooster: lokaal kon dat niet draaien (geen Docker, pg_cron of PostGIS).
-  Is de CI-job `herbouw` rood op de cronvergelijking, pas dan migratie `20261208100000` of `baseline/cron-live.txt` aan.
-- De bouwer-run op 8 december 08:03 ontdekte dat `acceptatie` 68 commits achterliep op `main`. Sindsdien gelijkgetrokken;
-  houd ze gelijk door na elke release `main` terug te mergen in `acceptatie`.
-- Geplande taken die als verse sessie starten kunnen niet pushen (403): de repo is geen bron van die sessies. Ze draaien
+- **Triage Inbox:** 380 wachtende voorstellen, zie P22. Het getal komt uit `public.updates_queue` (live, 9 december 05:00 UTC).
+- **Statusbalk:** back-up en deploy blijven grijs "Geen gegevens" tot P13 (nooit een verzonnen datum). De migratie
+  `20261208230000_statusbalk` staat sinds 9 december live.
+- **Crons:** 27 taken, 25 aan; uit zijn `ai-lezer` en `review-lezer` (bewust, zie P19). `plekken-dagstand` komt erbij met
+  PR #253.
+- **Samenhang:** houd `acceptatie` en `main` gelijk door na elke release `main` terug te mergen in `acceptatie` (8
+  december: `acceptatie` liep 68 commits achter). Nu loopt `acceptatie` 7 commits voor, zie P21.
+- **Geplande taken die als verse sessie starten kunnen niet pushen (403):** de repo is geen bron van die sessies. Ze draaien
   daarom in de hoofdsessie. Duurzaam: de repo toevoegen aan de bronnen van de geplande taken (claude.ai, Routines).
+- **R75 rest** (uit de bouwer-run van 8 december): (b) wie de site-sleutel heeft kan per plek `place_contact`
+  aanroepen (bulk kost nu 2.500 aanroepen in plaats van één; de gegevens staan sowieso openbaar op elke plekpagina);
+  (c) `snapshot.json` en de git-geschiedenis, zie P14 en taak 21; (d) bewaartermijnen, zie taak 32. Advisor-melding
+  `security_definer_view` op `places_beheer` is bewust (de voorwaarde `is_admin()` staat in de view).
+- **Eerder afgerond en uit deze lijst gehaald (9 december):** R75 (#241, beide migraties live, `anon` kan `email` en
+  `phone` niet selecteren), R76 (#239, migratie live), R84 stockfoto's, R39 (SEO), fase 6 van het beheer, C.2 crons,
+  A1 (#252), A2 (#249), A10 (autopilot live), taak 16 deel 1 (parser 48 en 49, #250 en #251, pipeline v82 uitgerold) en
+  D.1 ronde 2 (#248).
