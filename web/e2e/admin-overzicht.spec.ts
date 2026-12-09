@@ -34,6 +34,22 @@ const DASHBOARD = {
   },
 };
 
+// A3 deel 2: één eerdere dagstand (8 december) en het getal van nu; 1 t/m 7 december zijn niet gemeten (gat)
+const telling = { gepubliceerd: 2502, concept: 1073, met_vertrekregel: 1722, zonder_prijs: 1012, verdachte_prijs: 0, dubbelen: 65 };
+const PLEKKEN = {
+  generated_at: iso(0),
+  vandaag: "2026-12-09",
+  nu: telling,
+  nieuw_vandaag: 3,
+  nieuw_week: 47,
+  nieuw_per_dag: [
+    { dag: "2026-12-04", n: 44 },
+    { dag: "2026-12-09", n: 3 },
+  ],
+  dagstand: [{ dag: "2026-12-08", ...telling, gepubliceerd: 2490, verdachte_prijs: 70, concept: 1073 }],
+  eerste_meting: "2026-12-08",
+};
+
 const ZONES = ["Vandaag te doen", "Gezondheid", "Plekken", "Support", "Groei", "Updates", "Lancering"];
 
 test.describe("beheer: kop en zones", () => {
@@ -43,6 +59,7 @@ test.describe("beheer: kop en zones", () => {
     await page.route(`${SUPABASE}/rest/v1/user_trips**`, (r) => r.fulfill({ json: null }));
     await page.route(`${SUPABASE}/rest/v1/rpc/admin_dashboard**`, (r) => r.fulfill({ json: DASHBOARD }));
     await page.route(`${SUPABASE}/rest/v1/rpc/admin_autopilot**`, (r) => r.fulfill({ json: { generated_at: iso(0), runs: [] } }));
+    await page.route(`${SUPABASE}/rest/v1/rpc/admin_plekken_zone**`, (r) => r.fulfill({ json: PLEKKEN }));
   });
 
   test("kop met begroeting, datum en stand; zeven zones in vaste volgorde", async ({ page }) => {
@@ -79,5 +96,61 @@ test.describe("beheer: kop en zones", () => {
     await expect(page.getByRole("region", { name: "Lancering" })).toBeVisible();
     const breed = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(breed).toBeLessThanOrEqual(0);
+  });
+
+  test("Plekken-zone: zes getallen met trend, eerlijk zonder trend, nieuw per dag", async ({ page }) => {
+    let aanroepen = 0;
+    await page.route(`${SUPABASE}/rest/v1/rpc/admin_plekken_zone**`, (r) => (aanroepen++, r.fulfill({ json: PLEKKEN })));
+    await page.goto("/admin");
+    const zone = page.getByRole("region", { name: "Plekken" });
+    const tegels = zone.getByRole("list", { name: "Plekken in getallen" }).getByRole("link");
+    await expect(tegels).toHaveCount(6);
+    await expect(tegels.nth(0)).toContainText("Gepubliceerd");
+    await expect(tegels.nth(0)).toContainText("2.502");
+    // Meer gepubliceerd is goed, minder verdachte prijzen ook; concept is geen oordeel
+    await expect(tegels.nth(0)).toContainText("+12 sinds 8 december");
+    await expect(tegels.nth(4)).toContainText("\u221270 sinds 8 december");
+    await expect(tegels.nth(1)).toContainText("Gelijk sinds 8 december");
+    await expect(tegels.nth(2)).toContainText("68,8% van gepubliceerd, doel 90%; 640 zonder vertrektijd");
+    await expect(tegels.nth(0)).toContainText("2 van 14 dagen gemeten");
+    await expect(zone).toContainText("3 vandaag, 47 deze week");
+    await expect(zone).toContainText("47 in 14 dagen, sinds 26 november");
+    // Eén aanroep per paginalading: de RPC rekent de dubbelen elke keer opnieuw
+    await page.waitForTimeout(500);
+    expect(aanroepen).toBe(1);
+  });
+
+  test("Plekken-zone: zonder tweede meting staat er 'Nog geen trend'", async ({ page }) => {
+    await page.route(`${SUPABASE}/rest/v1/rpc/admin_plekken_zone**`, (r) =>
+      r.fulfill({ json: { ...PLEKKEN, dagstand: [{ dag: "2026-12-09", ...telling }], eerste_meting: "2026-12-09" } }),
+    );
+    await page.goto("/admin");
+    const tegels = page.getByRole("list", { name: "Plekken in getallen" }).getByRole("link");
+    await expect(tegels.first()).toContainText("Nog geen trend: eerste meting 9 december");
+    await expect(tegels.first()).toContainText("1 van 14 dagen gemeten");
+  });
+
+  test("Plekken-zone: een tegel opent de gefilterde lijst", async ({ page }) => {
+    await page.route(`${SUPABASE}/rest/v1/places**`, (r) => r.fulfill({ json: [], headers: { "content-range": "0-0/0" } }));
+    await page.route(`${SUPABASE}/rest/v1/rpc/admin_manual_review**`, (r) => r.fulfill({ json: [] }));
+    await page.goto("/admin");
+    await page.getByRole("list", { name: "Plekken in getallen" }).getByRole("link", { name: /Verdachte prijzen/ }).click();
+    await expect(page).toHaveURL(/\/admin\/plekken\?weergave=prijzen$/);
+    await expect(page.getByRole("group", { name: "Weergave" }).getByRole("button", { name: /Verdachte prijzen/ })).toHaveAttribute("aria-pressed", "true");
+
+    await page.goto("/admin/plekken?status=published&prijs=onbekend");
+    await expect(page.getByRole("group", { name: "Status" }).getByRole("button", { name: "Online" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByLabel("Nachtprijs")).toHaveValue("onbekend");
+  });
+
+  test("Plekken-zone: lukt de trend niet, dan de kerncijfers met een melding", async ({ page }) => {
+    await page.route(`${SUPABASE}/rest/v1/rpc/admin_plekken_zone**`, (r) =>
+      r.fulfill({ status: 404, json: { code: "PGRST202", message: "Could not find the function public.admin_plekken_zone without parameters" } }),
+    );
+    await page.goto("/admin");
+    const zone = page.getByRole("region", { name: "Plekken" });
+    await expect(zone).toContainText("De trend van de plekken is nog niet live in de database");
+    await expect(zone).toContainText("Vertrekregel bekend");
+    await expect(zone.getByRole("list", { name: "Plekken in getallen" })).toHaveCount(0);
   });
 });

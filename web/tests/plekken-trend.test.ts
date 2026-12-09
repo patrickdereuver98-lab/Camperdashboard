@@ -4,7 +4,7 @@ import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { CAMPING_NAME, SUSPICIOUS_CAMPING_PRICE, SUSPICIOUS_RANGE_FACTOR } from "../src/lib/price-check.ts";
-import { nieuwReeks, plekkenReeks, plusDagen, trendDagen, trendVerschil, type PlekkenZone } from "../src/lib/plekken-trend.ts";
+import { dagNaam, gemetenDagen, nieuwReeks, plekkenReeks, plusDagen, trendDagen, trendVerschil, trendZin, type PlekkenZone } from "../src/lib/plekken-trend.ts";
 
 const telling = (n: number) => ({ gepubliceerd: n, concept: n, met_vertrekregel: n, zonder_prijs: n, verdachte_prijs: n, dubbelen: n });
 
@@ -80,4 +80,30 @@ test("de SQL van de dagstand telt verdachte prijzen met dezelfde regel als price
   assert.ok(vorm, `CAMPING_NAME heeft een andere vorm gekregen: ${CAMPING_NAME.source}; pas de SQL en deze test aan`);
   assert.equal(CAMPING_NAME.flags, "i");
   assert.ok(sql.includes(`~* '\\y(${vorm[1]})\\y'`), `campingwoorden wijken af: ${vorm[1]}`);
+});
+
+test("trendzin: zonder tweede meting eerlijk 'nog geen trend', met de dag van de eerste meting", () => {
+  const r = plekkenReeks(zone({ dagstand: [{ dag: "2026-12-09", ...telling(0), gepubliceerd: 2502 }], eerste_meting: "2026-12-09" }), "gepubliceerd");
+  assert.deepEqual(trendZin(r, "omhoog", "2026-12-09"), { tekst: "Nog geen trend: eerste meting 9 december", toon: "geen" });
+  assert.deepEqual(trendZin(plekkenReeks(zone(), "concept"), "neutraal", null), {
+    tekst: "Nog geen trend: er is nog geen dagstand gemeten",
+    toon: "geen",
+  });
+});
+
+test("trendzin: richting bepaalt de toon, met een echt minteken en duizendtallen", () => {
+  const met = (gisteren: number, nu: number) =>
+    plekkenReeks(zone({ nu: { ...telling(0), gepubliceerd: nu, verdachte_prijs: nu }, dagstand: [{ dag: "2026-12-08", ...telling(gisteren) }] }), "gepubliceerd");
+  assert.deepEqual(trendZin(met(2490, 2502), "omhoog", "2026-12-08"), { tekst: "+12 sinds 8 december", toon: "goed" });
+  assert.deepEqual(trendZin(met(3502, 2502), "omhoog", "2026-12-08"), { tekst: "−1.000 sinds 8 december", toon: "slecht" });
+  assert.deepEqual(trendZin(met(2502, 2490), "omlaag", "2026-12-08"), { tekst: "−12 sinds 8 december", toon: "goed" });
+  assert.deepEqual(trendZin(met(2490, 2502), "neutraal", "2026-12-08"), { tekst: "+12 sinds 8 december", toon: "gelijk" });
+  assert.deepEqual(trendZin(met(2502, 2502), "omhoog", "2026-12-08"), { tekst: "Gelijk sinds 8 december", toon: "gelijk" });
+});
+
+test("dagnaam en gemeten dagen", () => {
+  assert.equal(dagNaam("2027-01-01"), "1 januari");
+  assert.equal(dagNaam("2026-12-09"), "9 december");
+  const r = plekkenReeks(zone({ dagstand: [{ dag: "2026-12-01", ...telling(1) }] }), "dubbelen");
+  assert.equal(gemetenDagen(r), 2);
 });

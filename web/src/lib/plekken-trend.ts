@@ -67,3 +67,53 @@ export function trendVerschil(reeks: TrendPunt[]): { verschil: number; sinds: st
   if (bekend.length < 2) return null;
   return { verschil: bekend[bekend.length - 1].waarde - bekend[0].waarde, sinds: bekend[0].dag };
 }
+
+/** Welke kant op goed is: meer gepubliceerd is goed, meer verdachte prijzen niet. Concept is geen oordeel. */
+export type Richting = "omhoog" | "omlaag" | "neutraal";
+
+/**
+ * De zes tegels van de Plekken-zone (A3 deel 2), in deze volgorde. `href` opent de lijst met hetzelfde filter
+ * (`/admin/plekken` leest `status`, `vertrek`, `prijs` en `weergave` uit de link, zie `admin-plekken-filter.ts`).
+ */
+export const PLEKKEN_TEGELS: { veld: PlekkenVeld; label: string; uitleg: string; href: string; goed: Richting }[] = [
+  { veld: "gepubliceerd", label: "Gepubliceerd", uitleg: "Online te vinden", href: "/admin/plekken?status=published", goed: "omhoog" },
+  { veld: "concept", label: "Concept", uitleg: "Nog niet online", href: "/admin/plekken?status=draft", goed: "neutraal" },
+  { veld: "met_vertrekregel", label: "Met vertrekregel", uitleg: "Gepubliceerd, vertrekregel bekend", href: "/admin/plekken?status=published&vertrek=bekend", goed: "omhoog" },
+  { veld: "zonder_prijs", label: "Zonder prijs", uitleg: "Gepubliceerd, nachtprijs onbekend", href: "/admin/plekken?status=published&prijs=onbekend", goed: "omlaag" },
+  { veld: "verdachte_prijs", label: "Verdachte prijzen", uitleg: "Nog na te kijken in de bron", href: "/admin/plekken?weergave=prijzen", goed: "omlaag" },
+  { veld: "dubbelen", label: "Mogelijke dubbelen", uitleg: "Paren binnen 150 meter", href: "/admin/dubbelen", goed: "omlaag" },
+];
+
+const MAANDEN = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
+
+/** "9 december" uit jjjj-mm-dd, zonder tijdzone (het is al een Nederlandse datum) */
+export function dagNaam(dag: string): string {
+  const [, m, d] = dag.split("-").map(Number);
+  return `${d} ${MAANDEN[m - 1]}`;
+}
+
+export type TrendZin = { tekst: string; toon: "goed" | "slecht" | "gelijk" | "geen" };
+
+/**
+ * De zin onder een tegel. Met minstens twee metingen: "+12 sinds 1 december" (met een echt minteken bij een daling);
+ * de toon volgt `goed`. Anders zegt de zin eerlijk dat er nog geen trend is en sinds wanneer er gemeten wordt.
+ */
+export function trendZin(reeks: TrendPunt[], goed: Richting, eersteMeting: string | null): TrendZin {
+  const t = trendVerschil(reeks);
+  if (!t) {
+    return {
+      tekst: eersteMeting ? `Nog geen trend: eerste meting ${dagNaam(eersteMeting)}` : "Nog geen trend: er is nog geen dagstand gemeten",
+      toon: "geen",
+    };
+  }
+  const nf = new Intl.NumberFormat("nl-NL");
+  if (t.verschil === 0) return { tekst: `Gelijk sinds ${dagNaam(t.sinds)}`, toon: "gelijk" };
+  const getal = `${t.verschil > 0 ? "+" : "−"}${nf.format(Math.abs(t.verschil))}`;
+  const beter = goed === "neutraal" ? null : (t.verschil > 0) === (goed === "omhoog");
+  return { tekst: `${getal} sinds ${dagNaam(t.sinds)}`, toon: beter === null ? "gelijk" : beter ? "goed" : "slecht" };
+}
+
+/** Aantal dagen in de reeks met een meting (voor de schermlezer: "3 van 14 dagen gemeten") */
+export function gemetenDagen(reeks: TrendPunt[]): number {
+  return reeks.filter((p) => p.waarde !== null).length;
+}

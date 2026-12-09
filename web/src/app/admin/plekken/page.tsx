@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Icon } from "@/components/icons";
 import { Sheet } from "@/components/sheet";
 import { eur } from "@/lib/format";
 import { FIELD_LABEL, SOURCE_LABEL, formatHistoryValue, revertableIds, type HistoryRow } from "@/lib/place-history";
 import { KIND_LABEL, PROVINCES } from "@/lib/types";
+import { plekkenFilter, type BekendFilter } from "@/lib/admin-plekken-filter";
 import { errorMessage, type Database } from "@/lib/supabase-browser";
 import { Badge, Empty, ErrorNote, Loading, PageTitle, Segmented, db, input, primary, secondary, textarea, useQuery, when } from "../ui";
 import { revalidatePlaces, SUSPICIOUS_PREFILTER, suspiciousRows, type PriceRow, type SuspiciousRow } from "./price-review";
@@ -43,13 +45,26 @@ const BOOLS = [
   ["tourist_tax_included", "Toeristenbelasting inbegrepen"],
 ] as const;
 
-export default function PlacesAdmin() {
+// useSearchParams vraagt een Suspense-grens (cacheComponents): de lijst wordt in de browser met de filters uit de link
+// opgebouwd
+export default function PlacesAdminPage() {
+  return (
+    <Suspense>
+      <PlacesAdmin />
+    </Suspense>
+  );
+}
+
+function PlacesAdmin() {
+  // A3 deel 2: de tegels op de beheer-startpagina openen deze lijst met een filter in de link
+  const start = plekkenFilter(useSearchParams());
   const [q, setQ] = useState("");
   const [term, setTerm] = useState("");
-  const [status, setStatus] = useState<"alle" | Row["status"]>("alle");
+  const [status, setStatus] = useState<"alle" | Row["status"]>(start.status);
   const [province, setProvince] = useState("");
-  const [departure, setDeparture] = useState<"alle" | "onbekend" | "bekend">("alle");
-  const [view, setView] = useState<"plekken" | "nakijken" | "prijzen">("plekken");
+  const [departure, setDeparture] = useState<BekendFilter>(start.vertrek);
+  const [price, setPrice] = useState<BekendFilter>(start.prijs);
+  const [view, setView] = useState(start.weergave);
   const [page, setPage] = useState(0);
   const [editing, setEditing] = useState<string | null>(null);
 
@@ -73,8 +88,10 @@ export default function PlacesAdmin() {
     if (province) query = query.eq("province", province);
     if (departure === "onbekend") query = query.is("departure", null);
     if (departure === "bekend") query = query.not("departure", "is", null);
+    if (price === "onbekend") query = query.is("price_eur", null);
+    if (price === "bekend") query = query.not("price_eur", "is", null);
     return query.then((r) => ({ data: { rows: r.data as Row[] | null, count: r.count ?? 0 }, error: r.error }));
-  }, [term, status, province, departure, page]);
+  }, [term, status, province, departure, price, page]);
 
   const rows = data?.rows ?? [];
   const count = data?.count ?? 0;
@@ -123,7 +140,7 @@ export default function PlacesAdmin() {
         ]}
       />
       {view === "plekken" && (
-      <div className="grid gap-3 sm:grid-cols-[1fr_14rem_12rem]">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_14rem_12rem_11rem]">
         <label className="flex h-12 items-center gap-2 rounded-lg border border-field bg-surface px-3 focus-within:border-forest focus-within:ring-2 focus-within:ring-forest">
           <Icon name="search" size={20} className="text-muted" />
           <span className="sr-only">Zoek op naam of plaats</span>
@@ -137,6 +154,11 @@ export default function PlacesAdmin() {
           <option value="alle">Elke vertrekregel</option>
           <option value="onbekend">Vertrekregel onbekend</option>
           <option value="bekend">Vertrekregel bekend</option>
+        </select>
+        <select value={price} onChange={(e) => (setPrice(e.target.value as BekendFilter), setPage(0))} className={input} aria-label="Nachtprijs">
+          <option value="alle">Elke prijs</option>
+          <option value="onbekend">Prijs onbekend</option>
+          <option value="bekend">Prijs bekend</option>
         </select>
       </div>
       )}

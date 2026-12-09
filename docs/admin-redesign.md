@@ -54,8 +54,8 @@ dezelfde bestanden). Taaknummers verwijzen naar [`backlog.md`](backlog.md).
 | A1 | Kop en zeven zones | ✅ gemerged 9 december (#252) | n.v.t. | n.v.t. |
 | A2 | Statusbalk (site, lezing, back-up, deploy, fouten) | ✅ gemerged 9 december (#249), migratie live; back-up en deploy grijs | n.v.t. | P13 voor back-up en deploy |
 | A10 | Autopilot in het dashboard | ✅ live sinds 8 december | n.v.t. | n.v.t. |
-| A3 deel 1 | Dagstand per plekkengetal, cron, RPC `admin_plekken_zone()` | 🟡 PR #253, groen in CI; migratie live na de merge | n.v.t. | merge van #253 |
-| A3 deel 2 | Plekken-zone tonen met trend van 14 dagen en klik naar de gefilterde lijst | ⬜ | 17 | #253 gemerged en migratie live |
+| A3 deel 1 | Dagstand per plekkengetal, cron, RPC `admin_plekken_zone()` | ✅ gemerged 9 december (#253), migratie en cron live | n.v.t. | n.v.t. |
+| A3 deel 2 | Plekken-zone tonen met trend van 14 dagen en klik naar de gefilterde lijst | 🟡 gebouwd 9 december (bouwer 17:00), draft-PR naar `acceptatie` | 17 | n.v.t. (geen migratie) |
 | A4 | Support- en inboxzone: aantal en oudste per soort | ⬜ | 18 | 17; P17 voor termijnen |
 | A8 | Eén aanroep van `admin_dashboard()` per paginawissel, meting van het beheer op 390 px | ⬜ | 24 | 18 |
 | A6 | Lanceerzone uit `LANCERING.md` via een gegenereerde JSON | ⬜ | 25 | 24 |

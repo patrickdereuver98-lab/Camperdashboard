@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/icons";
 import { AutopilotZone } from "./autopilot";
+import { PlekkenZone } from "./plekken-zone";
 import { LIVEGANG, ZONES, begroeting, kopDatum, kopStand, lanceerTekst, type ZoneId } from "@/lib/admin-kop";
 import { jobOffReason, statusbalk, statusSamenvatting, type StatusBron, type StatusLamp } from "@/lib/admin-status";
 import { REPO_URL } from "@/lib/autopilot";
@@ -259,14 +260,21 @@ export default function Overzicht() {
           </Zone>
 
           <Zone id="plekken">
-            <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line lg:grid-cols-4">
-              <Kpi label="Vertrekregel bekend" value={`${pct(d.core.departure, d.core.published).toFixed(1).replace(".", ",")}%`} sub={`${nf.format(d.core.departure)} van ${nf.format(d.core.published)}, doel 90%`}>
-                <Progress value={d.core.departure / d.core.published} goal={d.core.goal} />
-              </Kpi>
-              <Kpi label="Zonder vertrektijd" value={nf.format(d.core.free)} sub="vrij of per 24 uur" tone="forest" />
-              <Kpi label="Prijs bekend" value={`${Math.round(pct(d.core.price, d.core.published))}%`} sub={`${nf.format(d.core.price)} plekken`} />
-              <Kpi label="Gepubliceerd" value={nf.format(d.core.published)} sub={`${nf.format(d.drafts)} concepten`} />
-            </div>
+            {/* A3 deel 2: zes getallen met een trend van 14 dagen; lukt dat niet, dan de kerncijfers uit admin_dashboard */}
+            <PlekkenZone
+              vertrekDoel={d.core.goal}
+              zonderVertrektijd={d.core.free}
+              terugval={
+                <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line lg:grid-cols-4">
+                  <Kpi label="Vertrekregel bekend" value={`${pct(d.core.departure, d.core.published).toFixed(1).replace(".", ",")}%`} sub={`${nf.format(d.core.departure)} van ${nf.format(d.core.published)}, doel 90%`}>
+                    <Progress value={d.core.departure / d.core.published} goal={d.core.goal} />
+                  </Kpi>
+                  <Kpi label="Zonder vertrektijd" value={nf.format(d.core.free)} sub="vrij of per 24 uur" tone="forest" />
+                  <Kpi label="Prijs bekend" value={`${Math.round(pct(d.core.price, d.core.published))}%`} sub={`${nf.format(d.core.price)} plekken`} />
+                  <Kpi label="Gepubliceerd" value={nf.format(d.core.published)} sub={`${nf.format(d.drafts)} concepten`} />
+                </div>
+              }
+            />
             <div className="grid gap-5 lg:grid-cols-12">
               {/* Recente besluiten */}
               <Panel
