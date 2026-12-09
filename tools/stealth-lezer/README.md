@@ -19,6 +19,11 @@ Leest websites van plekken die de gewone scraper niet of nauwelijks kon lezen, m
    mislukte PDF tellen als mislukt (`failed`).
 4. Wat de lezer vond staat in `places.sources.stealth`. Zolang dat zonder fout is, plant de gewone scraper de plek
    niet meer in.
+5. Een run is rood (exitcode 1) als een fout niet in de pipeline vastgelegd kon worden (sleutel of OIDC stuk), of
+   als elke gelezen plek faalde en dat er minstens vijf waren (`MIN_PLEKKEN_VOOR_ROOD`). Een shard die maar een paar
+   onbereikbare sites kreeg blijft groen, met een waarschuwing in de samenvatting van de run: die fouten staan per plek
+   in de pipeline (R72, backlog 22). Bekend risico: krijgt elke shard minder dan vijf plekken (kleine wachtrij), dan
+   blijft ook een kapotte lezer groen; let dan op die waarschuwingen.
 
 ## Grenzen (bronnenbeleid §3a)
 
