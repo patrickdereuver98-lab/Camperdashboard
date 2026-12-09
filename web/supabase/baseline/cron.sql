@@ -26,6 +26,7 @@ select cron.schedule('outreach-retention', '33 3 * * *', 'delete from private.ou
 select cron.schedule('owner-replies-retention', '23 3 * * *', 'delete from public.owner_replies where received_at < now() - interval ''12 months''');
 select cron.schedule('pdok-adres', '*/10 * * * *', 'select private.call_pipeline(''{"action":"adres","n":40,"background":true}''::jsonb) where exists (select 1 from public.places where merged_into is null and (street is null or postcode is null) and not (coalesce(sources, ''{}''::jsonb) ? ''pdok''))');
 select cron.schedule('plekgeschiedenis-opschonen', '29 3 * * *', 'select private.place_history_prune()');
+select cron.schedule('plekken-dagstand', '50 21 * * *', 'select private.plekken_dagstand_meten()');
 select cron.schedule('retention', '17 3 * * *', 'select private.apply_retention()');
 select cron.schedule('review-lezer', '*/10 * * * *', 'select private.call_pipeline(''{"action":"reviews","n":5,"background":true}''::jsonb) where exists (select 1 from private.place_google_reviews r where r.analysed_at is null)');
 select cron.schedule('scrape', '15 seconds', 'select private.call_pipeline(''{"action":"scrape","n":8,"background":true}''::jsonb) from generate_series(1, 10) where exists (select 1 from private.scrape_queue where done_at is null and next_attempt_at <= now() and attempts < 3)');

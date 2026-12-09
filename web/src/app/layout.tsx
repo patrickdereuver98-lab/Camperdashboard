@@ -8,6 +8,7 @@ import { CookieBanner } from "@/components/cookie-banner";
 import { SITE_URL } from "@/lib/env";
 import { OPEN_GRAPH } from "@/lib/meta";
 import { THEME_SCRIPT } from "@/lib/theme";
+import { COOKIE_BANNER_SCRIPT, EARLY_BANNER_ATTR } from "@/lib/cookie-keuze";
 
 // Eén lettertype voor koppen, tekst en cijfers (zie docs/stijlgids.md §4)
 const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
@@ -42,6 +43,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         {/* Licht of donker vóór de eerste weergave (systeem of de zon/maan-knop), zie lib/theme.ts */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        {/* Cookiebalk uit de HTML meteen weg voor wie al koos (zie lib/cookie-keuze.ts); zonder JavaScript telt de site
+            niets, dus dan geen vraag */}
+        <script dangerouslySetInnerHTML={{ __html: COOKIE_BANNER_SCRIPT }} />
+        <noscript>
+          <style>{`[${EARLY_BANNER_ATTR}]{display:none}`}</style>
+        </noscript>
       </head>
       <body className="flex min-h-full flex-col">
         <Header />

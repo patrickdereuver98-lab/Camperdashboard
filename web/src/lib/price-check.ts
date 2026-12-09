@@ -32,7 +32,7 @@ export const SUSPICIOUS_RANGE_FACTOR = 4;
 
 type PricePlace = { kind?: PlaceKind; name?: string; priceEur?: number; priceNote?: string };
 
-const CAMPING_NAME = /\b(camping|vakantiepark|recreatiepark|vakantiecentrum|resort)\b/i;
+export const CAMPING_NAME = /\b(camping|vakantiepark|recreatiepark|vakantiecentrum|resort)\b/i;
 
 /**
  * Waarom de nachtprijs nagekeken moet worden, of undefined als er niets opvalt. Een signaal, geen oordeel: beheer

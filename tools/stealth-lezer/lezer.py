@@ -46,6 +46,13 @@ class TooManyRequests(Exception):
 class PageFailed(Exception):
     """403, 5xx en andere fouten (geen 404/410): de pagina haperde. Telt als mislukt, zodat apply_scrape niets wist."""
 
+# Zoveel plekken moeten er minstens gelezen zijn voordat "alles faalde" een rode run is. Een shard die maar twee
+# onbereikbare sites kreeg (run 8 december 20:48: "2 plekken gelezen, 0 met gegevens, 2 fouten") zegt niets over de
+# lezer; die fouten staan per plek in de pipeline. Bewust los van STEALTH_BATCH: `main()` haalt batches tot de
+# wachtrij leeg is, dus een kapotte lezer op een shard met vijf of meer plekken is rood. Bekend risico: krijgt elke
+# shard minder dan vijf plekken, dan blijft een kapotte lezer groen, met wel een waarschuwing in de samenvatting.
+MIN_PLEKKEN_VOOR_ROOD = 5
+
 
 def gone(status: int) -> bool:
     """404 en 410: de pagina bestaat niet (meer). Dat is een antwoord, geen hapering."""
@@ -342,16 +349,21 @@ def main() -> int:
     finally:
         reader.close()
     print(f"Klaar: {done} plekken gelezen, {found} met gegevens, {errors} fouten")
+    if done and errors == done and not record_failed and done < MIN_PLEKKEN_VOOR_ROOD:
+        # ::warning:: zet de regel in de samenvatting van de run in Actions, niet alleen in het log
+        print(f"::warning::Alle {done} plekken faalden, maar dat is minder dan {MIN_PLEKKEN_VOOR_ROOD}: run blijft "
+              "groen, de fouten staan per plek in de pipeline")
     write_output("meer", "false" if empty else "true")
     return exit_code(done, errors, record_failed)
 
 
 def exit_code(done: int, errors: int, record_failed: int) -> int:
     """R72: een run waarin elke plek faalde, of waarin fouten niet eens vastgelegd konden worden (sleutel of OIDC
-    stuk), is rood. Anders zag Actions een groen vinkje terwijl er niets gelezen werd."""
+    stuk), is rood. Anders zag Actions een groen vinkje terwijl er niets gelezen werd. Faalden alle plekken maar waren
+    het er minder dan MIN_PLEKKEN_VOOR_ROOD, dan blijft de run groen: de fouten zijn vastgelegd (backlog 22)."""
     if record_failed:
         return 1
-    if done and errors == done:
+    if done >= MIN_PLEKKEN_VOOR_ROOD and errors == done:
         return 1
     return 0
 

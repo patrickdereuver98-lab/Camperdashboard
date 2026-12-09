@@ -115,6 +115,12 @@
   }
 }
 
+/* Cookiebalk uit de HTML (vóór de hydratatie) verborgen voor wie al koos, op beheer en zolang de welkomstuitleg komt;
+   het script in <head> zet het attribuut (lib/cookie-keuze.ts, taak 8) */
+html[data-geen-cookiebalk] [data-cookiebalk-vooraf] {
+  display: none;
+}
+
 /* Focus en ankers niet onder de vaste kop of de tabbalk met cookiebalk (WCAG 2.4.11, review november R30) */
 html {
   -webkit-tap-highlight-color: transparent;

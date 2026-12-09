@@ -17,6 +17,7 @@ outreach-retention	33 3 * * *	6d44f3926d22bb9d9a84853c71418fa5
 owner-replies-retention	23 3 * * *	1342c1f09288288c5aad5351d431b102
 pdok-adres	*/10 * * * *	8c88364486bbe0cc8aab1ff33543ed0d
 plekgeschiedenis-opschonen	29 3 * * *	5587b68c71f2416c87c5f687bcd6a37c
+plekken-dagstand	50 21 * * *	214fe8e4f355d60d4e20b7003d8a5469
 retention	17 3 * * *	228ca832cc9bcfaf506f01b5facdbf5f
 review-lezer	*/10 * * * *	904385d9b0421e44c2aa963a36af4bae
 scrape	15 seconds	0ebb6e8fd8d1e5d17aebead06c49907b

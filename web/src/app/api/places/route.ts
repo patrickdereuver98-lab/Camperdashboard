@@ -1,6 +1,7 @@
 import { bboxKey, parseBbox, snapBbox } from "@/lib/bbox";
 import { getSummaries, getSummariesInBbox } from "@/lib/places";
 import { forBrowser } from "@/lib/place-index";
+import { parseSlugs } from "@/lib/places-by-slug";
 
 const CACHE = { "Cache-Control": "public, max-age=300, s-maxage=300, stale-while-revalidate=86400" };
 
@@ -8,13 +9,13 @@ const CACHE = { "Cache-Control": "public, max-age=300, s-maxage=300, stale-while
  * Lichte dataset voor zoeken, kaart en reisplanner in de browser (zonder fotocredits: die toont alleen de server).
  * `?bbox=west,zuid,oost,noord` geeft alleen de plekken in dat gebied (PostGIS); de bbox wordt op een raster
  * afgerond, en een afwijkende aanvraag doorgestuurd naar die afgeronde URL zodat de CDN-cache gedeeld wordt.
- * `?slugs=a,b,c` geeft alleen die plekken (Bewaard: een paar plekken in plaats van de hele lijst van ±260 kB).
+ * `?slugs=a,b,c` geeft alleen die plekken (Bewaard en Mijn reis: een paar plekken in plaats van de hele lijst van ±300 kB).
  */
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const slugParam = url.searchParams.get("slugs");
   if (slugParam !== null) {
-    const wanted = new Set(slugParam.split(",").filter((s) => /^[a-z0-9-]{1,120}$/.test(s)).slice(0, 200));
+    const wanted = parseSlugs(slugParam);
     if (!wanted.size) return Response.json([], { headers: CACHE });
     return Response.json((await getSummaries()).filter((p) => wanted.has(p.slug)).map(forBrowser), { headers: CACHE });
   }

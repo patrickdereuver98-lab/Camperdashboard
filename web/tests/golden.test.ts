@@ -27,7 +27,7 @@ function verschillen(g: Geval, r: Uit): string[] {
 
 for (const g of GEVALLEN) {
   test(`gouden set: ${g.naam}`, g.todo ? { todo: g.todo } : {}, () => {
-    const r = extract([pagina(g.naam)], new URL(g.url)) as Uit;
+    const r = extract([g.naam, ...(g.extra ?? [])].map(pagina), new URL(g.url)) as Uit;
     assert.deepEqual(verschillen(g, r), [], g.url);
   });
 }

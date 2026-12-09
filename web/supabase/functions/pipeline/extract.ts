@@ -709,10 +709,18 @@ export function maxStay(text: string): number | undefined {
   return undefined;
 }
 
-/** Gaat deze pagina alleen over verhuur? Minstens twee verhuurwoorden en geen enkel woord voor camper of kampeerplaats */
+/** Gaat deze pagina alleen over verhuur? Minstens twee verhuurwoorden en geen enkel woord voor camper of kampeerplaats.
+ *  Een zin die camping en verhuur naast elkaar opsomt telt niet mee ("tarieven voor Camping, Bed & Breakfast,
+ *  Appartementen", "13:00 uur camping, vanaf 15:00 accommodaties"): dat is geen verhuurpagina (droge proef parser 48,
+ *  9 december 2026). "Op onze camping kun je ook een safaritent boeken" telt wel. */
 function rentalOnlyPage(t: string): boolean {
-  const rental = (t.match(new RegExp(RENTAL_STAY.source, "g")) ?? []).length;
-  return rental >= 2 && !/camper|kampeerauto|kampeerpla|kampeerplek|standpla|staanpla|kampeermiddel|caravan|stellplatz|motorhome|wohnmobil/.test(t);
+  if (/camper|kampeerauto|kampeerpla|kampeerplek|standpla|staanpla|kampeermiddel|caravan|stellplatz|motorhome|wohnmobil/.test(t)) return false;
+  const stay = new RegExp(RENTAL_STAY.source, "g");
+  const rental = t
+    .split(/[.!?](?!\d)/)
+    .filter((s) => !CAMPING_AND_RENTAL.test(s))
+    .reduce((n, s) => n + (s.match(stay) ?? []).length, 0);
+  return rental >= 2;
 }
 
 // ── Gratis overnachten ─────────────────────────────────────────────────────
@@ -738,7 +746,7 @@ function freeOvernight(text: string): boolean {
 const CLOCK = String.raw`(\d{1,2})(?:[:.](\d{2}))?\s*(uur|uhr|u\b|h\b|hrs?\b)?`;
 const TIME_AFTER = new RegExp(
   // Met een verbindingswoord ("vertrek vóór 11:00"), of de tijd direct erna ("vertrek 12 uur", "vertrektijd 11.00 uur")
-  String.raw`^(?:[^0-9]{0,60}?(?:vanaf|na|voor|vóór|uiterlijk|ten laatste|tot|om|\brond|tussen|is|\btijd|from|after|before|until|by|at|ab|bis|um|spätestens|:|\|)|[\s–-]{0,3})\s*${CLOCK}(?:\s*(?:en|tot|-|–|t/m|und|and)\s*${CLOCK})?`,
+  String.raw`^(?:[^0-9]{0,60}?(?:vanaf|na|voor|vóór|uiterlijk|ten laatste|tot|om|\brond|tussen|is|\btijd|from|after|before|until|by|at|ab|bis|um|spätestens|:|\|)|[\s–-]{0,3})\s*${CLOCK}(?:\s*(?:en|tot|-|–|‐|t/m|und|and)\s*${CLOCK})?`,
 );
 // "uiterlijk 11.00 uur uitchecken", "om 11:00 uur de plaats verlaten" (hoogstens vier woorden ertussen, zoals "op de dag van"; geen leesteken)
 const TIME_BEFORE = new RegExp(String.raw`(?:voor|vóór|uiterlijk|ten laatste|om|before|bis|um)\s*${CLOCK}\s*(?:[a-zà-ÿ]+\s+){0,4}$`);
@@ -749,7 +757,7 @@ const KEY =
   /(aankomsttijd(?:en)?|aankomst|aankomen|inchecktijd|inchecken|check[- ]?in|anreise|arrival|vertrektijd(?:en)?|vertrekuur|vertrekken|vertrek|uitchecktijd|uitchecken|uitcheckt|uit te checken|leeg (?:te )?(?:zijn|maken)|vrij (?:te )?maken|opgeleverd|opleveren|verlaat|laatste dag van (?:uw|je|jullie) verblijf|check[- ]?out|auschecken|abreise|departure|verlaten|verlassen|vrij te zijn|vrij zijn)/g;
 const ARRIVAL_KEY = /aankom|incheck|check[- ]?in|anreise|arrival/;
 const RENTAL =
-  /\b(chalets?|huuraccommodaties?|accommodaties?|huurtent(en)?|stacaravans?|bungalows?|lodges?|safaritent(en)?|glamping|hotel|kamers?|b&b|trekkershut(ten)?|groepsacc?om+odaties?|groepshuis|jamboreehuis|recreatiewoning(en)?|vakantiewoning(en)?|huurders?|vakantiehui(s|zen)|appartement(en)?|tiny ?houses?|cottages?|huisjes?|houseboats?|woonboot|pipowagen|ferienh(?:a|ä)us(?:er)?|ferienwohnung(?:en)?|mobilheime?|zimmer|receptie|winkel|restaurant|zwembad|snackbar|kantine|slagboom|arrangement(en)?|pakket(ten)?|groepen?)\b/;
+  /\b(\w*chalets?|(?!(?:kampeer|camping|camper)\w*acc)\w*acc?om+odaties?|huurtent(en)?|stacaravans?|bungalows?|\w*lodges?|safaritent(en)?|glamping|hotel|kamers?|b&b|bed (?:&|and) breakfast|trekkershut(ten)?|groepshuis|jamboreehuis|recreatiewoning(en)?|vakantiewoning(en)?|huurders?|vakantiehui(s|zen|sjes?)|appartement(en)?|tiny ?houses?|cottages?|huisjes?|houseboats?|woonboot|pipowagen|ferienh(?:a|ä)us(?:er)?|ferienwohnung(?:en)?|mobilheime?|zimmer|receptie|winkel|restaurant|zwembad|snackbar|kantine|slagboom|arrangement(en)?|pakket(ten)?|groepen?)\b/;
 const EXCEPTION =
   /\d+ (werk)?dagen voor (vertrek|aankomst)|weken voor (vertrek|aankomst)|deelnemers|aanbetaling|restbedrag|voldaan|vroege? aankomst|eerder aankomen|vroeg aankomen|laat vertrek|later vertrek|later vertrekken|laat vertrekken|late check[- ]?out|early check[- ]?in|late check[- ]?in|annuler|toeslag|bijbetaling|tegen betaling|datum|kiezen|keuze/;
 // "In overleg" is geen voorwaarde: "vertrek vóór 11:00 of in overleg" is gewoon een vaste tijd met uitzonderingen op verzoek
@@ -814,7 +822,10 @@ function rentalLast(window: string): boolean {
   return r >= 0 && r > last(PITCH_ONLY);
 }
 
-type TimeHit = { type: "in" | "out"; time: string; index: number; strong: boolean; pitch?: boolean; camper: boolean; cond: boolean; late?: boolean };
+/** Een zin over verhuur die de camper of kampeerplaats niet noemt */
+const rentalSentence = (t: string) => RENTAL_STAY.test(t) && !CAMPER.test(t) && !PITCH_ONLY.test(t);
+
+type TimeHit = { type: "in" | "out"; time: string; index: number; strong: boolean; pitch?: boolean; camper: boolean; cond: boolean; late?: boolean; rental?: boolean };
 
 function sentenceBounds(text: string, index: number): [number, number] {
   // Een punt na een tijd ("voor 12:00.") sluit de zin af; een decimaal ("12.00") en een opsommingsnummer ("1.") niet
@@ -831,8 +842,20 @@ function sentenceBounds(text: string, index: number): [number, number] {
   return [start, end];
 }
 
+/** Begin van het eerstvolgende blok met inhoud na positie e (lege blokken " . . " overgeslagen) */
+function nextBlock(text: string, e: number): number {
+  return Math.min(text.length - 1, e + 1 + (/^[\s.]*/.exec(text.slice(e + 1, e + 12))?.[0].length ?? 0));
+}
+
 function quote(raw: string, text: string, index: number): string {
   const [s, e] = sentenceBounds(text, index);
+  // Een kopje ("Uitchecken" boven "Voor 11.00u"): het blok erna met de tijd hoort bij het citaat
+  if (e - s < 30 && e < text.length - 1) {
+    const [s2, e2] = sentenceBounds(text, nextBlock(text, e));
+    const head = raw.slice(s, e).replace(/\s+/g, " ").trim().replace(/[\s:]+$/, "");
+    const body = raw.slice(s2, Math.min(e2, s2 + 200)).replace(/\s*\|\s*/g, " ").replace(/\s+/g, " ").trim();
+    if (head && !/\d/.test(head) && /^\S*\s*(?:\w+\s+)?\d{1,2}[:.]\d{2}\s*(?:uur|u\b)?|^\S*\s*(?:\w+\s+)?\d{1,2}\s*(?:uur|u)\b/i.test(body)) return `${head.charAt(0).toUpperCase()}${head.slice(1)}: ${body}${e2 > s2 + 200 ? " …" : ""}`;
+  }
   let from = s;
   let to = e;
   if (to - from > 200) {
@@ -909,7 +932,8 @@ export function arrivalDeparture(text: string, raw: string): Record<string, unkn
     if (type === "out" && /\bna (het )?$/.test(pre)) continue;
     // Vooruit kijken tot de eerstvolgende tijd, maar niet voorbij een sleutelwoord van het andere soort. Is de "zin" een
     // kort kopje ("Uitchecken" boven "Tot 11:00 uur"), dan ook de volgende zin
-    const end = e - s < 30 && e < text.length ? sentenceBounds(text, e + 1)[1] : e;
+    // (lege blokken ertussen overslaan: "Inchecken . . Vanaf 13.00u" in een boekingsblok, steekproef 8 december 2026)
+    const end = e - s < 30 && e < text.length ? sentenceBounds(text, nextBlock(text, e))[1] : e;
     let ahead = text.slice(i + k[0].length, Math.min(end, i + k[0].length + 70));
     const other = [...ahead.matchAll(KEY)].find((o) => ARRIVAL_KEY.test(o[0]) !== (type === "in"));
     if (other) ahead = ahead.slice(0, other.index);
@@ -1004,6 +1028,9 @@ export function arrivalDeparture(text: string, raw: string): Record<string, unkn
       strong: PITCH_CONTEXT.test(local),
       pitch: PITCH_ONLY.test(text.slice(Math.max(s, i - 150), Math.min(e, i + 90))),
       camper: CAMPER.test(local),
+      // De zin gaat over verhuur en noemt de camper of kampeerplaats niet ("Vanaf 15.00 uur kun je inchecken in het
+      // vakantiehuisje"): wijkt voor een tijd uit een zin over kamperen (backlog 16, steekproef 8 december 2026)
+      rental: rentalSentence(text.slice(fromBefore ? s : Math.max(s, i - 60), Math.min(e, timeEnd + 60))),
       // Uit "vertrek na 15 uur rekenen we een halve dag extra": wijkt voor een uitdrukkelijke vertrektijd (herlezing 20 november)
       late: lateFee,
       cond:
@@ -1016,7 +1043,9 @@ export function arrivalDeparture(text: string, raw: string): Record<string, unkn
   let conflict: string[] | undefined;
   const pick = (type: "in" | "out") => {
     const all = hits.filter((x) => x.type === type && !x.cond);
-    const firm = all.some((x) => !x.late) ? all.filter((x) => !x.late) : all;
+    const fee = all.some((x) => !x.late) ? all.filter((x) => !x.late) : all;
+    // Twee tijden, één uit een verhuurzin en één uit een zin over kamperen: de verhuurzin telt niet mee (backlog 16)
+    const firm = fee.some((x) => !x.rental) ? fee.filter((x) => !x.rental) : fee;
     const tiers = [firm.filter((x) => x.camper), firm.filter((x) => x.pitch), firm.filter((x) => x.strong), firm];
     const tier = tiers.find((t) => t.length) ?? [];
     const times = [...new Set(tier.map((x) => x.time))];
@@ -1188,7 +1217,11 @@ const ARRIVAL_WINDOW = new RegExp(
 );
 // Smaller dan RENTAL: "melden bij de receptie" of "de slagboom" is geen verhuur
 const RENTAL_STAY =
-  /\b(chalets?|huuraccommodaties?|accommodaties?|huurtent(en)?|stacaravans?|bungalows?|lodges?|safaritent(en)?|glamping|hotel|kamers?|b&b|trekkershut(ten)?|groepsacc?om+odaties?|groepshuis|groepsterrein|jamboreehuis|recreatiewoning(en)?|vakantiewoning(en)?|huurders?|vakantiehui(s|zen)|appartement(en)?|tiny ?houses?|cottages?|huisjes?)\b/;
+  /\b(\w*chalets?|(?!(?:kampeer|camping|camper)\w*acc)\w*acc?om+odaties?|huurtent(en)?|stacaravans?|bungalows?|\w*lodges?|safaritent(en)?|glamping|hotel|kamers?|b&b|bed (?:&|and) breakfast|trekkershut(ten)?|groepshuis|groepsterrein|jamboreehuis|recreatiewoning(en)?|vakantiewoning(en)?|huurders?|vakantiehui(s|zen|sjes?)|appartement(en)?|tiny ?houses?|cottages?|huisjes?)\b/;
+// Camping en verhuur in één opsomming: hoogstens drie woorden, dan een komma, "en", "&" of "/", dan hoogstens drie woorden
+const LIST_GAP = String.raw`(?:\s+\S+){0,3}?\s*(?:,|\ben\b|&|\/)\s*(?:\S+\s+){0,3}?`;
+const CAMPING_WORD = String.raw`\b(?:camping|kamperen|kampeer\w*)\b`;
+const CAMPING_AND_RENTAL = new RegExp(`${CAMPING_WORD}${LIST_GAP}${RENTAL_STAY.source}|${RENTAL_STAY.source}${LIST_GAP}${CAMPING_WORD}`);
 const MORE_WINDOW = new RegExp(String.raw`^\s*(?:uur\s*)?(?:,\s*)?of\s*(?:van|tussen)\s*${CLOCK}\s*(?:en|-|–|tot)\s*${CLOCK}`);
 const WEEKDAYS = /\b(maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag)(en|s)?\b|\bweekend/;
 

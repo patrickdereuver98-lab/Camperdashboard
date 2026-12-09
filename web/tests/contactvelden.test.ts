@@ -16,6 +16,15 @@ test("kolomlijsten van de site bevatten geen telefoon, e-mail of bronnen", () =>
   for (const c of ["phone", "email", "sources"]) assert.ok(!new RegExp(`\\b${c}\\b`).test(summary), `${c} staat in SUMMARY_COLUMNS`);
 });
 
+test("snapshot (terugval en offline build) bevat geen telefoon, e-mail of bronnen (backlog 21)", () => {
+  const snap = JSON.parse(read("../src/data/snapshot.json")) as { places: Record<string, unknown>[] };
+  assert.ok(snap.places.length >= 500);
+  for (const c of ["phone", "email", "sources"]) {
+    const n = snap.places.filter((p) => c in p).length;
+    assert.equal(n, 0, `${n} plekken met ${c} in src/data/snapshot.json`);
+  }
+});
+
 test("plekpagina haalt contact per plek via place_contact", () => {
   const places = read("../src/lib/places.ts");
   assert.ok(places.includes("rpc/place_contact"));

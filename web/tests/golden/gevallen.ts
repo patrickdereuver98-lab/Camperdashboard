@@ -9,6 +9,7 @@
 // - prijs: nachtprijs (laagste camper- of kampeerplaatsprijs) of null
 // - extrasWel / extrasNiet: toeslagen die er wel of juist niet (met dat etiket) mogen staan
 // - lengte / nachten: maximale camperlengte en maximaal aantal nachten
+// - extra: meer pagina's van dezelfde site (paginas/<naam>), samen gelezen zoals de lezer een site leest
 // - todo: bekend verschil dat nog open staat (de test meldt het, maar faalt er niet op)
 
 export type Extra = { label: string; amount: number };
@@ -24,10 +25,57 @@ export type Geval = {
   extrasNiet?: Extra[];
   lengte?: number;
   nachten?: number;
+  extra?: string[];
   todo?: string;
 };
 
 export const GEVALLEN: Geval[] = [
+  // Tweede steekproef (8 december 2026, backlog 16): twee tijden op één site, de kampeer- of camperpagina wint van de
+  // verhuurpagina (B&B, appartement, chalet). Opgehaald op 9 december 2026.
+  {
+    naam: "huttert-tarieven",
+    url: "https://www.dehuttert.nl/tarieven/",
+    // Een campingpagina die B&B en appartementen opsomt naast "Camping" gaat niet alleen over verhuur (droge proef
+    // parser 48 op private.page_texts, 9 december 2026: de tijden vielen weg)
+    vertrek: "vast",
+    tijd: "11:00",
+    aankomst: "13:00",
+  },
+  {
+    naam: "bovenstebos-kampeer",
+    url: "https://bovenstebos.nl/kampeerboomgaard/",
+    extra: ["bovenstebos-landhuis"],
+    // 11:00 en 15:00 zijn de tijden van het landhuis (B&B)
+    vertrek: "vast",
+    tijd: "12:00",
+  },
+  {
+    naam: "kanhoeve-camping",
+    url: "https://kanhoeve.nl/minicamping-friesland",
+    extra: ["kanhoeve-appartementen"],
+    // 10:00 en 15:00 zijn de tijden van de appartementen
+    vertrek: "vast",
+    tijd: "11:30",
+    aankomst: "13:30",
+  },
+  {
+    naam: "zwinhoeve-camper",
+    url: "https://www.zwinhoeve.nl/nl/kampeerplaats-details/453/camperplaats",
+    extra: ["zwinhoeve-chalet"],
+    // Kopje en tijd in losse blokken van het boekingsblok; 15:30 en 10:30 horen bij de Zwinchalets en Zwinlodges
+    vertrek: "vast",
+    tijd: "11:00",
+    aankomst: "13:00",
+  },
+  {
+    naam: "posthoorn-kamperen",
+    url: "https://www.campingdeposthoorn.nl/verblijf/kort-kamperen/",
+    extra: ["posthoorn-prijslijst"],
+    // "Verhuur accomodaties" (zo gespeld) met 15:00 en 10:00 gaat over de stacaravans en suites
+    vertrek: "vast",
+    tijd: "11:00",
+    aankomst: "13:00",
+  },
   {
     naam: "gideonse",
     url: "https://minicamping-gideonse.nl/tarieven/extra-opties/",
