@@ -10,12 +10,12 @@ Hoe dit bestand werkt:
 
 ## Bouwtaken
 
-- [ ] **T1** (bewaker) #264 (Mijn reis sneller, deel 1) en #265 (plekkenzone) mergen als alles groen is
+- [x] **T1** (bewaker) #264 (Mijn reis sneller, deel 1) en #265 (plekkenzone) mergen als alles groen is (gemerged: #264, #265)
 - [ ] **T2** (orchestrator) Doorzet naar `main` om 22:23 Amsterdam, productie-controle en daarna zoeken op productie opnieuw meten (backlog taak 8)
 - [ ] **T3** (bouwer) Dependabot #227 (Next 16.5.0) mergen via `acceptatie`, met controle op `revalidateTag` (advies in `docs/advies-next-16-5-0.md`)
 - [ ] **T4** (bouwer) A4: support- en inboxzone op de beheer-startpagina (backlog taak 18)
 - [ ] **T5** (bouwer) A8: één aanroep van `admin_dashboard()` per paginawissel (backlog taak 24)
-- [ ] **T6** (bouwer) Steekproef 3 en de vier live waarden na parser 49 (backlog taak 16)
+- [x] **T6** (bouwer) Steekproef 3 en de vier live waarden na parser 49 (backlog taak 16) (gemerged: #255; de vier waarden stonden al in pipeline v82)
 
 ## Voor Patrick (de drie belangrijkste)
 
