@@ -16,7 +16,7 @@ export const ZONES = [
   { id: "support", titel: "Support", uitleg: "Per soort hoeveel er open staat en hoe oud het oudste is. Meldingen via Meld inhoud krijgen binnen 5 werkdagen antwoord." },
   { id: "groei", titel: "Groei", uitleg: "Bezoek, zoekopdrachten en campagnes." },
   { id: "updates", titel: "Updates", uitleg: "Wat de bouwers doen en welke updates van pakketten klaarliggen." },
-  { id: "lancering", titel: "Lancering", uitleg: "De weg naar de livegang op 1 januari 2027." },
+  { id: "lancering", titel: "Lancering", uitleg: "Dagen tot 1 januari 2027, voortgang per fase uit het lanceerplan en de besluiten die op jou wachten." },
 ] as const;
 
 export type ZoneId = (typeof ZONES)[number]["id"];

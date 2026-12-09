@@ -1,6 +1,9 @@
 /** Bouwstenen van de beheer-startpagina (paneel, statusstip, "x geleden"), gedeeld door page.tsx en de zones.
  * Een paneel staat altijd in een zone (h2), dus de paneelkop is een h3 (A1). */
 
+import Link from "next/link";
+import { Icon } from "@/components/icons";
+
 export { ago } from "@/lib/admin-status";
 
 export function Panel({ title, action, children, className = "" }: { title: string; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
@@ -18,4 +21,32 @@ export function Panel({ title, action, children, className = "" }: { title: stri
 export function Dot({ tone }: { tone: "ok" | "warn" | "bad" | "off" | "busy" }) {
   const c = { ok: "bg-forest", warn: "bg-ember", bad: "bg-alert", off: "bg-line", busy: "bg-lake" }[tone];
   return <span aria-hidden="true" className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${c}`} />;
+}
+
+/** Regel in een zone die naar een beheerscherm (of het plan op GitHub) gaat */
+export function ZoneLink({ href, label, hint, extern }: { href: string; label: string; hint: string; extern?: boolean }) {
+  const inhoud = (
+    <>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">{label}</span>
+        <span className="block text-sm text-muted">{hint}</span>
+      </span>
+      <Icon name="chevronRight" size={18} className="shrink-0 text-muted" />
+    </>
+  );
+  const cls = "flex min-h-14 items-center gap-3 px-4 py-2.5 hover:bg-sunken/60";
+  return (
+    <li>
+      {extern ? (
+        <a href={href} target="_blank" rel="noopener noreferrer" className={cls}>
+          {inhoud}
+          <span className="sr-only"> (opent GitHub in een nieuw tabblad)</span>
+        </a>
+      ) : (
+        <Link href={href} className={cls}>
+          {inhoud}
+        </Link>
+      )}
+    </li>
+  );
 }

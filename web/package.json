@@ -12,6 +12,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "check": "npm run lint && npm run typecheck",
     "build:offline": "VRIJSTAAN_OFFLINE=1 npm run build",
+    "lancering": "node scripts/lancering-json.mjs",
     "test": "node --no-warnings --import ./tests/register.mjs --test \"tests/**/*.test.ts\"",
     "test:unit": "npm test",
     "test:e2e": "playwright test"
