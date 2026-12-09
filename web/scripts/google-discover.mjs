@@ -7,6 +7,8 @@
 // Nodig: GOOGLE_PLACES_API_KEY. Gelezen wordt met de openbare sleutel; opslaan doet scripts/google-ingest.mjs.
 import { writeFileSync } from "node:fs";
 import { gridCells, matchKnown, searchRect } from "../src/lib/google-rating.ts";
+import { googleExitCode, googleStop } from "../src/lib/google-stop.ts";
+import { meldStop } from "./google-stop-melding.mjs";
 
 const args = process.argv.slice(2);
 const flag = (n) => args[args.indexOf(n) + 1];
@@ -44,6 +46,7 @@ console.log(`${cells.length} cellen × ${QUERIES.length} zoekopdrachten, ${known
 const found = new Map();
 const vol = [];
 let calls = 0, failed = 0, streak = 0;
+let stop = null;
 outer: for (const [i, cell] of cells.entries()) {
   for (const q of QUERIES) {
     if (calls >= maxCalls) {
@@ -64,10 +67,9 @@ outer: for (const [i, cell] of cells.entries()) {
       failed++;
       streak++;
       console.error(`cel ${i + 1} (${q}): ${err.message}`);
-      if (streak >= 3) {
-        console.error("Drie fouten achter elkaar, gestopt.");
-        break outer;
-      }
+      // Quotum op of sleutel geweigerd: meteen stoppen; andere fouten: na drie achter elkaar (lib/google-stop.ts)
+      stop = googleStop(err, streak);
+      if (stop) break outer;
     }
     await new Promise((r) => setTimeout(r, 100));
   }
@@ -87,4 +89,5 @@ const CAMP = /campground|rv_park|camping_cabin|campsite/;
 const campLike = list.filter((f) => f.types.some((t) => CAMP.test(t)));
 console.log(`${list.length} plekken gevonden (${campLike.length} met een kampeertype), ${matched} kennen we al, ${list.length - matched} niet; ${vol.length} cellen vol (te groot); ${calls} aanroepen, ${failed} fouten`);
 if (!dry) writeFileSync(outFile, JSON.stringify({ kind: "discover", bbox, calls, vol, found: list }));
-process.exit(failed && streak >= 3 ? 1 : 0);
+meldStop(stop, dry ? 0 : list.length);
+process.exit(googleExitCode(stop));

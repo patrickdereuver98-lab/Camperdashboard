@@ -8,7 +8,9 @@
 // Nodig: GOOGLE_PLACES_API_KEY. Reviews komen nooit op de site (bronnenbeleid §3c).
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
-import { DETAILS_MASK, fetchGoogleCandidates, matchGooglePlace, ratingOf, splitCandidate, PLACE_ID } from "../src/lib/google-rating.ts";
+import { DETAILS_MASK, fetchGoogleCandidates, GoogleHttpError, matchGooglePlace, ratingOf, splitCandidate, PLACE_ID } from "../src/lib/google-rating.ts";
+import { googleExitCode, googleStop } from "../src/lib/google-stop.ts";
+import { meldStop } from "./google-stop-melding.mjs";
 import { forgetSql, saveSql } from "./google-sql.mjs";
 
 const args = process.argv.slice(2);
@@ -68,6 +70,7 @@ console.log(`${rows.length} plekken te checken${dry ? " (proefrun, niets wordt b
 
 const results = [];
 let found = 0, none = 0, failed = 0, streak = 0;
+let stop = null;
 const reviewsOf = (list) =>
   (list ?? []).map((v) => ({ name: v.name, rating: v.rating, text: v.text?.text ?? "", language: v.text?.languageCode, publishTime: v.publishTime }));
 
@@ -85,7 +88,7 @@ for (const p of rows) {
         none++;
         continue;
       }
-      if (!res.ok) throw new Error(`Google ${res.status}`);
+      if (!res.ok) throw new GoogleHttpError(res.status);
       const j = await res.json();
       const r = ratingOf({ id: p.google_place_id, rating: j.rating, userRatingCount: j.userRatingCount });
       const { details, reviews } = splitCandidate(j);
@@ -110,14 +113,13 @@ for (const p of rows) {
     failed++;
     streak++;
     console.error(`${p.name}: ${err.message}`);
-    // Drie fouten achter elkaar (quotum op, sleutel geweigerd): stoppen in plaats van door te bellen
-    if (streak >= 3) {
-      console.error("Drie fouten achter elkaar, gestopt.");
-      break;
-    }
+    // Quotum op of sleutel geweigerd: meteen stoppen; andere fouten: na drie achter elkaar (lib/google-stop.ts)
+    stop = googleStop(err, streak);
+    if (stop) break;
   }
   await new Promise((r) => setTimeout(r, 120));
 }
 if (outFile && !dry) writeFileSync(outFile, JSON.stringify(results));
 console.log(`klaar: ${found} gevonden, ${none} zonder match of cijfer, ${failed} mislukt${outFile && !dry ? `; ${results.length} resultaten in ${outFile}` : ""}`);
-process.exit(failed && streak >= 3 ? 1 : 0);
+meldStop(stop, dry ? 0 : results.length);
+process.exit(googleExitCode(stop));

@@ -125,6 +125,16 @@ export function splitCandidate(c: GoogleCandidate): { details: Record<string, un
   return { details, reviews: Array.isArray(reviews) ? reviews : [] };
 }
 
+/** Een fout-antwoord van de Places API, met de HTTP-status, zodat de jobs quotum (429) en sleutel (401, 403) uit elkaar houden */
+export class GoogleHttpError extends Error {
+  readonly status: number;
+  constructor(status: number) {
+    super(`Google Places ${status}`);
+    this.name = "GoogleHttpError";
+    this.status = status;
+  }
+}
+
 /** Eén zoekopdracht die place_id, cijfer en aantal meegeeft (Text Search, Enterprise-laag); geen tweede aanroep nodig */
 export async function fetchGoogleCandidates(
   place: { name: string; town: string; lat: number; lng: number },
@@ -149,7 +159,7 @@ export async function fetchGoogleCandidates(
     }),
     signal: AbortSignal.timeout(4000),
   });
-  if (!res.ok) throw new Error(`Google Places ${res.status}`);
+  if (!res.ok) throw new GoogleHttpError(res.status);
   const json = (await res.json()) as { places?: GoogleCandidate[] };
   return json.places ?? [];
 }
@@ -186,7 +196,7 @@ export async function searchRect(
       signal: AbortSignal.timeout(8000),
     });
     calls++;
-    if (!res.ok) throw new Error(`Google Places ${res.status}`);
+    if (!res.ok) throw new GoogleHttpError(res.status);
     const json = (await res.json()) as { places?: GoogleCandidate[]; nextPageToken?: string };
     places.push(...(json.places ?? []));
     pageToken = json.nextPageToken;
