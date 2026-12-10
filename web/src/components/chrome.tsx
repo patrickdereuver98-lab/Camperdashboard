@@ -9,6 +9,7 @@ import { currentTheme, setTheme } from "@/lib/theme";
 import { useDarkTheme } from "@/lib/use-media";
 import { useSaved, useTrip } from "@/lib/store";
 import { useLastSearch } from "@/lib/last-search";
+import { sitePath } from "@/lib/site-path";
 import { track } from "@/lib/track";
 import { BrandMark, Icon, type IconName } from "./icons";
 import { PlaceHeaderBar } from "./place-header";
@@ -36,6 +37,7 @@ let pagesSeen = 0;
 
 // usePathname() is pas bij het verzoek bekend op dynamische routes: de chrome
 // streamt daarom binnen <Suspense>, met dezelfde opmaak zonder actieve tab als placeholder.
+// sitePath: op Vercel heet de start bij het verversen van de prerender `/index` (lib/site-path.ts, backlog 50).
 export function Header() {
   return (
     <Suspense fallback={<HeaderView pathname="" />}>
@@ -45,7 +47,7 @@ export function Header() {
 }
 
 function HeaderLive() {
-  return <HeaderView pathname={usePathname()} />;
+  return <HeaderView pathname={sitePath(usePathname())} />;
 }
 
 export function TabBar() {
@@ -57,7 +59,7 @@ export function TabBar() {
 }
 
 function TabBarLive() {
-  return <TabBarView pathname={usePathname()} />;
+  return <TabBarView pathname={sitePath(usePathname())} />;
 }
 
 /** Aantal bewaarde plekken op de tab Bewaard */
