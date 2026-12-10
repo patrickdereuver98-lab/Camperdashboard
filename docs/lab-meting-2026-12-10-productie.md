@@ -78,7 +78,7 @@ axe: 0 meldingen op elke pagina in elke stand (WCAG 2.0 en 2.1, A en AA).
 
 **Niet uitgevoerd.** De controle vraagt een wijziging in beheer en daarna de plekpagina twee keer openen. De route
 `/api/admin/revalidate` verwerkt alleen het sessietoken van een ingelogde beheerder (`is_admin`). Een beheerder-sessie
-namaken of een veld van een gepubliceerde plek tijdelijk op een verzonnen waarde zetten doe ik niet (nooit data
+namaken of een veld van een gepubliceerde plek tijdelijk op een verzonnen waarde zetten gebeurt niet (nooit data
 verzinnen). Wat wel vaststaat: het mechanisme is vóór de merge lokaal op 16.5.0 getest (T3, zelfde gedrag als 16.4.6),
 de route staat live en weigert wie geen beheerder is, en wat productie toont is gelijk aan de database (60 van 60).
 
