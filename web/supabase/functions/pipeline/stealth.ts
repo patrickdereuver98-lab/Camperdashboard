@@ -6,7 +6,7 @@
 //   3. stealth_deeper → gelezen pagina's in, tweede laag en PDF-links uit
 //   4. stealth_apply  → alle pagina's in, extractie en apply_stealth
 
-import { addExtraPages, deeperLinks, extractLinks, FOCUS_SUBPAGES, type Link, MAX_PDFS, needsSitemap, onePage, parseSitemap, pdfLinks, pdfMax, rankLinks, SUBPAGES } from "./pages.ts";
+import { addExtraPages, deeperLinks, extractLinks, FOCUS_SUBPAGES, type Link, MAX_PDFS, needsSitemap, onePage, parseSitemap, pdfLinks, pdfMax, rankLinks, safePath, SUBPAGES } from "./pages.ts";
 
 /** Hoogstens 7 subpagina's per site per ronde (bronnenbeleid §3a), plus de startpagina en 2 PDF's */
 export const STEALTH_SUBPAGES = 7;
@@ -17,7 +17,7 @@ export const STEALTH_PAGE_CHARS = 1_200_000;
 
 export type StealthPlan = { links: number; picked: string[]; wantSitemap: boolean };
 
-const path = (u: string) => decodeURIComponent(new URL(u).pathname);
+const path = safePath;
 
 /**
  * Zit er een pagina tussen waar de vertrektijd bijna altijd staat (aankomst en vertrek, huisregels, reglement, FAQ)?

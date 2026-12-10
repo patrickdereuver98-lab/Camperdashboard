@@ -116,6 +116,7 @@ def sitemaps_from_robots(robots: str) -> list[str]:
 
 
 SITEMAP_FETCHES = 4  # zoals sitemapPages in pipeline/index.ts: hoogstens vier sitemaps per site
+SITEMAP_CHARS = 1_000_000  # per sitemap naar de pipeline; de <loc>-regels daarvoor blijven bruikbaar
 
 
 def fetch_sitemaps(get, origin: str, robots: str, limit: int = SITEMAP_FETCHES) -> list[str]:
@@ -129,6 +130,12 @@ def fetch_sitemaps(get, origin: str, robots: str, limit: int = SITEMAP_FETCHES) 
 
     def key(u: str) -> str:  # www. en zonder www. zijn dezelfde sitemap
         return re.sub(r"^(https?://)www\.", r"\1", u)
+
+    def host(u: str) -> str:
+        return (urlsplit(u).hostname or "").removeprefix("www.")
+
+    def own_site(u: str) -> bool:  # geen CDN, andere site of file:/ftp: uit een index
+        return urlsplit(u).scheme in ("http", "https") and host(u) == host(origin)
 
     fallback = urljoin(origin, "/sitemap.xml")
     queue: list[str] = []
@@ -151,13 +158,14 @@ def fetch_sitemaps(get, origin: str, robots: str, limit: int = SITEMAP_FETCHES) 
             continue
         if status != 200 or not re.search(r"xml|text/plain", ctype):
             continue
-        xml = text(body)
+        xml = text(body)[:SITEMAP_CHARS]
         if xml in xmls:
             continue
         xmls.append(xml)
         if re.search(r"<sitemapindex", xml, re.I):
             subs = [urljoin(url, m.replace("&amp;", "&")) for m in re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", xml, re.I)]
-            subs.sort(key=lambda u: not re.search(r"page|pagina", u, re.I))
+            subs = [u for u in subs if own_site(u)]
+            subs.sort(key=lambda u: not re.search(r"(^|[/_-])(pages?|pagina'?s?)([-_./]|$)", urlsplit(u).path, re.I))
             known = {key(q) for q in queue}
             queue.extend(u for u in subs if key(u) not in known)
     return xmls

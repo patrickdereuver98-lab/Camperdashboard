@@ -70,6 +70,12 @@ test("kleine site: algemene voorwaarden vóór de andere eigen pagina's, ook met
   assert.deepEqual(stealthPlan(home, html).picked.slice(0, 3).map((u) => new URL(u).pathname), ["/camping-tarieven/", "/algemene-voorwaarden/", "/camping/"]);
 });
 
+test("kapotte %-reeks in een link laat het plan niet vallen", () => {
+  const plan = stealthPlan(new URL("https://a.nl/"), '<a href="/vertrek%zz">x</a><a href="/b">b</a>');
+  assert.ok(plan.picked.length > 0);
+  assert.equal(hasStrongPage(["niet-een-adres"], []), false);
+});
+
 test("sterke pagina: op adres of linktekst, per modus", () => {
   const links = [{ url: "https://camping.nl/p/12", text: "Veelgestelde vragen" }, { url: "https://camping.nl/voorwaarden", text: "" }];
   assert.equal(hasStrongPage(["https://camping.nl/p/12"], links), true);

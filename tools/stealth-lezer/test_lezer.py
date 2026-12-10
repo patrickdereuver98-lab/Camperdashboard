@@ -129,6 +129,23 @@ def test_sitemap_uit_robots_kapot_dan_toch_sitemap_xml():
     assert calls == ["https://camping.nl/weg.xml", "https://camping.nl/sitemap.xml"] and len(xmls) == 1
 
 
+def test_sitemap_index_alleen_eigen_site():
+    index = (
+        "<sitemapindex><sitemap><loc>https://cdn.ander.nl/page-sitemap.xml</loc></sitemap>"
+        "<sitemap><loc>ftp://camping.nl/page-sitemap.xml</loc></sitemap>"
+        "<sitemap><loc>https://www.camping.nl/homepage-sitemap.xml</loc></sitemap>"
+        "<sitemap><loc>https://www.camping.nl/wp-sitemap-posts-page-1.xml</loc></sitemap></sitemapindex>"
+    )
+    get, calls = _sitemaps({"https://camping.nl/sitemap.xml": index})
+    fetch_sitemaps(get, "https://camping.nl", "")
+    # vreemde hosts en schema's niet; de pagina-sitemap voor "homepage" (dat is geen 'page'-sitemap)
+    assert calls == [
+        "https://camping.nl/sitemap.xml",
+        "https://www.camping.nl/wp-sitemap-posts-page-1.xml",
+        "https://www.camping.nl/homepage-sitemap.xml",
+    ]
+
+
 def test_sitemap_429_stopt_de_plek():
     import pytest
     from lezer import TooManyRequests

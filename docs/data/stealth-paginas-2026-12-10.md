@@ -31,7 +31,11 @@ de zin wordt niet gelezen, dus valt er niets uit te lezen.
   (aankomst en vertrek, huisregels, reglement, FAQ; bij focus ook voorwaarden). Dan rankt hij menu en sitemap samen,
   zoals de gewone scraper doet als hij de sitemap gebruikt.
 - **Pipeline** (`stealth.ts`): bij de eigen pagina's van een kleine site gaan algemene voorwaarden voor de rest.
-- `pages.ts` (de gewone scraper) is niet veranderd.
+- `pages.ts` (de gewone scraper): alleen `safePath`. Een link met een kapotte %-reeks ("/vertrek%zz") liet `rankLinks`
+  en `deeperLinks` een fout gooien en daarmee de hele plek mislukken; nu telt het ruwe pad (gevonden in de review).
+  De keuze van pagina's van de gewone scraper verandert verder niet.
+- Lezer: sitemaps uit een index alleen van dezelfde site (geen CDN, geen `ftp:`), elke sitemap hoogstens 1 MB naar
+  de pipeline.
 
 ## Uitkomst van de naspeling
 
