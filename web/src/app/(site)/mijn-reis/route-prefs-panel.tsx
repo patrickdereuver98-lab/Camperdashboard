@@ -5,23 +5,10 @@ import { useId } from "react";
 import { Chip } from "@/components/chip";
 import type { Avoid } from "@/lib/route-options";
 import type { RoutePrefs } from "@/lib/route-prefs";
-import type { Vehicle } from "@/lib/vehicle";
+import { vehicleText, type Vehicle } from "@/lib/vehicle";
 
 const AVOID_LABEL: Record<Avoid, string> = { tolls: "Tolwegen", ferries: "Veerponten", highways: "Snelwegen" };
 const MAX_DRIVE = [0, 120, 180, 240, 300, 360, 480];
-
-/** "3,1 m hoog, 3.500 kg, 7,4 m lang" */
-export function vehicleText(v: Vehicle): string {
-  const nf = new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 2 });
-  return [
-    v.heightM && `${nf.format(v.heightM)} m hoog`,
-    v.weightKg && `${nf.format(v.weightKg)} kg`,
-    v.lengthM && `${nf.format(v.lengthM)} m lang`,
-    v.widthM && `${nf.format(v.widthM)} m breed`,
-  ]
-    .filter(Boolean)
-    .join(", ");
-}
 
 function NumberField({ label, value, onChange, step = 1, min = 0, max, hint }: { label: string; value: number; onChange: (n: number) => void; step?: number; min?: number; max?: number; hint?: string }) {
   const id = useId();

@@ -1,5 +1,6 @@
 "use client";
 
+import { isLokaleHost } from "./foutmelding";
 import { cleanSource } from "./marketing/links";
 import { readConsent } from "./store";
 import type { Json } from "./database.types";
@@ -56,7 +57,9 @@ export function track(name: EventName, props: { [key: string]: Json } = {}) {
     .then(() => undefined, () => undefined);
 }
 
+/** Een fout uit de browser naar `app_logs`, niet vanaf een lokaal adres (e2e en lab-metingen, T3). */
 export function reportError(message: string, context: Record<string, unknown> = {}) {
+  if (isLokaleHost(location.hostname)) return;
   void supabase()
     .then((sb) =>
       sb.rpc("report_client_error", { p_message: message.slice(0, 500), p_context: { ...context, path: safePath(location.pathname) } })

@@ -3,12 +3,15 @@
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/icons";
 import { AutopilotZone } from "./autopilot";
+import { GroeiZone } from "./groei-zone";
+import { LanceringZone } from "./lancering";
 import { PlekkenZone } from "./plekken-zone";
-import { LIVEGANG, ZONES, begroeting, kopDatum, kopStand, lanceerTekst, type ZoneId } from "@/lib/admin-kop";
+import { SupportZone } from "./support-zone";
+import { ZONES, begroeting, kopDatum, kopStand, type ZoneId } from "@/lib/admin-kop";
 import { jobOffReason, statusbalk, statusSamenvatting, type StatusBron, type StatusLamp } from "@/lib/admin-status";
-import { REPO_URL } from "@/lib/autopilot";
-import { Dot, Panel, ago } from "./dashboard-parts";
-import { ErrorNote, db, secondary, useQuery } from "./ui";
+import { SUPPORT_SOORTEN } from "@/lib/admin-termijn";
+import { Dot, Panel, ZoneLink, ago } from "./dashboard-parts";
+import { ErrorNote, secondary, useDashboard } from "./ui";
 
 /**
  * Beheerdashboard (opdracht Patrick, 26 november 2026): wat er binnenkomt, wat er klaarligt en of alles draait, in één
@@ -16,7 +19,8 @@ import { ErrorNote, db, secondary, useQuery } from "./ui";
  * staat onder Datakwaliteit.
  *
  * A1 (sprintplan 8 december): één kop met begroeting, datum en de stand, de statusbalk (A2) en daaronder zeven zones in
- * een vaste volgorde (`ZONES` in src/lib/admin-kop.ts). A3 tot en met A7 vullen de zones verder.
+ * een vaste volgorde (`ZONES` in src/lib/admin-kop.ts). A3 tot en met A7 vullen de zones verder (A3: plekken-zone.tsx,
+ * A4: support-zone.tsx, A6: lancering.tsx, A7: groei-zone.tsx).
  */
 
 type Queue = { key: string; count: number; oldest: string | null };
@@ -66,7 +70,8 @@ const nf = new Intl.NumberFormat("nl-NL");
 const pct = (n: number, d: number) => (d ? (100 * n) / d : 0);
 
 export default function Overzicht() {
-  const { data, error, loading, reload } = useQuery(() => db().rpc("admin_dashboard"), []);
+  // A8: het antwoord komt uit de shell (één aanroep per paginawissel, ook voor de menutellers); reload geldt voor beide
+  const { data, error, loading, reload } = useDashboard();
   const d = data as Dashboard | null;
   const now = d ? new Date(d.generated_at).getTime() : 0;
 
@@ -81,6 +86,7 @@ export default function Overzicht() {
   // Oranje lampjes zonder storing: de kop zegt dan niet "Alles draait" (code-review A2)
   const aandacht = issues ? 0 : lampen.filter((l) => l.toon === "warn").length;
   const openWork = d?.queues.reduce((a, q) => a + q.count, 0) ?? 0;
+  const openSupport = d?.queues.filter((q) => SUPPORT_SOORTEN.some((s) => s.key === q.key)).reduce((a, q) => a + q.count, 0) ?? 0;
 
   const stand = kopStand(issues, aandacht);
 
@@ -127,7 +133,7 @@ export default function Overzicht() {
           {/* A2: statusbalk, elke kleur met een bron in de database */}
           <StatusBalk lampen={lampen} />
 
-          <ZoneNav tellers={{ vandaag: [openWork, "open"], gezondheid: [issues + aandacht, issues ? "storingen en aandachtspunten" : "aandachtspunten"] }} />
+          <ZoneNav tellers={{ vandaag: [openWork, "open"], gezondheid: [issues + aandacht, issues ? "storingen en aandachtspunten" : "aandachtspunten"], support: [openSupport, "open"] }} />
 
           <Zone id="vandaag">
             {/* Werkvoorraad */}
@@ -312,42 +318,13 @@ export default function Overzicht() {
           </Zone>
 
           <Zone id="support">
-            <Panel title="Binnenkomend">
-              {d.incoming.length ? (
-                <ul className="divide-y divide-line">
-                  {d.incoming.slice(0, 10).map((i, n) => (
-                    <li key={n}>
-                      <Link href={QUEUES[i.kind]?.href ?? "/admin"} className="flex items-start gap-3 px-4 py-2.5 hover:bg-sunken/60">
-                        <Icon name={QUEUES[i.kind]?.icon ?? "inbox"} size={18} className="mt-0.5 shrink-0 text-forest" />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate font-semibold">{i.title ?? "Onbekend"}</span>
-                          <span className="block truncate text-sm text-muted">
-                            {QUEUES[i.kind]?.label} · {i.detail} · {i.source}
-                          </span>
-                        </span>
-                        <span className="shrink-0 text-sm text-muted">{ago(i.at, now)}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="flex items-center gap-2 px-4 py-8 text-muted">
-                  <Icon name="check" size={18} className="text-forest" /> Niets nieuws binnengekomen. Alle wachtrijen zijn leeg.
-                </p>
-              )}
-            </Panel>
+            {/* A4: per soort het aantal en de oudste; "te laat" alleen voor meldingen via Meld inhoud (5 werkdagen) */}
+            <SupportZone queues={d.queues} incoming={d.incoming} now={now} />
           </Zone>
 
           <Zone id="groei">
-            <Panel title="Bezoek en vindbaarheid">
-              <p className="px-4 pt-3 text-sm text-ink-2">
-                De cijfers over bezoek komen alleen van bezoekers die toestemming gaven. Search Console volgt zodra het domein er is.
-              </p>
-              <ul className="mt-2 divide-y divide-line border-t border-line">
-                <ZoneLink href="/admin/statistieken" label="Statistieken" hint="Bezoek en zoekopdrachten per dag" />
-                <ZoneLink href="/admin/marketing" label="Marketing" hint="Bronnen, content en campagnes" />
-              </ul>
-            </Panel>
+            {/* A7: bezoek, zoekopdrachten, doorkliks en routes met de vorige periode ernaast (admin_groei) */}
+            <GroeiZone />
           </Zone>
 
           <Zone id="updates">
@@ -379,16 +356,8 @@ export default function Overzicht() {
           </Zone>
 
           <Zone id="lancering">
-            <Panel title="Livegang" action={<span className="text-sm text-muted">{new Date(`${LIVEGANG}T12:00:00Z`).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Amsterdam" })}</span>}>
-              <p className="flex items-center gap-2 px-4 py-4 font-semibold">
-                <Icon name="flag" size={18} className="shrink-0 text-forest" />
-                {lanceerTekst(now)}
-              </p>
-              <ul className="divide-y divide-line border-t border-line">
-                <ZoneLink href={`${REPO_URL}/blob/main/docs/LANCERING.md`} label="Lanceerplan" hint="Voorwaarden en voortgang per fase" extern />
-                <ZoneLink href={`${REPO_URL}/blob/main/docs/backlog.md`} label="Besluiten en taken" hint="Wat op jou wacht en wat de bouwers oppakken" extern />
-              </ul>
-            </Panel>
+            {/* A6: voortgang en besluiten uit src/data/lancering.json (npm run lancering) */}
+            <LanceringZone now={now} />
           </Zone>
         </>
       )}
@@ -423,7 +392,7 @@ function ZoneNav({ tellers }: { tellers: Partial<Record<ZoneId, [number, string]
           const [n, wat] = tellers[z.id] ?? [0, ""];
           return (
             <li key={z.id} className="shrink-0">
-              <a href={`#${z.id}`} className="inline-flex h-11 items-center gap-2 rounded-md border border-line bg-surface px-3 text-sm font-semibold whitespace-nowrap hover:border-forest">
+              <a href={`#${z.id}`} className="relative inline-flex h-11 items-center gap-2 rounded-md border border-line bg-surface px-3 text-sm font-semibold whitespace-nowrap hover:border-forest">
                 {z.titel}
                 {n > 0 && (
                   <span className="rounded-sm bg-forest-tint px-1.5 text-forest tabular-nums">
@@ -437,34 +406,6 @@ function ZoneNav({ tellers }: { tellers: Partial<Record<ZoneId, [number, string]
         })}
       </ul>
     </nav>
-  );
-}
-
-/** Regel in een zone die naar een beheerscherm (of het plan op GitHub) gaat */
-function ZoneLink({ href, label, hint, extern }: { href: string; label: string; hint: string; extern?: boolean }) {
-  const inhoud = (
-    <>
-      <span className="min-w-0 flex-1">
-        <span className="block font-semibold">{label}</span>
-        <span className="block text-sm text-muted">{hint}</span>
-      </span>
-      <Icon name="chevronRight" size={18} className="shrink-0 text-muted" />
-    </>
-  );
-  const cls = "flex min-h-14 items-center gap-3 px-4 py-2.5 hover:bg-sunken/60";
-  return (
-    <li>
-      {extern ? (
-        <a href={href} target="_blank" rel="noopener noreferrer" className={cls}>
-          {inhoud}
-          <span className="sr-only"> (opent GitHub in een nieuw tabblad)</span>
-        </a>
-      ) : (
-        <Link href={href} className={cls}>
-          {inhoud}
-        </Link>
-      )}
-    </li>
   );
 }
 

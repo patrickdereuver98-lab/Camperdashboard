@@ -13,10 +13,10 @@ export const ZONES = [
   { id: "vandaag", titel: "Vandaag te doen", uitleg: "Wachtrijen met werk, grootste eerst. Een klik opent de lijst." },
   { id: "gezondheid", titel: "Gezondheid", uitleg: "Diensten, geplande taken en fouten van de laatste 24 uur." },
   { id: "plekken", titel: "Plekken", uitleg: "Zes getallen met de trend van 14 dagen, nieuwe plekken en de laatste besluiten. Een klik opent de lijst." },
-  { id: "support", titel: "Support", uitleg: "Wat bezoekers en eigenaren het laatst instuurden." },
+  { id: "support", titel: "Support", uitleg: "Per soort hoeveel er open staat en hoe oud het oudste is. Meldingen via Meld inhoud krijgen binnen 5 werkdagen antwoord." },
   { id: "groei", titel: "Groei", uitleg: "Bezoek, zoekopdrachten en campagnes." },
   { id: "updates", titel: "Updates", uitleg: "Wat de bouwers doen en welke updates van pakketten klaarliggen." },
-  { id: "lancering", titel: "Lancering", uitleg: "De weg naar de livegang op 1 januari 2027." },
+  { id: "lancering", titel: "Lancering", uitleg: "Dagen tot 1 januari 2027, voortgang per fase uit het lanceerplan en de besluiten die op jou wachten." },
 ] as const;
 
 export type ZoneId = (typeof ZONES)[number]["id"];
