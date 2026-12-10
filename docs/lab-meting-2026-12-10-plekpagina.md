@@ -39,9 +39,23 @@ cd web && CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/lab-opbouw.mjs <u
 - Een kleinere foto (smalle breedte op de telefoon) is geprobeerd, maar de meting liet de foto op 960 staan (96.264 bytes),
   dus dat resultaat is niet bruikbaar en ik doe er geen bewering over.
 
+## Bundel
+Gemeten op de build van acceptatie (10 december, 16:09 UTC, `.next/static/chunks`, gzip). Wat er naast de foto binnenkomt, ±370 kB:
+
+| Onderdeel | gz |
+|---|---|
+| `react-dom` | 74 kB |
+| Next-runtime (router, client) | 46 kB |
+| Lettertype (woff2) | 29 kB |
+| Eigen code, ±17 bestanden | ±125 kB |
+| Foto (960 px) | 96 kB |
+
+Het bestand van de plekpagina zelf (`client.tsx`: galerij, review, meldformulier) is 16 kB gz, waarvan de review en het
+meldformulier (het enige wat pas bij een tik nodig is) ±8 kB. Opsplitsen daarvan spaart ±40 ms bij 1,6 Mbit/s: te weinig
+om de lat te halen en het raakt een formulier met account en conceptopslag. Dat is waarom taak 54 eerst kiest.
+
 ## Voorstel
 
-Een eigen taak: **de scripts van de plekpagina die niet nodig zijn voor de eerste verf later laden** (zoals bij Mijn reis
-deel 2 en 3: `motion` en de tabs pas na het laden). Vooraf meten met `lab-opbouw.mjs --bronnen` welke bestanden dat zijn
-(de lijst staat hierboven in het script), dan per stuk vóór en na. Streefwaarde: lokaal onder 2,1 s, zodat productie
-onder 2,5 s komt.
+Taak 54 in de backlog: alleen scripts later laden als er een bestand van ≥ 20 kB (gz) vóór de LCP blijkt dat niet nodig is,
+per bestand met vóór en na (`lab-opbouw.mjs --bronnen`). Vinden we dat niet, dan sluiten we de lat van 2,5 s op productie voor
+de plekpagina af als "niet te halen in het lab" met deze cijfers; dat besluit is aan Patrick.
