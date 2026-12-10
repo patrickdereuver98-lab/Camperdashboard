@@ -26,7 +26,7 @@
 
 | Scherm | Route | Doel | Benodigde data |
 |---|---|---|---|
-| Start | `/` | Knop **Plekken bij mij in de buurt** (→ `/dichtbij`), zoekveld (bestemming → `/zoeken`), direct daaronder "Hoe wil je staan?" met drie regels (→ `/zonder-vertrektijd`, `/uitslapers`, `/zoeken`), populaire bestemmingen, uitgelichte plekken, voorzieningen (nu open, stroom, lozen, honden), uitleg in drie stappen | Statistieken, alle plekken (voor de bestemmingsfoto's), uitgelichte samenvattingen |
+| Start | `/` | Knop **Plekken bij mij in de buurt** (→ `/dichtbij`), zoekveld (bestemming → `/zoeken`), daaronder direct de populaire bestemmingen (sinds 10 december 2026 geen blok "Hoe wil je staan?" meer: Patrick vond dat weinig toevoegen; de vertrekpagina's blijven bereikbaar via "Vertrekken wanneer je wilt" verderop en het menu), uitgelichte plekken, voorzieningen (nu open, stroom, lozen, honden), uitleg in drie stappen | Statistieken, alle plekken (voor de bestemmingsfoto's), uitgelichte samenvattingen |
 | Zoeken | `/zoeken` | Lijst of kaart met filters en sortering, alle plekken. De eerste 20 plekken van de zoekopdracht in het adres staan al in de HTML (server); daarna rekent de browser met de hele dataset | Eerste 20 op de server (`getSummaries`), daarna alle samenvattingen (`/api/places`), woonplaatsen (`/api/towns`), adressen en postcodes (`/api/locatie`, PDOK) |
 | ~~Zonder vertrektijd~~ | `/zonder-vertrektijd` | Opgegaan in Uitslapers (besluit Patrick, 1 december 2026, README 152): permanente doorverwijzing naar `/uitslapers`, ook per provincie, met de zoekopdracht | — |
 | Uitslapers | `/uitslapers` | Zelfde zoekscherm, vaste vertrektijd 12:00 of later | Idem |
@@ -60,7 +60,7 @@
 
 ## Hoofdroute: vannacht een plek vinden
 
-`Start` → typ plaats, streek, adres of postcode (suggesties tijdens typen) → **Zoeken** (of eerst een regel uit "Hoe wil je staan?") → `Zoeken` (lijst, gesorteerd op Aanbevolen) →
+`Start` → typ plaats, streek, adres of postcode (suggesties tijdens typen) → **Zoeken**  → `Zoeken` (lijst, gesorteerd op Aanbevolen) →
 tik de chip **Uitslapen** (gaat naar `/uitslapers` met dezelfde zoekopdracht; nog een tik zet hem uit) → tik een plek → `Plek` (beslispaneel) →
 **Route** (opent navigatie) of **Bellen** → **succes:** camperaar rijdt naar de plek.
 

@@ -51,7 +51,6 @@ Typografie: **Geist** voor alles (koppen 600, tekst 400, cijfers `tabular-nums`)
 │ Waar sta je vannacht?    │  ← h1
 │ [Plekken bij mij       ] │  ← hoofdactie (avondzon)
 │ [plaats of regio][Zoek ] │
-│ Hoe wil je staan?        │  ← drie regels naar de vertrekpagina's
 │ Populaire bestemmingen   │
 ├──────────────────────────┤
 │ Start Zoeken Dichtbij ♡  │  ← tabbalk tot lg
