@@ -59,3 +59,44 @@ om de lat te halen en het raakt een formulier met account en conceptopslag. Dat 
 Taak 54 in de backlog: alleen scripts later laden als er een bestand van ≥ 20 kB (gz) vóór de LCP blijkt dat niet nodig is,
 per bestand met vóór en na (`lab-opbouw.mjs --bronnen`). Vinden we dat niet, dan sluiten we de lat van 2,5 s op productie voor
 de plekpagina af als "niet te halen in het lab" met deze cijfers; dat besluit is aan Patrick.
+
+## Taak 54: per bestand (10 december, 20:15 UTC)
+
+Gemeten op de offline build van `acceptatie` (`eeba837`, `next start`), `/plek/aagtekerke-middelburg`, zelfde
+omstandigheden, mediaan van 3: TTFB 153, FCP 828, **LCP 2.588 ms**, foto gevraagd op 214 en binnen op 2.375 ms (96.264
+bytes). Alle bestanden die vóór de LCP beginnen, gz zoals over de lijn (`encodedBodySize`), met wat erin zit (herkend aan
+de teksten in het bestand):
+
+| Bestand | gz | Wat | Nodig vóór de foto? |
+|---|---|---|---|
+| `058in8z0u3gn9.js` | 73,9 kB | `react-dom` | ja (framework) |
+| `1t9gjbyck0ir8.js` | 46,3 kB | Next-runtime (router, client) | ja (framework) |
+| lettertype (woff2) | 29,3 kB | Geist | ja (tekst boven de foto) |
+| `2pykiq2fkjobc.js` | 16,0 kB | `client.tsx` van de plekpagina: galerij (het LCP-element), review, meldformulier | galerij ja, review en meldformulier nee (±8 kB, niet los te meten) |
+| CSS (2 bestanden) | 25,0 kB | Tailwind en de site-stijl | ja |
+| `09wn_-4ayi0cb.js` | 12,9 kB | Labels en iconen (vertrektijd, score, voorzieningen) | ja (kop en beslisblok) |
+| `41qtxyjo1549q.js` | 10,5 kB | Navigatie en zoekbegrippen; Supabase wordt hier pas bij gebruik geladen (`a.A(9553)`) | ja (kop) |
+| `1usfqqg7k5i9a.js` | 10,1 kB | `place-ui`: bewaren, mappen, aan route toevoegen | ja (knoppen boven de vouw) |
+| `09an250kre91h.js` | 9,0 kB | Layout: cookiekeuze, licht en donker, menu, service worker | ja (op elke pagina) |
+| `2nnrrwk1e4h2u.js` | 8,3 kB | Next (redirect en foutgrenzen) | ja (framework) |
+| `1kyxqt6yjh2cm.js` | 7,9 kB | `place-map` (de kaart onder op de pagina; MapLibre zelf laadt pas bij zicht) | nee |
+| 7 kleinere bestanden | 18,3 kB | Turbopack-lader en kleine onderdelen, elk onder 5 kB; daarbij het vertrektijd- en meldformulier (`1vz38ky021obd.js`, 4,8 kB) | gemengd |
+
+**Uitkomst: geen enkel bestand van ≥ 20 kB (gz) vóór de LCP is overbodig.** De twee grote bestanden zijn `react-dom` en
+de Next-runtime; die zijn nodig. Wat wél pas later nodig is, is klein en verspreid: de kaart (7,9 kB) het review- en
+meldformulier (±8 kB) en het vertrektijdformulier (4,8 kB), samen ±21 kB verspreid over drie bestanden. Bij 1,6 Mbit/s (±200 kB/s) is dat hooguit ±100 ms, terwijl de lat 88 ms (lokaal) en
+±410 ms (productie, [10 december](lab-meting-2026-12-10-productie.md): 2,7 en 2,8 s) te hoog ligt. De regel van taak 54
+("alleen doen als er een bestand van ≥ 20 kB vóór de LCP is dat niet nodig is") is dus niet gehaald; ik heb niets
+verbouwd. Lokaal ligt de plekpagina op de rand (2.412 tot 2.588 ms over drie metingen op 10 december), op productie
+±400 ms erboven door de verbindingsopbouw in de vertraagde meting.
+
+Besluit voor Patrick (P26 in de [backlog](backlog.md)): de lat van 2,5 s op productie voor de plekpagina afsluiten als
+"niet te halen in het lab" met deze cijfers, of toch de drie kleine opsplitsingen laten bouwen (±100 ms, raakt het
+reviewformulier met account en conceptopslag).
+
+Opnieuw meten:
+
+```
+cd web && VRIJSTAAN_OFFLINE=1 npm run build && npx next start -p 3100 &
+CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/lab-opbouw.mjs http://localhost:3100/plek/aagtekerke-middelburg 3 --bronnen
+```
