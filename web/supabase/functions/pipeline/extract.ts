@@ -1010,8 +1010,8 @@ export function arrivalDeparture(text: string, raw: string): Record<string, unkn
     if (/jaarplaats|seizoens?plaats|seizoens?gast|jaargast|vaste gasten/.test(own)) continue;
     if (NOT_ALLOWED.test(text.slice(timeEnd, Math.min(e, timeEnd + 40)))) continue;
     // "Relax-vertrek vóór 13:00 uitrijden i.p.v. 11:00 | € 6,00": een betaalde optie in plaats van de gewone tijd (backlog 51;
-    // de punten van "i.p.v." sluiten de zin af, dus voorbij het zinseinde kijken)
-    if (/^\D{0,25}?(?:\bi\.\s?p\.\s?v\b|\bin plaats van\b)/.test(text.slice(timeEnd, timeEnd + 45))) continue;
+    // de punten van "i.p.v." sluiten de zin af, dus voorbij het zinseinde kijken, maar niet voorbij een punt vóór "i.p.v.")
+    if (/^[^\d.!?]{0,25}?(?:\bi\.\s?p\.\s?v\b|\bin plaats van\b)/.test(text.slice(timeEnd, timeEnd + 45))) continue;
     // Verhuur alleen in de aanloop tot en met de tijd en vlak erna ("vertrek voor 10:00 (chalets)"), niet verderop in de
     // zin: "de plaats vóór 11.30 uur vrij te maken op de vertrekdag, de lodges vóór 10.00 uur" gaat over de plaats. Een
     // uitzondering erna ("vertrek voor 12.00 uur (bij safaritenten 11:00)") gaat niet over de kampeerplaats

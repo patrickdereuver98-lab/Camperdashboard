@@ -612,4 +612,7 @@ test("geen vertrektijd uit een veerboot of een betaalde optie 'i.p.v.'", () => {
   assert.equal(boot.checkout_until, "12:00");
   const relax = page("<p>Inchecken kan vanaf 14:00 &amp; uitchecken tot 11:00.</p><p>Relax-vertrek vóór 13:00 uitrijden i.p.v. 11:00 | € 6,00 p. kampeerplaats</p>");
   assert.equal(relax.checkout_until, "11:00");
+  // "In plaats van" in de volgende zin raakt de vertrektijd niet (review #290)
+  const volgende = page("<p>Uitchecken tot 11:00 uur. In plaats van 13:00 kun je ook later vertrekken tegen betaling.</p>");
+  assert.equal(volgende.checkout_until, "11:00");
 });
