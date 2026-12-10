@@ -21,7 +21,7 @@ Hoe dit bestand werkt:
 - [ ] **T7** (bouwer) *(PR open, gemerged = af)* Backlog 43: Dependabot #273 (maplibre-gl 6.21.0) via `acceptatie` beoordelen en afsluiten. Omvang S.
 - [ ] **T8** (bewaker) De draft-PR's van T2 tot en met T7 mergen als alles groen is en ze geen auth, RLS, beveiligingsfuncties, workflows of instellingen raken; de PR van deze planner-run (docs) ook. Wat die lijn raakt, blijft staan voor Patrick, met een regel waarom.
 
-Volgende in de rij voor morgen: backlog 44 (landingspagina's en de doorway-regel), 39 (plekpagina lab en productie), 34a en 34b (pagina's nalopen), 2 (R76 rest), 30a en 30b (beheerschermen opsplitsen).
+Volgende in de rij voor morgen: 39 (plekpagina lab en productie), 34a en 34b (pagina's nalopen), 2 (R76 rest), 30a en 30b (beheerschermen opsplitsen).
 
 ## Voor Patrick (de drie belangrijkste)
 
