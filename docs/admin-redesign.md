@@ -12,7 +12,7 @@ verandert. Geen schema- of datawijzigingen nodig voor fase 1 en 2.
 2. Het overzicht begint met cijfers, niet met wat je moet doen.
 3. Elk scherm laadt zijn eigen cijfers; de tellers voor tickets, reviews, inzendingen en fouten zijn nergens zichtbaar.
 4. Pagina's hebben een kop maar geen uitleg, en lege staten zeggen niet wat er normaal staat.
-5. Grote schermen mengen laden, tonen en acties: op 10 december `admin/plekken/page.tsx` 579 regels (531 op 9 december), `admin/mission-control/page.tsx` 513 en de startpagina `admin/page.tsx` 497 regels (548 op 9 december; de zones staan sinds A3 tot en met A7 in eigen bestanden). Opsplitsen van Plekken en Mission Control staat in de backlog (taak 30a en 30b; A7 is gemerged, dus er zit niemand meer in `page.tsx`).
+5. Grote schermen mengen laden, tonen en acties: op 10 december `admin/plekken/page.tsx` 579 regels (531 op 9 december), `admin/mission-control/page.tsx` 513 en de startpagina `admin/page.tsx` 497 regels (548 op 9 december; de zones staan sinds A3 tot en met A7 in eigen bestanden). Plekken is opgesplitst op 10 december (taak 30a, 579 → 230 regels); Mission Control staat nog in de backlog (taak 30b).
 6. Dezelfde RPC `admin_dashboard()` wordt dubbel opgehaald: op de startpagina in `shell.tsx:55` (menutellers) en `page.tsx:68`, op Reviews en Inzendingen in `shell.tsx:55` en `ui.tsx:146`. Een gedeelde provider (A8, backlog 24) lost dat op voordat `admin_plekken_zone()` een derde aanroep toevoegt. **Opgelost 9 december (A8, T5):** `DashboardProvider` in `ui.tsx` haalt het dashboard één keer per paginawissel op; startpagina, menu en tabbladtellers lezen daaruit ([meting](lab-meting-2026-12-09-beheer.md)).
 
 ## Fasen
@@ -62,7 +62,7 @@ dezelfde bestanden). Taaknummers verwijzen naar [`backlog.md`](backlog.md).
 | A7 | Groei-zone met alleen bestaande bronnen | ✅ gemerged 10 december (#276): vijf tegels over 7 of 30 dagen met de vorige periode ernaast, uit `admin_groei()` (alleen `events` en `consent_log`); migratie `20261210030000` staat live ([schermafbeeldingen](review/a7/)) | 26 | 25 |
 | A5 | Updates-zone met GitHub (alleen lezen) | ⬜ | 28 | P18 (token in een Edge Function) |
 | Fase 7 en A9 | Rollen en de overige schermen in dezelfde bouwstenen | ⬜ | 29 | P7 |
-| Opsplitsen | `admin/plekken/page.tsx` (579 regels) en `admin/mission-control/page.tsx` (513) in laden, tonen en acties, gedrag gelijk | ⬜ kan nu | 30a, 30b | niets (A7 is gemerged) |
+| Opsplitsen | `admin/plekken/page.tsx` (579 → 230 regels, nu met `editor.tsx`, `geschiedenis.tsx`, `onderdelen.tsx` en `types.ts`) en `admin/mission-control/page.tsx` (513) in laden, tonen en acties, gedrag gelijk | 🔄 plekken ✅ 10 december (30a), mission-control ⬜ (30b) | 30a, 30b | niets (A7 is gemerged) |
 | Axe | Een e2e-spec die elke beheerroute op 390 en 1440 px met axe doorloopt; nu dekt alleen `e2e/admin-overzicht.spec.ts` het overzicht | ⬜ kan nu | 45 | 30a en 30b (dezelfde bestanden) |
 
 **Volgorde vanaf 10 december:** A5 en fase 7 met A9 wachten op Patrick (P18, P7), dus de bouwer neemt de dashboardtaken die nu kunnen: eerst opsplitsen (30a, daarna 30b), daarna de axe-controle (45), omdat die dezelfde bestanden kan raken. Wat een taak aan data of cijfers toont, komt uit een RPC of tabel die in de code genoemd staat; zonder bron een eerlijke lege staat.
