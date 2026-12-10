@@ -14,7 +14,7 @@ import {
   departurePath,
   DEPARTURE_SEO,
   findArea,
-  indexable,
+  indexableArea,
   inGroup,
   itemListLd,
   nl,
@@ -34,7 +34,7 @@ export async function generateStaticParams() {
   const all = await getSummaries();
   const params = PROVINCES.flatMap((prov) =>
     areasIn(all, prov)
-      .filter((a) => indexable(a.places.length))
+      .filter((a) => indexableArea(a.places))
       .map((a) => ({ provincie: provinceSlug(prov), plaats: a.slug })),
   );
   // Cache Components wil minstens één pad; een lege lijst kan alleen bij een lege database
@@ -73,7 +73,7 @@ export async function generateMetadata({ params }: PageProps<"/camperplaatsen/[p
       (c.free ? ` ${nl(c.free)} gratis.` : ""),
     alternates: { canonical: areaPath(prov, area.slug) },
     // Te weinig plekken voor een eigen pagina in de zoekresultaten: wel bereikbaar, niet geïndexeerd
-    ...(indexable(c.total) ? {} : { robots: { index: false, follow: true } }),
+    ...(indexableArea(area.places) ? {} : { robots: { index: false, follow: true } }),
   };
 }
 
@@ -89,7 +89,7 @@ export default async function AreaPage({ params }: PageProps<"/camperplaatsen/[p
   const provPath = `/camperplaatsen/${provinceSlug(prov)}`;
   const inProv = all.filter((p) => p.province === prov);
   const groups = (Object.keys(DEPARTURE_SEO) as SeoDeparture[]).filter((g) => inGroup(inProv, g).length > 0);
-  const others = areasIn(all, prov).filter((a) => a.slug !== area.slug && indexable(a.places.length));
+  const others = areasIn(all, prov).filter((a) => a.slug !== area.slug && indexableArea(a.places));
   // Plaatsen op dit eiland met een eigen pagina
   const onIsland = area.island ? others.filter((a) => a.kind === "plaats" && a.places.every((p) => area.places.includes(p))) : [];
   const nearby = others.filter((a) => !onIsland.includes(a));

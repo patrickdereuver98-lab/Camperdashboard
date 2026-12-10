@@ -14,6 +14,7 @@ import {
   departurePath,
   DEPARTURE_SEO,
   indexable,
+  indexableArea,
   inGroup,
   itemListLd,
   nl,
@@ -57,7 +58,7 @@ export async function DepartureProvincePage({ group: g, slug }: { group: SeoDepa
   const free = list.filter((p) => p.priceEur === 0).length;
   const search = searchHref({ departure: g, province: prov, where: prov });
   // Plaatsen en eilanden met minstens één plek uit deze groep, met een eigen (indexeerbare) pagina
-  const areas = areasIn(all, prov).filter((a) => indexable(a.places.length) && inGroup(a.places, g).length > 0);
+  const areas = areasIn(all, prov).filter((a) => indexableArea(a.places) && inGroup(a.places, g).length > 0);
   const otherProvinces = PROVINCES.filter((p) => p !== prov && indexable(inGroup(all.filter((x) => x.province === p), g).length));
 
   return (
