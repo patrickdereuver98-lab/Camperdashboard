@@ -4,7 +4,7 @@ import Link from "next/link";
 import { startTransition, useCallback, useEffect, useRef, useState, ViewTransition } from "react";
 import { useRouter } from "next/navigation";
 import { departureKind, FACILITIES, openStatus, type DepartureFacts } from "@/lib/search";
-import { looksLikeGraphic, upgradePhotoUrl } from "@/lib/photos";
+import { looksLikeGraphic, photoProxy, upgradePhotoUrl, type PhoneCrop } from "@/lib/photos";
 import { distanceKm, formatKm } from "@/lib/geo";
 import { useMyLocation } from "@/lib/my-location";
 import { arrivalText, cardPrice, departureShort, scoreLabel, scoreWord } from "@/lib/format";
@@ -14,6 +14,7 @@ import { useHydrated } from "@/lib/use-media";
 import { track } from "@/lib/track";
 import { SUPABASE_URL } from "@/lib/env";
 import { ACTION_TILE } from "@/lib/action-tile";
+import { DeferPhotosContext, usePhotoGate } from "@/lib/photo-gate";
 import { KIND_LABEL, type PlaceSummary } from "@/lib/types";
 import { Icon } from "./icons";
 import { QuickMenu, useLongPress } from "./quick-menu";
@@ -22,14 +23,6 @@ import { NavigateButton } from "./navigate";
 import { SaveListsSheet } from "./save-lists-sheet";
 
 // ── Foto met nette terugval ─────────────────────────────────────────────────
-
-/**
- * Externe foto's lopen via wsrv.nl: een gratis, open-source beelddienst die de foto verkleint (WebP, juiste breedte)
- * en in de cache houdt. Scheelt op een telefoon vaak megabytes per foto. Lukt dat niet, dan het origineel.
- */
-export function photoProxy(src: string, width: number): string {
-  return `https://wsrv.nl/?url=${encodeURIComponent(src)}&w=${width}&fit=cover&output=webp&q=72&we`;
-}
 
 /** Bronnen voor een foto op volle grootte (schermvullend bekijken): verkleinde WebP, dan de grote versie, dan het origineel */
 export function fullPhotoSources(src: string): string[] {
@@ -66,6 +59,7 @@ export function PlacePhoto({
   eager = sizes === "large",
   onFail,
   onLoad,
+  phoneCrop,
 }: {
   src?: string;
   alt: string;
@@ -78,6 +72,8 @@ export function PlacePhoto({
   onFail?: () => void;
   /** De foto staat (scherp genoeg) in beeld */
   onLoad?: () => void;
+  /** Op de telefoon een uitsnede op de maat van het vak */
+  phoneCrop?: PhoneCrop;
 }) {
   // Volgorde: verkleinde WebP van de grote versie (wsrv.nl), de grote versie zelf, het origineel van de site.
   // wsrv.nl vergroot nooit (&we), dus de echte breedte blijft meetbaar voor de scherptecheck hieronder. Bewust geen
@@ -87,8 +83,18 @@ export function PlacePhoto({
   const upgraded = src ? upgradePhotoUrl(src) : undefined;
   const ownStorage = !!src?.startsWith(`${SUPABASE_URL}/storage/`);
   const sources = src && upgraded ? [...new Set([...(ownStorage ? [] : [photoProxy(upgraded, w)]), upgraded, src])] : [];
-  // Kleinere WebP voor de telefoon; alleen bij de eerste bron (mislukt die, dan valt ook deze af)
-  const phoneSrc = !ownStorage && upgraded && phoneW ? photoProxy(upgraded, phoneW) : undefined;
+  // Kleinere WebP (of uitsnede) voor de telefoon, alleen bij de eerste bron. Mislukt die, dan eerst de eerste bron zonder
+  // telefoonversie: een nieuwe uitsnede kan mislukken waar de gewone versie al in de cache van wsrv.nl staat (een bron-site
+  // die niet meer antwoordt, gezien op 10 december 2026), en pas daarna de volgende bron.
+  const phoneSrc =
+    !ownStorage && upgraded && (phoneCrop || phoneW)
+      ? phoneCrop
+        ? photoProxy(upgraded, phoneCrop.w, phoneCrop.h)
+        : photoProxy(upgraded, phoneW!)
+      : undefined;
+  const [phoneFailed, setPhoneFailed] = useState(false);
+  // Onder de vouw op de start: pas na het laden van de pagina (lib/photo-gate.ts)
+  const mayLoad = usePhotoGate(eager);
   const [stage, setStage] = useState(0);
   const [failed, setFailed] = useState(false);
   // Welke bron de browser koos (telefoon of groter), voor de vervaagde rand bij een passend getoonde foto
@@ -99,7 +105,10 @@ export function PlacePhoto({
   const current = sources[stage];
   const pos = /\babsolute\b/.test(className) ? "" : "relative";
   // Volgende bron proberen; als alle bronnen op zijn, valt de foto af (tekening of volgende foto)
-  const fail = useCallback(() => setStage((s) => s + 1), []);
+  const fail = useCallback(() => {
+    if (!phoneFailed && phoneSrc && ref.current?.currentSrc === phoneSrc) setPhoneFailed(true);
+    else setStage((s) => s + 1);
+  }, [phoneSrc, phoneFailed]);
   const exhausted = sources.length > 0 && stage >= sources.length;
   useEffect(() => {
     if (exhausted) onFail?.();
@@ -132,6 +141,10 @@ export function PlacePhoto({
     if (img.naturalWidth === 0) fail();
     else loaded();
   }, [fail, loaded]);
+  if (!mayLoad && current) {
+    // Wacht nog: hetzelfde rustige vlak als waar de foto komt, zonder tekst (de foto is er wel)
+    return <div className={`${pos} overflow-hidden bg-sunken ${className}`} />;
+  }
   if (!current || failed || exhausted) {
     // Geen foto: een rustig leeg vlak met het soort plek, geen tekening of nepfoto (docs/stijlgids.md §10)
     return (
@@ -153,8 +166,8 @@ export function PlacePhoto({
         <img src={shown ?? current} alt="" aria-hidden="true" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-xl" />
       )}
       {/* contents: de picture telt niet mee in de opmaak, de foto vult het vak zoals voorheen */}
-      <picture key={current} className="contents">
-      {stage === 0 && phoneSrc && <source media={PHONE_MEDIA} srcSet={phoneSrc} />}
+      <picture key={phoneFailed ? `${current}#` : current} className="contents">
+      {stage === 0 && phoneSrc && !phoneFailed && <source media={PHONE_MEDIA} srcSet={phoneSrc} />}
       <img
         ref={ref}
         src={current}
@@ -185,6 +198,7 @@ export function CreditedPhoto({
   subtitle,
   className = "",
   eager = false,
+  phoneCrop,
 }: {
   photos: { src: string; credit?: string }[];
   alt: string;
@@ -193,13 +207,15 @@ export function CreditedPhoto({
   className?: string;
   /** Bovenin beeld: meteen en met voorrang laden */
   eager?: boolean;
+  /** Op de telefoon een uitsnede op de maat van de tegel */
+  phoneCrop?: PhoneCrop;
 }) {
   const [index, setIndex] = useState(0);
   const onFail = useCallback(() => setIndex((i) => i + 1), []);
   const photo = photos[index];
   return (
     <>
-      <PlacePhoto key={photo?.src ?? "leeg"} src={photo?.src} alt={alt} className={className} eager={eager} onFail={onFail} />
+      <PlacePhoto key={photo?.src ?? "leeg"} src={photo?.src} alt={alt} className={className} eager={eager} onFail={onFail} phoneCrop={phoneCrop} />
       <div className="absolute inset-0 bg-gradient-to-t from-[#14281d]/80 via-[#14281d]/20 to-transparent" />
       <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4">
         <h3 className="font-display text-h3 font-semibold text-[#fffcf6]">{title}</h3>
@@ -210,6 +226,11 @@ export function CreditedPhoto({
       </div>
     </>
   );
+}
+
+/** Foto's hierbinnen laden pas na de pagina, behalve die met `eager` (lib/photo-gate.ts) */
+export function DeferPhotos({ children }: { children: React.ReactNode }) {
+  return <DeferPhotosContext value>{children}</DeferPhotosContext>;
 }
 
 // ── Score ───────────────────────────────────────────────────────────────────

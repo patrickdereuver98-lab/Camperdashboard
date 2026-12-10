@@ -187,3 +187,18 @@ export function rankPhotos<P extends { url: string }>(photos: P[]): P[] {
     .sort((a, b) => a.back - b.back || b.score - a.score || a.i - b.i)
     .map((x) => x.p);
 }
+
+/**
+ * Externe foto's lopen via wsrv.nl: een gratis, open-source beelddienst die de foto verkleint (WebP, juiste breedte)
+ * en in de cache houdt. Scheelt op een telefoon vaak megabytes per foto. Lukt dat niet, dan het origineel.
+ */
+export function photoProxy(src: string, width: number, height?: number): string {
+  return `https://wsrv.nl/?url=${encodeURIComponent(src)}&w=${width}${height ? `&h=${height}` : ""}&fit=cover&output=webp&q=72&we`;
+}
+
+/**
+ * Uitsnede voor de telefoon: wsrv.nl snijdt de foto al bij tot de verhouding van het vak (midden, net als object-cover),
+ * zodat er geen pixels over de lijn gaan die toch wegvallen. Grote bestemmingstegel op de start (356 × 142 px): 720 × 288
+ * is 36 kB in plaats van 57 kB voor 640 × 416 (T5, 10 december 2026).
+ */
+export type PhoneCrop = { w: number; h: number };

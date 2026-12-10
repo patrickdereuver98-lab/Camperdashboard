@@ -5,7 +5,7 @@ import { PROVINCES, type PlaceSummary } from "@/lib/types";
 import { HomeSearch } from "@/components/home-search";
 import { Icon } from "@/components/icons";
 import { Sign, type SignName } from "@/components/sign";
-import { CreditedPhoto, PlaceCard } from "@/components/place-ui";
+import { CreditedPhoto, DeferPhotos, PlaceCard } from "@/components/place-ui";
 import { CARD_CELL, CARD_GRID } from "@/lib/card-grid";
 import { looksLikeGraphic } from "@/lib/photos";
 import { Onboarding } from "@/components/deferred";
@@ -72,26 +72,31 @@ export default async function Home() {
       <section className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 sm:pt-12">
         <h2 className="font-display text-h2 font-semibold">Populaire bestemmingen</h2>
         <p className="mt-0.5 text-ink-2">Hier staan de meeste plekken.</p>
-        <ul className="mt-3 grid grid-cols-2 gap-2.5 sm:mt-4 sm:gap-3 lg:grid-cols-12">
-          {destinations.map((d, i) => (
-            <li key={d.prov} className={i < 2 ? "col-span-2 sm:col-span-1 lg:col-span-6" : "lg:col-span-3"}>
-              <Link
-                href={`/camperplaatsen/${d.prov.toLowerCase()}`}
-                className={`group relative block overflow-hidden rounded-lg border border-line bg-sunken ${i < 2 ? "h-36 sm:h-56 lg:h-64" : "h-28 sm:h-44"}`}
-              >
-                <CreditedPhoto
-                  photos={d.covers}
-                  alt={`Camperplaatsen in ${d.prov}`}
-                  title={d.prov}
-                  subtitle={`${nf.format(d.count)} plekken`}
-                  // De twee grote tegels staan bovenin beeld: met voorrang laden (grootste beeld op de start, LCP)
-                  eager={i < 2}
-                  className="absolute inset-0 h-full w-full transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
-                />
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <DeferPhotos>
+          <ul className="mt-3 grid grid-cols-2 gap-2.5 sm:mt-4 sm:gap-3 lg:grid-cols-12">
+            {destinations.map((d, i) => (
+              <li key={d.prov} className={i < 2 ? "col-span-2 sm:col-span-1 lg:col-span-6" : "lg:col-span-3"}>
+                <Link
+                  href={`/camperplaatsen/${d.prov.toLowerCase()}`}
+                  className={`group relative block overflow-hidden rounded-lg border border-line bg-sunken ${i < 2 ? "h-36 sm:h-56 lg:h-64" : "h-28 sm:h-44"}`}
+                >
+                  <CreditedPhoto
+                    photos={d.covers}
+                    alt={`Camperplaatsen in ${d.prov}`}
+                    title={d.prov}
+                    subtitle={`${nf.format(d.count)} plekken`}
+                    // Alleen de eerste tegel met voorrang: dat is het grootste beeld op de start (LCP). De rest wacht tot
+                    // de pagina geladen is (DeferPhotos), anders delen ze de lijn en komt deze pas na ±3,7 s (T5).
+                    eager={i === 0}
+                    // Telefoon: uitsnede op de maat van de grote tegel (356 × 142 px), 37% minder bytes
+                    phoneCrop={i < 2 ? { w: 720, h: 288 } : undefined}
+                    className="absolute inset-0 h-full w-full transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
+                  />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </DeferPhotos>
         <ul className="mt-3 flex flex-wrap gap-2">
           {provinces.slice(6).map((prov) => (
             <li key={prov}>
@@ -117,13 +122,16 @@ export default async function Home() {
               Bekijk alle <Icon name="chevronRight" size={18} />
             </Link>
           </div>
-          <ul className={`${CARD_GRID} -mx-3 scroll-px-3 px-3 sm:mx-0 sm:px-0`}>
-            {featured.map((p) => (
-              <li key={p.id} className={CARD_CELL}>
-                <PlaceCard place={p} layout="stack" />
-              </li>
-            ))}
-          </ul>
+          {/* Onder de vouw: foto's pas na het laden van de pagina (T5) */}
+          <DeferPhotos>
+            <ul className={`${CARD_GRID} -mx-3 scroll-px-3 px-3 sm:mx-0 sm:px-0`}>
+              {featured.map((p) => (
+                <li key={p.id} className={CARD_CELL}>
+                  <PlaceCard place={p} layout="stack" />
+                </li>
+              ))}
+            </ul>
+          </DeferPhotos>
         </section>
       )}
 

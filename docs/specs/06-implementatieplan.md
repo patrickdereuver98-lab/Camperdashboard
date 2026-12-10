@@ -419,6 +419,13 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   Vercel en zet `omgeving` (production of preview) in de context; `reportError` meldt niets vanaf localhost
   (`web/src/lib/foutmelding.ts`, `tests/foutmelding.test.ts`). Geen databasewijziging. Vervolg: React-fout #418 op de
   start (backlog 50). 🟡
+- Start onder LCP 2,5 s (T5, backlog 38, 10 december): op productie wachtte de foto van de eerste bestemmingstegel
+  (3,7 tot 3,9 s) op 8 lazy-foto's die Chrome toch meteen ophaalt en een tweede foto met voorrang. Nu heeft alleen de
+  eerste tegel voorrang; de andere tegels en de uitgelichte kaarten laden na `load` (`DeferPhotos`,
+  `web/src/lib/photo-gate.ts`), en de grote tegels krijgen op de telefoon een uitsnede van 720 × 288 (`photoProxy` in
+  `lib/photos.ts`; mislukt die, dan eerst de gewone versie). Lab lokaal 2,1 en 2,3 → 1,5 en 1,4 s
+  ([verslag](../lab-meting-2026-12-10-start.md), `tests/start-lcp.test.ts`). Geen databasewijziging. Productie meten na
+  de doorzet. 🟡
 - D2 Stil leeskanaal binnen uren zien (sprintplan D2, LANCERING 1.4, rest van R64; 10 december): `web_last` was niet
   per kanaal, want `apply_stealth` vinkt via `apply_scrape` ook `scrape_queue` af (live: `web_last` en `stealth_last`
   op dezelfde microseconde; de gewone lezer las zelf voor het laatst op 8 december 09:37). Nieuwe hulpfunctie
