@@ -11,6 +11,8 @@ import {
   departurePath,
   findArea,
   indexable,
+  indexableArea,
+  MIN_KNOWN_DEPARTURE,
   inGroup,
   itemListLd,
   ldJson,
@@ -133,4 +135,17 @@ test("structured data: BreadcrumbList en ItemList met volledige adressen, veilig
   assert.equal(list.numberOfItems, 1);
   assert.equal(list.itemListElement[0].url, "https://vrijstaan.nl/plek/de-koog");
   assert.ok(!ldJson({ name: "</script><script>" }).includes("</script>"));
+});
+
+test("plaatspagina: ook minstens MIN_KNOWN_DEPARTURE plekken met een bekende vertrektijd (backlog 52)", () => {
+  assert.equal(MIN_KNOWN_DEPARTURE, 2);
+  const bekend = () => place({ departure: "vrij" });
+  const onbekend = () => place({});
+  assert.equal(indexableArea([bekend(), bekend(), bekend()]), true);
+  assert.equal(indexableArea([bekend(), bekend(), onbekend()]), true, "twee bekend is genoeg");
+  assert.equal(indexableArea([bekend(), onbekend(), onbekend()]), false, "één bekend is te weinig");
+  assert.equal(indexableArea([onbekend(), onbekend(), onbekend(), onbekend(), onbekend()]), false, "veel plekken zonder vertrektijd ook niet");
+  assert.equal(indexableArea([bekend(), bekend()]), false, "onder MIN_PLACES blijft het niet indexeerbaar");
+  // Een afgewezen regel telt als onbekend
+  assert.equal(indexableArea([bekend(), place({ departure: "vrij", departureCheck: "afgewezen" }), place({ departure: "vrij", departureCheck: "afgewezen" })]), false);
 });

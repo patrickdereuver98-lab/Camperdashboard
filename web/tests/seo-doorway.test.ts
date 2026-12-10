@@ -11,7 +11,7 @@ function place(over: Partial<PlaceSummary>): PlaceSummary {
   return { id: `id${n}`, slug: `plek-${n}`, name: `Plek ${n}`, lat: 52, lng: 5, town: "Ergens", province: "Utrecht", ratingCount: 0, completeness: 0.5, ...over } as PlaceSummary;
 }
 
-const stad = (town: string, count: number, over: Partial<PlaceSummary> = {}) => Array.from({ length: count }, () => place({ town, ...over }));
+const stad = (town: string, count: number, over: Partial<PlaceSummary> = {}) => Array.from({ length: count }, () => place({ town, departure: "vrij", ...over }));
 
 test("een plaats met MIN_PLACES plekken staat in de sitemap, een met één minder niet", () => {
   const rows = landingRows([...stad("Zeist", MIN_PLACES), ...stad("Odijk", MIN_PLACES - 1)]);
@@ -55,4 +55,12 @@ test("dunste: minste plekken eerst, geen provincies en geen pagina's buiten de s
   const top = dunste(rows, 5);
   assert.ok(top.every((r) => r.kind !== "provincie" && r.inSitemap));
   assert.equal(top[0].path.endsWith("/zeist"), true);
+});
+
+test("drempelEffect telt dezelfde pagina's als de sitemap bij de huidige drempel", () => {
+  const all = [...stad("Zeist", 3), ...stad("Soest", 4), ...stad("Odijk", 3, { departure: undefined }), ...stad("Bunnik", 3).map((p, i) => (i === 0 ? p : { ...p, departure: undefined }))];
+  const rows = landingRows(all);
+  const [nu] = drempelEffect(rows, [MIN_PLACES]);
+  assert.equal(nu.perSoort.plaats, rows.filter((r) => r.kind === "plaats" && r.inSitemap).length);
+  assert.equal(nu.perSoort.plaats, 2, "Odijk (geen vertrektijd) en Bunnik (één) vallen af");
 });

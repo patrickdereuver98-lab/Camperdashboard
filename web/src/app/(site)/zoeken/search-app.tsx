@@ -19,7 +19,7 @@ import {
 import { usePlaces } from "@/lib/store";
 import { requestMyLocation, useMyLocation } from "@/lib/my-location";
 import { useHydrated, useMediaQuery } from "@/lib/use-media";
-import { pluralize } from "@/lib/format";
+import { aantal, pluralize } from "@/lib/format";
 import { DestinationSearch } from "@/components/destination-search";
 import { FilterSheet } from "@/components/filter-sheet";
 import { QuickChips } from "@/components/quick-chips";
@@ -247,7 +247,7 @@ export function SearchApp({ page, updated, initial, intro }: { page?: DepartureP
                 <Icon name={mapOpen ? "list" : "map"} size={18} />
                 {mapOpen ? "Lijst" : "Kaart"}
                 {/* Onder 360 px zonder aantal: anders breekt "Kaart (2186)" op in stukjes (ontwerpaudit 1 december 2026) */}
-                {!mapOpen && total !== undefined && <span className="hidden font-normal text-muted tabular-nums min-[360px]:inline">({total})</span>}
+                {!mapOpen && total !== undefined && <span className="hidden font-normal text-muted tabular-nums min-[360px]:inline">({aantal(total)})</span>}
               </button>
             )}
           </div>
@@ -534,7 +534,7 @@ function Results({
             Toon meer plekken
           </button>
           <p className="mt-2 text-sm text-muted">
-            {Math.min(limit, visible.length)} van {shownTotal} getoond
+            {aantal(Math.min(limit, visible.length))} van {aantal(shownTotal)} getoond
           </p>
         </div>
       )}

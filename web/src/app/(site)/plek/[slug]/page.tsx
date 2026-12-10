@@ -147,12 +147,13 @@ export default async function PlacePage({ params }: PageProps<"/plek/[slug]">) {
   const lastUpdate = lastChecked(place) ?? place.updatedAt;
   // Plekpuls staat uit tot de koppeling met de bronnenlaag er is (lib/plekpuls.ts)
   const pulse = PLEKPULS_ACTIEF ? departureQuestion(place) : undefined;
-  // Delen met de feiten die we kennen (U3): "Geen vaste vertrektijd · € 15 per nacht + toeslagen". Onbekend laten we weg.
+  // Delen met de feiten die we kennen (U3): "Geen vaste vertrektijd, € 15 per nacht". Onbekend laten we weg; een komma
+  // in plaats van een middenpunt (vrijstaan-stijl, pagina-ronde 34a)
   const shareFacts = [
     departureShort(place),
     price ? `${price.value}${price.extras || place.touristTaxIncluded === false ? " + toeslagen" : price.perNight ? " per nacht" : ""}` : undefined,
   ].filter(Boolean);
-  const shareText = `${place.name} in ${place.town}${shareFacts.length ? `: ${shareFacts.join(" · ")}` : ""}`;
+  const shareText = `${place.name} in ${place.town}${shareFacts.length ? `: ${shareFacts.join(", ")}` : ""}`;
   return (
     <article className="pb-24 md:pb-8" data-share-title={place.name} data-share-text={shareText}>
       <TrackView slug={place.slug} name={place.name} town={place.town} />

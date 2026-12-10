@@ -1,0 +1,322 @@
+[
+  {
+    "pad": "/",
+    "breedte": "390",
+    "thema": "licht",
+    "bestand": "start-390-licht.jpg",
+    "h1": [
+      "Waar sta je vannacht?"
+    ],
+    "zijwaarts": false,
+    "kleineTekst": [],
+    "kleinVlak": [],
+    "stijl": [],
+    "fouten": [],
+    "bronfouten": [],
+    "axe": []
+  },
+  {
+    "pad": "/",
+    "breedte": "390",
+    "thema": "donker",
+    "bestand": "start-390-donker.jpg",
+    "h1": [
+      "Waar sta je vannacht?"
+    ],
+    "zijwaarts": false,
+    "kleineTekst": [],
+    "kleinVlak": [],
+    "stijl": [],
+    "fouten": [],
+    "bronfouten": [],
+    "axe": []
+  },
+  {
+    "pad": "/",
+    "breedte": "1440",
+    "thema": "licht",
+    "bestand": "start-1440-licht.jpg",
+    "h1": [
+      "Waar sta je vannacht?"
+    ],
+    "zijwaarts": false,
+    "kleineTekst": [],
+    "kleinVlak": [],
+    "stijl": [],
+    "fouten": [],
+    "bronfouten": [],
+    "axe": []
+  },
+  {
+    "pad": "/",
+    "breedte": "1440",
+    "thema": "donker",
+    "bestand": "start-1440-donker.jpg",
+    "h1": [
+      "Waar sta je vannacht?"
+    ],
+    "zijwaarts": false,
+    "kleineTekst": [],
+    "kleinVlak": [],
+    "stijl": [],
+    "fouten": [],
+    "bronfouten": [],
+    "axe": []
+  },
+  {
+    "pad": "/zoeken",
+    "breedte": "390",
+    "thema": "licht",
+    "bestand": "zoeken-390-licht.jpg",
+    "h1": [
+      "2.186 plekken in Nederland"
+    ],
+    "zijwaarts": false,
+    "kleineTekst": [],
+    "kleinVlak": [],
+    "stijl": [],
+    "fouten": [],
+    "bronfouten": [],
+    "axe": []
+  },
+  {
+    "pad": "/zoeken",
+    "breedte": "390",
+    "thema": "donker",
+    "bestand": "zoeken-390-donker.jpg",
+    "h1": [
+      "2.186 plekken in Nederland"
+    ],
+    "zijwaarts": false,
+    "kleineTekst": [],
+    "kleinVlak": [],
+    "stijl": [],
+    "fouten": [],
+    "bronfouten": [],
+    "axe": []
+  },
+  {
+    "pad": "/zoeken",
+    "breedte": "1440",
+    "thema": "licht",
+    "bestand": "zoeken-1440-licht.jpg",
+    "h1": [
+      "2.186 plekken in Nederland"
+    ],
+    "zijwaarts": false,
+    "kleineTekst": [],
+    "kleinVlak": [],
+    "stijl": [],
+    "fouten": [],
+    "bronfouten": [],
+    "axe": []
+  },
+  {
+    "pad": "/zoeken",
+    "breedte": "1440",
+    "thema": "donker",
+    "bestand": "zoeken-1440-donker.jpg",
+    "h1": [
+      "2.186 plekken in Nederland"
+    ],
+    "zijwaarts": false,
+    "kleineTekst": [],
+    "kleinVlak": [],
+    "stijl": [],
+    "fouten": [],
+    "bronfouten": [],
+    "axe": []
+  },
+  {
+    "pad": "/plek/aagtekerke-middelburg",
+    "breedte": "390",
+    "thema": "licht",
+    "bestand": "plek-aagtekerke-middelburg-390-licht.jpg",
+    "h1": [
+      "Aagtekerke"
+    ],
+    "zijwaarts": false,
+    "kleineTekst": [],
+    "kleinVlak": [],
+    "stijl": [],
+    "fouten": [],
+    "bronfouten": [],
+    "axe": []
+  },
+  {
+    "pad": "/plek/aagtekerke-middelburg",
+    "breedte": "390",
+    "thema": "donker",
+    "bestand": "plek-aagtekerke-middelburg-390-donker.jpg",
+    "h1": [
+      "Aagtekerke"
+    ],
+    "zijwaarts": false,
+    "kleineTekst": [],
+    "kleinVlak": [],
+    "stijl": [],
+    "fouten": [],
+    "bronfouten": [],
+    "axe": []
+  },
+  {
+    "pad": "/plek/aagtekerke-middelburg",
+    "breedte": "1440",
+    "thema": "licht",
+    "bestand": "plek-aagtekerke-middelburg-1440-licht.jpg",
+    "h1": [
+      "Aagtekerke"
+    ],
+    "zijwaarts": false,
+    "kleineTekst": [],
+    "kleinVlak": [],
+    "stijl": [],
+    "fouten": [],
+    "bronfouten": [],
+    "axe": []
+  },
+  {
+    "pad": "/plek/aagtekerke-middelburg",
+    "breedte": "1440",
+    "thema": "donker",
+    "bestand": "plek-aagtekerke-middelburg-1440-donker.jpg",
+    "h1": [
+      "Aagtekerke"
+    ],
+    "zijwaarts": false,
+    "kleineTekst": [],
+    "kleinVlak": [],
+    "stijl": [],
+    "fouten": [],
+    "bronfouten": [],
+    "axe": []
+  },
+  {
+    "pad": "/mijn-reis",
+    "breedte": "390",
+    "thema": "licht",
+    "bestand": "mijn-reis-390-licht.jpg",
+    "h1": [
+      "Je route is nog leeg"
+    ],
+    "zijwaarts": false,
+    "kleineTekst": [],
+    "kleinVlak": [],
+    "stijl": [],
+    "fouten": [],
+    "bronfouten": [],
+    "axe": []
+  },
+  {
+    "pad": "/mijn-reis",
+    "breedte": "390",
+    "thema": "donker",
+    "bestand": "mijn-reis-390-donker.jpg",
+    "h1": [
+      "Je route is nog leeg"
+    ],
+    "zijwaarts": false,
+    "kleineTekst": [],
+    "kleinVlak": [],
+    "stijl": [],
+    "fouten": [],
+    "bronfouten": [],
+    "axe": []
+  },
+  {
+    "pad": "/mijn-reis",
+    "breedte": "1440",
+    "thema": "licht",
+    "bestand": "mijn-reis-1440-licht.jpg",
+    "h1": [
+      "Je route is nog leeg"
+    ],
+    "zijwaarts": false,
+    "kleineTekst": [],
+    "kleinVlak": [],
+    "stijl": [],
+    "fouten": [],
+    "bronfouten": [],
+    "axe": []
+  },
+  {
+    "pad": "/mijn-reis",
+    "breedte": "1440",
+    "thema": "donker",
+    "bestand": "mijn-reis-1440-donker.jpg",
+    "h1": [
+      "Je route is nog leeg"
+    ],
+    "zijwaarts": false,
+    "kleineTekst": [],
+    "kleinVlak": [],
+    "stijl": [],
+    "fouten": [],
+    "bronfouten": [],
+    "axe": []
+  },
+  {
+    "pad": "/dichtbij",
+    "breedte": "390",
+    "thema": "licht",
+    "bestand": "dichtbij-390-licht.jpg",
+    "h1": [
+      "Waar kun je vannacht staan?"
+    ],
+    "zijwaarts": false,
+    "kleineTekst": [],
+    "kleinVlak": [],
+    "stijl": [],
+    "fouten": [],
+    "bronfouten": [],
+    "axe": []
+  },
+  {
+    "pad": "/dichtbij",
+    "breedte": "390",
+    "thema": "donker",
+    "bestand": "dichtbij-390-donker.jpg",
+    "h1": [
+      "Waar kun je vannacht staan?"
+    ],
+    "zijwaarts": false,
+    "kleineTekst": [],
+    "kleinVlak": [],
+    "stijl": [],
+    "fouten": [],
+    "bronfouten": [],
+    "axe": []
+  },
+  {
+    "pad": "/dichtbij",
+    "breedte": "1440",
+    "thema": "licht",
+    "bestand": "dichtbij-1440-licht.jpg",
+    "h1": [
+      "Waar kun je vannacht staan?"
+    ],
+    "zijwaarts": false,
+    "kleineTekst": [],
+    "kleinVlak": [],
+    "stijl": [],
+    "fouten": [],
+    "bronfouten": [],
+    "axe": []
+  },
+  {
+    "pad": "/dichtbij",
+    "breedte": "1440",
+    "thema": "donker",
+    "bestand": "dichtbij-1440-donker.jpg",
+    "h1": [
+      "Waar kun je vannacht staan?"
+    ],
+    "zijwaarts": false,
+    "kleineTekst": [],
+    "kleinVlak": [],
+    "stijl": [],
+    "fouten": [],
+    "bronfouten": [],
+    "axe": []
+  }
+]

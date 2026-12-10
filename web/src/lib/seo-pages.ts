@@ -12,6 +12,18 @@ export const MIN_PLACES = 3;
 
 export const indexable = (count: number) => count >= MIN_PLACES;
 
+/**
+ * Minimum aantal plekken met een bekende vertrektijd op een plaats- of eilandpagina (besluit Patrick, 10 december 2026,
+ * backlog 52). Een pagina met drie plekken waarvan er hooguit één een vertrektijd heeft, bood niets eigens en kon als
+ * doorway-pagina gelden ([meting](../../../docs/review/seo-doorway-2026-12.md)). Omkeerbaar: zodra er genoeg bekende
+ * vertrektijden bij komen, wordt de pagina vanzelf weer geïndexeerd.
+ */
+export const MIN_KNOWN_DEPARTURE = 2;
+
+/** Mag een plaats- of eilandpagina in de zoekresultaten en de sitemap: genoeg plekken én genoeg bekende vertrektijden */
+export const indexableArea = (places: PlaceSummary[]) =>
+  indexable(places.length) && places.filter((p) => departureKind(p) !== "onbekend").length >= MIN_KNOWN_DEPARTURE;
+
 /** "Noord-Holland" → "noord-holland", "Ee (Fr)" → "ee-fr", "Sint-Oedenrode" → "sint-oedenrode", "'s-Hertogenbosch" → "s-hertogenbosch" */
 export function slugify(s: string): string {
   return s
