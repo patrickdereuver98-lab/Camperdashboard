@@ -1,7 +1,7 @@
 // Stealth-lezer (bronnenbeleid §3a): de pipeline kiest de pagina's die de Python-lezer ophaalt
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { STEALTH_FIRST, STEALTH_PAGE_CHARS, STEALTH_SUBPAGES, stealthClaimsOk, stealthDeeper, stealthMayWipe, stealthPages, stealthPlan, workflowClaimsOk, workflowForAction } from "../supabase/functions/pipeline/stealth";
+import { hasStrongPage, STEALTH_FIRST, STEALTH_PAGE_CHARS, STEALTH_SUBPAGES, stealthClaimsOk, stealthDeeper, stealthMayWipe, stealthPages, stealthPlan, workflowClaimsOk, workflowForAction } from "../supabase/functions/pipeline/stealth";
 
 const home = new URL("https://www.camping.nl/");
 const menu = (paths: string[]) => paths.map((p) => `<a href="${p}">${p.slice(1)}</a>`).join("");
@@ -22,6 +22,66 @@ test("menu in JavaScript: vraagt de sitemap en gebruikt die", () => {
   const second = stealthPlan(home, "<div id=app></div>", [xml]);
   assert.equal(second.wantSitemap, false);
   assert.deepEqual(second.picked.slice(0, 2), ["https://www.camping.nl/huisregels", "https://www.camping.nl/tarieven"]);
+});
+
+// Backlog 53: drie plekken waar de vertrekzin op de site stond, maar niet op een pagina die de lezer koos
+const urlset = (urls: string[]) => `<urlset>${urls.map((u) => `<url><loc>${u}</loc></url>`).join("")}</urlset>`;
+
+test("menu zonder sterke pagina: toch de sitemap, daar staat de infopagina (Boscamping Appelscha)", () => {
+  const home = new URL("https://boscampingappelscha.nl/");
+  const html = menu([
+    "/accommodaties/camping/camperplaats", "/faciliteiten", "/contact", "/zoek-en-boek", "/omgeving", "/nieuws",
+    "/laatste-informatie-groepsaccommodatie-boscamping-appelscha", "/accommodaties/chalets", "/plattegrond-camping",
+  ]);
+  const first = stealthPlan(home, html);
+  assert.equal(first.picked.length, 4);
+  assert.equal(first.wantSitemap, true, "geen huisregels, FAQ of aankomst en vertrek in het menu");
+  const xml = urlset([
+    "https://www.boscampingappelscha.nl/laatste-informatie-boscamping-appelscha",
+    "https://www.boscampingappelscha.nl/camperplaats-appelscha",
+    "https://www.boscampingappelscha.nl/vacatures",
+  ]);
+  const second = stealthPlan(home, html, [xml]);
+  assert.ok(second.picked.includes("https://www.boscampingappelscha.nl/camperplaats-appelscha"), second.picked.join());
+  assert.ok(second.picked.includes("https://www.boscampingappelscha.nl/laatste-informatie-boscamping-appelscha"));
+  assert.equal(second.wantSitemap, false);
+});
+
+test("pagina's uit een sitemap-index: de lezer haalt de onderliggende, de pipeline rankt ze (De Stamhoeve)", () => {
+  const home = new URL("https://www.stamhoeve.nl/");
+  const html = menu(["/minicamping/", "/huisjes/", "/faciliteiten/", "/fotos/", "/omgeving/", "/over-ons/", "/zoek-en-boek/", "/contact/", "/privacybeleid/"]);
+  assert.equal(stealthPlan(home, html).wantSitemap, true);
+  const index = "<sitemapindex><sitemap><loc>https://www.stamhoeve.nl/page-sitemap.xml</loc></sitemap></sitemapindex>";
+  const pages = urlset(["https://www.stamhoeve.nl/veelgestelde-vragen/", "https://www.stamhoeve.nl/tarieven/"]);
+  assert.deepEqual(stealthPlan(home, html, [index]).picked.slice(0, 1), ["https://www.stamhoeve.nl/faciliteiten/"], "index alleen: geen pagina's");
+  const plan = stealthPlan(home, html, [index, pages]);
+  assert.deepEqual(plan.picked.slice(0, 2), ["https://www.stamhoeve.nl/veelgestelde-vragen/", "https://www.stamhoeve.nl/tarieven/"]);
+});
+
+test("kleine site: algemene voorwaarden vóór de andere eigen pagina's, ook met vertrekregel (Mini-Camping Victoria)", () => {
+  const home = new URL("https://mini-campingvictoria.nl/");
+  const html = menu(["/camping/", "/camping-tarieven/", "/stalling/", "/fotogallerij/", "/de/", "/algemene-voorwaarden/", "/privacy-policy/"]);
+  for (const focus of [false, true]) {
+    const plan = stealthPlan(home, html, [], focus);
+    assert.equal(plan.picked.length, STEALTH_FIRST);
+    assert.ok(plan.picked.includes("https://mini-campingvictoria.nl/algemene-voorwaarden/"), `focus ${focus}: ${plan.picked.join()}`);
+  }
+  // Zonder focus: de herkende pagina eerst, dan de voorwaarden, dan de rest in menuvolgorde
+  assert.deepEqual(stealthPlan(home, html).picked.slice(0, 3).map((u) => new URL(u).pathname), ["/camping-tarieven/", "/algemene-voorwaarden/", "/camping/"]);
+});
+
+test("kapotte %-reeks in een link laat het plan niet vallen", () => {
+  const plan = stealthPlan(new URL("https://a.nl/"), '<a href="/vertrek%zz">x</a><a href="/b">b</a>');
+  assert.ok(plan.picked.length > 0);
+  assert.equal(hasStrongPage(["niet-een-adres"], []), false);
+});
+
+test("sterke pagina: op adres of linktekst, per modus", () => {
+  const links = [{ url: "https://camping.nl/p/12", text: "Veelgestelde vragen" }, { url: "https://camping.nl/voorwaarden", text: "" }];
+  assert.equal(hasStrongPage(["https://camping.nl/p/12"], links), true);
+  assert.equal(hasStrongPage(["https://camping.nl/tarieven"], links), false);
+  assert.equal(hasStrongPage(["https://camping.nl/voorwaarden"], links), false, "voorwaarden is alleen sterk bij focus");
+  assert.equal(hasStrongPage(["https://camping.nl/voorwaarden"], links, true), true);
 });
 
 test("tweede laag past binnen 7 subpagina's", () => {

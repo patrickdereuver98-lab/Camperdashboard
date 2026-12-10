@@ -44,6 +44,24 @@ export const pdfMax = (focus = false) => (focus ? FOCUS_PDFS : MAX_PDFS);
 /** Een kleine site (weinig eigen pagina's): dan lezen we ze allemaal, ook zonder herkenbaar trefwoord ("/over") */
 export const SMALL_SITE = 8;
 
+/**
+ * Leesbaar pad van een adres ("/aankomst-en-vertrek"). Een kapotte %-reeks ("/vertrek%zz") geeft het ruwe pad en een
+ * ongeldig adres een lege tekst, in plaats van een fout die de hele plek laat mislukken (review backlog 53).
+ */
+export function safePath(u: string): string {
+  let p: string;
+  try {
+    p = new URL(u).pathname;
+  } catch {
+    return "";
+  }
+  try {
+    return decodeURIComponent(p);
+  } catch {
+    return p;
+  }
+}
+
 /** www.camping.nl en camping.nl zijn dezelfde site */
 export const sameSite = (a: string, b: string) => a.replace(/^www\./, "") === b.replace(/^www\./, "");
 
@@ -79,7 +97,7 @@ export function deeperLinks(htmls: string[], home: URL, visited: string[], max =
   const out: string[] = [];
   for (const html of htmls)
     for (const l of extractLinks(html, home)) {
-      const path = decodeURIComponent(new URL(l.url).pathname);
+      const path = safePath(l.url);
       if (visited.includes(l.url) || out.includes(l.url) || !(strong.test(path) || strong.test(l.text))) continue;
       out.push(l.url);
       if (out.length >= max) return out;
@@ -163,7 +181,7 @@ export function rankLinks(links: Link[], home: URL, max = MAX_SUBPAGES, focus = 
       }
     })
     .map((l) => {
-      const path = decodeURIComponent(new URL(l.url).pathname);
+      const path = safePath(l.url);
       return { url: l.url, rank: table.findIndex((s) => s.re.test(path) || s.re.test(l.text)), len: path.length };
     })
     .filter((l) => l.rank >= 0)

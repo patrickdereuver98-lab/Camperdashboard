@@ -1,7 +1,7 @@
 // Welke pagina's de scraper leest: vertrekpagina's eerst, op adres én linktekst, met de sitemap als terugval.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addExtraPages, decodeHtml, emptySite, deeperLinks, extractLinks, homeCandidates, needsSitemap, onePage, parseSitemap, pdfLinks, pdfMax, rankLinks, sitemapsFromRobots } from "../supabase/functions/pipeline/pages.ts";
+import { addExtraPages, decodeHtml, emptySite, deeperLinks, extractLinks, homeCandidates, needsSitemap, onePage, parseSitemap, pdfLinks, pdfMax, rankLinks, safePath, sitemapsFromRobots } from "../supabase/functions/pipeline/pages.ts";
 
 const home = new URL("https://camping-dewei.nl/");
 
@@ -161,4 +161,14 @@ test("verhuisde diepe pagina: één niveau hoger proberen, nooit de hoofdpagina 
   assert.equal(c[1], "https://www.logerenbijdeboswachter.nl/kamperen/");
   assert.ok(!c.includes("https://www.logerenbijdeboswachter.nl/"));
   assert.ok(rankLinks([{ url: "https://camping-dewei.nl/info-1", text: "Check out en check in" }], home).length === 1);
+});
+
+test("kapotte %-reeks of ongeldig adres: rankLinks en deeperLinks gaan door (review backlog 53)", () => {
+  const home = new URL("https://a.nl/");
+  assert.equal(safePath("https://a.nl/aankomst%20en%20vertrek"), "/aankomst en vertrek");
+  assert.equal(safePath("https://a.nl/vertrek%zz"), "/vertrek%zz");
+  assert.equal(safePath("geen adres"), "");
+  const links = extractLinks('<a href="/vertrek%zz">x</a><a href="/faq">FAQ</a>', home);
+  assert.ok(rankLinks(links, home).includes("https://a.nl/vertrek%zz"));
+  assert.deepEqual(deeperLinks(['<a href="/vertrek%zz">x</a>'], home, []), ["https://a.nl/vertrek%zz"]);
 });
