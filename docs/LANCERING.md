@@ -3,27 +3,28 @@
 > Het enige statusbord tot de livegang (besluit R42, 8 november 2026). Wat hier staat, gaat voor statussen elders;
 > het [implementatieplan](specs/06-implementatieplan.md) en de [open punten](specs/README.md) blijven het archief.
 > Bron van de werkpakketten: [review november](review-2026-11.md) §4 en [review 16 november](review-2026-11-16.md) §6.
-> Bijgewerkt: 3 december 2026 (opruimronde, alles opnieuw nagemeten); daarvoor 1 december (poetsronde, [`plan.md`](../plan.md)).
+> Bijgewerkt: 10 december 2026 (stand en lanceervoorwaarden opnieuw nagemeten: `health()`, `gh api`, curl en `npm test`); daarvoor 3 december (opruimronde) en 1 december (poetsronde, [`plan.md`](../plan.md)).
 > Dataplan van 20 november 2026 (stand van de data en vijf sporen tot de livegang): [`dataplan-2026-11.md`](dataplan-2026-11.md).
 
 Tekens: ✅ klaar in code (zie kolom Live), 🔄 bezig of deels, ⬜ nog niet begonnen.
 Eigenaar: **Agent** bouwt, **Patrick** beslist of zet instellingen.
 
-## Stand 3 december 2026: klaar voor beta testing?
+## Stand 10 december 2026: klaar voor beta testing?
 
-Nagemeten op 3 december (live database, GitHub Actions, de site zelf). Nog niet: vier dingen blokkeerden een beta met
+Nagemeten op 10 december 08:08 UTC (live database via `health()`, GitHub Actions, de site zelf); de kolom "Stand" noemt de stand van 10 december. Nog niet: vier dingen blokkeerden een beta met
 echte testers; de scraper (2) is dezelfde dag opgelost, de andere drie wachten op Patrick.
 
 | # | Blokkade | Stand 3 december | Wie |
 |---|---|---|---|
-| 1 | **Domein** | `vrijstaan.nl` verwijst naar een lege JouwWeb-pagina ("Website niet bereikbaar"). De site zelf staat publiek op `camperdashboard.vercel.app` (geen Vercel-login meer) | Patrick: DNS naar Vercel, daarna `NEXT_PUBLIC_SITE_URL` |
+| 1 | **Domein** | 10 december (curl): `vrijstaan.nl` geeft een 301 naar `www.vrijstaan.nl`, dat een 403 geeft (JouwWeb, "Website niet bereikbaar"). De site zelf staat publiek op `camperdashboard.vercel.app` (200) | Patrick: DNS naar Vercel, daarna `NEXT_PUBLIC_SITE_URL` |
 | 2 | **Data ververst niet** | ✅ Opgelost 3 december (12:43 UTC): migratie `20261203100000_kernfeit_niet_stil_wissen` live, `scrape` en `scrape-refresh` weer aan. Prijs, seizoen, open hele jaar en vertrekregel verdwijnen niet meer stil; wissen wordt een voorstel in de Triage Inbox. Nog te doen: `stealth-enqueue` aan na een rustige eerste dag | Agent |
-| 3 | **Geen back-up** | `SUPABASE_DB_URL` en `BACKUP_PASSPHRASE` ontbreken: tot 8 november sloeg de workflow de dump over (groen, met een waarschuwing), sinds 15 november faalt hij. Er is nog nooit een back-up gemaakt | Patrick: twee geheimen zetten |
-| 4 | **Juridisch** | `lib/company.ts`: naam, adres, KvK en btw leeg; de pagina's tonen "[nog invullen]" | Patrick: gegevens aanleveren |
+| 3 | **Geen back-up** | `SUPABASE_DB_URL` en `BACKUP_PASSPHRASE` ontbreken: tot 8 november sloeg de workflow de dump over (groen, met een waarschuwing), sinds 15 november faalt hij (laatste drie runs 22 en 29 november en 6 december: failure; `gh api`, 10 december). Er is nog nooit een back-up gemaakt | Patrick: twee geheimen zetten |
+| 4 | **Juridisch** | 10 december: in `lib/company.ts` zijn naam, adres, KvK en btw nog `null`; de pagina's tonen "[nog invullen]" | Patrick: gegevens aanleveren |
 
-Wel in orde: CI groen op lint, typecheck, 717 unit-tests en de offline build; e2e groen na de fix van 3 december
-(blok Volgende stop vóór 12:00). `health()` op 3 december: 2.385 gepubliceerd, 1.699 met vertrekregel (71%), 1.386 met
-prijs, Triage Inbox leeg, 0 gewiste kernfeiten in 24 uur.
+Wel in orde: op 3 december was CI groen op lint, typecheck, 717 unit-tests en de offline build (e2e groen na de fix van
+3 december); de testsuite telt op 10 december 874 tests (`npm test`; de CI-uitslag van de laatste merge staat op GitHub, niet hier). `health()` op 10 december 08:08 UTC: 2.502 gepubliceerd, 1.722 met vertrekregel (68,8%),
+1.490 met prijs (59,6%), 0 gewiste kernfeiten in 24 uur, 409 voorstellen open (`updates_pending`), 18 appfouten in 24 uur.
+De scraper draait weer (laatste scrape 10 december); de gewone lezer las voor het laatst op 8 december (`web_last`).
 
 Ook open, niet blokkerend voor een kleine beta: eigen SMTP (inlogmail, besluit 3), Google-cijfers liepen op 3 december
 vast op een limiet van Google (429), de 90%-eis (besluit 4). Cron `review-lezer` staat bewust uit (besluit 26 november). Cron `ai-lezer` staat ook uit; de reden is niet vastgelegd (op 26 november waren alle opgeslagen teksten gelezen). Weer aanzetten zodra de scraper nieuwe teksten oplevert, na akkoord van Patrick.
@@ -53,8 +54,8 @@ prijsbelofte (R22), bevriezen (R41), sturing (R42), README 109, 113, 114 en 115.
 | Voorwaarde | Stand | Wat ontbreekt |
 |---|---|---|
 | 1. Juridisch en beheer | 🔄 Teksten klaar (1 december) | Juridische pagina's en FAQ naast de code gelegd en bijgewerkt, account verwijderen werkt weer, bewaartermijn Google-reviews (README 146). Nog open: bedrijfsgegevens leeg in `lib/company.ts` (Patrick), domein en contactadres. Vercel-login is uit (3 december: `camperdashboard.vercel.app` geeft 200). B1 dicht. Bewaartermijnen draaien. Nieuw: geen enkele back-up (R59), privacyverklaring noemt niet alle bronnen (R90) |
-| 2. Kernbelofte | 🔄 Deels | 3 december (`health()`): 2.385 gepubliceerd, 1.699 met vertrekregel (71%), 1.386 met prijs (58%); scraper stil sinds 20 november (README 151). 18 november: Zonder vertrektijd 25 plekken, waarvan 20 door beheer bevestigd na lezing van de eigen site (was 0 van 32). 1.438 van 2.164 met vertrekregel (66%), prijs 1.115 (52%) na het legen van foute waarden. Stealth-lezer gerepareerd in #150, nog niet live. Besluit over de 90%-eis bij Patrick |
-| 3. Kwaliteit | 🔄 Niet aangetoond | Lab 16 november (trage 4G, CPU x4, 390 px): LCP onder 1,5 s behalve Mijn reis (2,9 s), TBT start 675 ms, Mijn reis 1.268 ms (R65); axe 0 meldingen op 8 pagina's in licht en donker. Eerder, lab na golf 2: plekpagina TBT 229 ms en LCP 1,1 s, start TBT 179 ms, zoeken TBT 594 ms en LCP 3,0 s (te hoog). WCAG AA-punten uit de review gebouwd. Productie niet meetbaar zolang de site achter een login staat |
+| 2. Kernbelofte | 🔄 Deels | **10 december (`health()`): 2.502 gepubliceerd, 1.722 met vertrekregel (68,8%), 1.490 met prijs (59,6%).** Het percentage met vertrekregel is lager dan op 3 december omdat er plekken bij zijn gekomen. Eerdere stand, 3 december: 2.385 gepubliceerd, 1.699 met vertrekregel (71%), 1.386 met prijs (58%); scraper stil sinds 20 november (README 151, op 3 december hersteld). 18 november: Zonder vertrektijd 25 plekken, waarvan 20 door beheer bevestigd na lezing van de eigen site (was 0 van 32). 1.438 van 2.164 met vertrekregel (66%), prijs 1.115 (52%) na het legen van foute waarden. Stealth-lezer gerepareerd in #150, nog niet live. Besluit over de 90%-eis bij Patrick |
+| 3. Kwaliteit | 🔄 Niet aangetoond | **10 december, productie ([verslag](lab-meting-2026-12-10-productie.md)): LCP onder 2,5 s op 3 van 6 pagina's, CLS onder 0,1 en axe 0 meldingen op alle pagina's.** Productie is nu wel meetbaar (de site staat publiek). Oudere metingen: Lab 16 november (trage 4G, CPU x4, 390 px): LCP onder 1,5 s behalve Mijn reis (2,9 s), TBT start 675 ms, Mijn reis 1.268 ms (R65); axe 0 meldingen op 8 pagina's in licht en donker. Eerder, lab na golf 2: plekpagina TBT 229 ms en LCP 1,1 s, start TBT 179 ms, zoeken TBT 594 ms en LCP 3,0 s (te hoog). WCAG AA-punten uit de review gebouwd. Productie niet meetbaar zolang de site achter een login staat |
 
 ## Live gezet na het samenvoegen van PR #143 en #144 (8 november 2026)
 
