@@ -380,6 +380,17 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   (leest de echte docs streng: een rij zonder teken, een verdwenen P-tabel of vijf-minutenregel faalt), e2e in
   `admin-overzicht.spec.ts`; schermafbeeldingen in
   `docs/review/a6/`. Geen databasewijziging. 🟡
+- A7 Groei-zone met alleen echte bronnen (backlog 26, 10 december): RPC `admin_groei(p_days)` telt over 7 of 30 dagen
+  en de periode daarvoor bezoeken, paginaweergaven, zoekopdrachten, doorkliks (website en telefoon) en geopende routes,
+  met dezelfde regels als `admin_stats`, uit `public.events` en `public.consent_log` (geen nieuwe tracking, geen
+  derden). De zone (`web/src/app/admin/groei-zone.tsx`) toont vijf tegels met het verschil met de vorige periode; een
+  vorige periode die vóór de oudste meting begint (of voor doorkliks vóór R45, 7 november) krijgt "Geen vergelijking:
+  gemeten sinds …", nooit een verzonnen 0. Bron per tegel in `GROEI_TEGELS`, regels in `web/src/lib/admin-stats.ts`
+  (`groeiZin`, `vorigeGemeten`), test `admin-stats.test.ts`, twee nieuwe gevallen in `e2e/admin-overzicht.spec.ts`;
+  schermafbeeldingen in `docs/review/a7/`. Migratie `20261210030000_admin_groei.sql` (alleen een nieuwe functie,
+  herbouwtest `15_admin_groei`, droog geslaagd op live behalve het blok "zonder tweestap", omdat
+  `20261124100000_beheer_alleen_met_tweestap` live nog niet staat, P16). Live toepassen na samenvoegen; tot dan toont de
+  zone de melding en de links. 🟡
 - A3 Plekken-zone, deel 2 (backlog 17, 9 december): de zone Plekken op de beheer-startpagina toont zes tegels
   (gepubliceerd, concept, met vertrekregel, zonder prijs, verdachte prijzen, mogelijke dubbelen) met het getal, een lijn
   van 14 dagen en een zin ("+12 sinds 8 december", groen of rood naar wat goed is; met één meting "Nog geen trend:

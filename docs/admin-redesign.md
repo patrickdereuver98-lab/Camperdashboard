@@ -38,7 +38,7 @@ Volgorde van boven naar beneden, elk met een h2 en een regel uitleg (`ZONES` in 
 5. **Gezondheid**: diensten en API's, geplande taken, fouten en waarschuwingen.
 6. **Plekken**: kerncijfers, recente besluiten, links naar Plekken, Datakwaliteit en Dubbelen (A3 voegt trends toe).
 7. **Support**: per soort aantal en oudste, "te laat" voor meldingen via Meld inhoud (A4), en de vijf laatst binnengekomen items.
-8. **Groei**: links naar Statistieken en Marketing; cijfers pas met A7 en alleen met bron.
+8. **Groei**: vijf getallen (bezoeken, paginaweergaven, zoekopdrachten, doorkliks, routes) over 7 of 30 dagen met de vorige periode ernaast, uit `admin_groei()` (A7, alleen `events` en `consent_log`); daaronder de links naar Statistieken en Marketing. Search Console pas met het domein (P1).
 9. **Updates**: wat de bouwers doen (A10) en updates van pakketten (A5 voegt GitHub toe).
 10. **Lancering**: dagen tot 1 januari 2027, per fase van `LANCERING.md` een balk met klaar, bezig en open, en de besluiten die de backlog vooraan zet, met links naar het lanceerplan en de backlog (A6: alles uit `web/src/data/lancering.json`, die de build maakt met `scripts/lancering-json.mjs`).
 
@@ -59,7 +59,7 @@ dezelfde bestanden). Taaknummers verwijzen naar [`backlog.md`](backlog.md).
 | A4 | Support- en inboxzone: aantal en oudste per soort | ✅ gemerged 9 december (#269) | 18 | n.v.t. (geen migratie); P17 voor termijnen van de andere soorten |
 | A8 | Eén aanroep van `admin_dashboard()` per paginawissel, meting van het beheer op 390 px | ✅ gemerged 9 december (#271): `DashboardProvider` in de shell, 2 naar 1 aanroep op `/admin` en `/admin/reviews`, LCP en TBT gelijk ([meting](lab-meting-2026-12-09-beheer.md)) | 24 | n.v.t. |
 | A6 | Lanceerzone uit `LANCERING.md` via een gegenereerde JSON | 🟡 gebouwd 9 december (bouwer 22:00), draft-PR naar `acceptatie`: de build schrijft `web/src/data/lancering.json` (niet in git), een test leest de docs streng ([schermafbeeldingen](review/a6/)) | 25 | n.v.t. (geen migratie) |
-| A7 | Groei-zone met alleen bestaande bronnen | ⬜ | 26 | 25 |
+| A7 | Groei-zone met alleen bestaande bronnen | 🟡 gebouwd 10 dec (`admin_groei`, migratie `20261210030000` live na merge) | 26 | 25 |
 | A5 | Updates-zone met GitHub (alleen lezen) | ⬜ | 28 | P18 (token in een Edge Function) |
 | Fase 7 en A9 | Rollen en de overige schermen in dezelfde bouwstenen | ⬜ | 29 | P7 |
 
