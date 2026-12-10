@@ -30,6 +30,9 @@ insert into public.events (ts, name, path, props, session_id) values
   -- vorige week: één bezoek, één weergave, één website
   (now() - interval '8 days', 'page_view', '/', '{}', 'a7-vorige-1'),
   (now() - interval '8 days', 'outbound', '/plek/a7', '{"soort": "website"}', 'a7-vorige-1'),
+  -- precies op de randen: op grens hoort bij nu, op van bij vorige; één bezoek in beide vensters telt in beide
+  (now() - interval '7 days', 'page_view', '/', '{}', 'a7-beide'),
+  (now() - interval '14 days', 'page_view', '/', '{}', 'a7-beide'),
   -- buiten beide vensters: telt nergens mee
   (now() - interval '20 days', 'page_view', '/', '{}', 'a7-oud-1'),
   (now() - interval '20 days', 'outbound', '/plek/a7', '{"soort": "telefoon"}', 'a7-oud-1');
@@ -47,11 +50,11 @@ do $$
 declare
   a jsonb := (select g from g0);
   b jsonb := public.admin_groei(7);
-  verschil_nu jsonb := '{"bezoeken": 2, "weergaven": 3, "zoekopdrachten": 1, "websites": 1, "gebeld": 1, "routes": 2}';
-  verschil_vorige jsonb := '{"bezoeken": 1, "weergaven": 1, "zoekopdrachten": 0, "websites": 1, "gebeld": 0, "routes": 0}';
+  verschil_nu jsonb := '{"bezoeken": 3, "weergaven": 4, "zoekopdrachten": 1, "websites": 1, "gebeld": 1, "routes": 2}';
+  verschil_vorige jsonb := '{"bezoeken": 2, "weergaven": 2, "zoekopdrachten": 0, "websites": 1, "gebeld": 0, "routes": 0}';
   k text;
 begin
-  assert b ?& array['generated_at', 'dagen', 'grens', 'van', 'eerste_meting', 'eerste_doorklik', 'nu', 'vorige', 'toestemming'],
+  assert b ?& array['generated_at', 'dagen', 'grens', 'van', 'eerste_meting', 'nu', 'vorige', 'toestemming'],
     format('admin_groei mist sleutels: %s', b);
   assert (b ->> 'dagen')::int = 7, format('dagen: %s', b ->> 'dagen');
   assert (b ->> 'grens')::timestamptz = now() - interval '7 days', format('grens: %s', b ->> 'grens');
@@ -68,7 +71,6 @@ begin
   assert (b -> 'toestemming' ->> 'statistieken')::int - (a -> 'toestemming' ->> 'statistieken')::int = 1,
     format('toestemming.statistieken: %s -> %s', a -> 'toestemming', b -> 'toestemming');
   assert (b ->> 'eerste_meting')::timestamptz <= now() - interval '20 days', format('eerste_meting: %s', b ->> 'eerste_meting');
-  assert (b ->> 'eerste_doorklik')::timestamptz <= now() - interval '20 days', format('eerste_doorklik: %s', b ->> 'eerste_doorklik');
 end $$;
 
 -- 4. Grenzen van p_days: null wordt 7, 0 wordt 1, te groot wordt 180
@@ -103,6 +105,10 @@ reset role;
 do $$ begin
   assert not has_function_privilege('anon', 'public.admin_groei(integer)', 'execute'), 'anon mag admin_groei aanroepen';
   assert has_function_privilege('authenticated', 'public.admin_groei(integer)', 'execute'), 'authenticated mist execute';
+  assert has_function_privilege('service_role', 'public.admin_groei(integer)', 'execute'), 'service_role mist execute';
+  assert not exists (select 1 from pg_proc p, aclexplode(p.proacl) a
+                      where p.oid = 'public.admin_groei(integer)'::regprocedure and a.grantee = 0),
+    'PUBLIC mag admin_groei aanroepen';
   assert (select proconfig from pg_proc where oid = 'public.admin_groei(integer)'::regprocedure) = array['search_path=""'],
     'admin_groei heeft geen vaste lege search_path';
   raise notice 'admin_groei geslaagd';

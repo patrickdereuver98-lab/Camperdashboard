@@ -63,13 +63,13 @@ const leeg = { bezoeken: 0, weergaven: 0, zoekopdrachten: 0, websites: 0, gebeld
 const GROEI = {
   7: {
     generated_at: iso(0), dagen: 7, grens: "2026-12-03T02:07:05Z", van: "2026-11-26T02:07:05Z",
-    eerste_meting: "2026-10-12T05:39:39Z", eerste_doorklik: null,
+    eerste_meting: "2026-10-12T05:39:39Z",
     nu: { ...leeg, bezoeken: 192, weergaven: 662 }, vorige: { ...leeg, bezoeken: 51, weergaven: 261 },
     toestemming: { keuzes: 1, statistieken: 1 },
   },
   30: {
     generated_at: iso(0), dagen: 30, grens: "2026-11-10T02:07:05Z", van: "2026-10-11T02:07:05Z",
-    eerste_meting: "2026-10-12T05:39:39Z", eerste_doorklik: null,
+    eerste_meting: "2026-10-12T05:39:39Z",
     nu: { ...leeg, bezoeken: 246, weergaven: 972, routes: 2 }, vorige: { ...leeg, bezoeken: 26, weergaven: 116, zoekopdrachten: 2, routes: 1 },
     toestemming: { keuzes: 14, statistieken: 4 },
   },

@@ -36,7 +36,6 @@ const groei = (o: Partial<Groei> = {}): Groei => ({
   grens: "2026-12-03T02:07:05Z",
   van: "2026-11-26T02:07:05Z",
   eerste_meting: "2026-10-12T05:39:39Z",
-  eerste_doorklik: null,
   nu: { ...leeg, bezoeken: 192, weergaven: 662 },
   vorige: { ...leeg, bezoeken: 51, weergaven: 261 },
   toestemming: { keuzes: 1, statistieken: 1 },
@@ -52,6 +51,8 @@ test("groeiZin: meer dan de vorige periode is goed, met verschil, procent en het
 test("groeiZin: geen procent als de vorige periode 0 had (anders oneindig)", () => {
   assert.deepEqual(groeiZin(groei({ nu: { ...leeg, zoekopdrachten: 3 } }), "zoekopdrachten"), { tekst: "+3 tegen de vorige 7 dagen (0)", toon: "goed" });
   assert.equal(groeiZin(groei({ dagen: 1 }), "bezoeken").tekst, "+141 (+276%) tegen de vorige dag (51)");
+  // 1 op 300 is minder dan een half procent: geen "(+0%)"
+  assert.equal(groeiZin(groei({ nu: { ...leeg, weergaven: 301 }, vorige: { ...leeg, weergaven: 300 } }), "weergaven").tekst, "+1 tegen de vorige 7 dagen (300)");
 });
 
 test("groeiZin: geen vergelijking als de vorige periode niet helemaal gemeten is (nooit een verzonnen 0)", () => {

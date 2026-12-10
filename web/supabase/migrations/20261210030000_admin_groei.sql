@@ -8,6 +8,8 @@
 -- Alleen bestaande bronnen: public.events (alleen bezoekers die statistieken toestonden) en public.consent_log, met
 -- dezelfde tellingen als public.admin_stats (private.is_contact_click en private.is_route_open). Geen nieuwe tracking.
 -- Bezoeken = verschillende session_id per venster, net als admin_stats; een bezoek over de grens telt in beide vensters.
+-- Vensters: vorige = [van, grens), nu = [grens, now()]. Een event met een tijd in de toekomst (klok van de bezoeker)
+-- telt hier niet mee, in admin_stats wel; dat verschil is verwaarloosbaar.
 -- Achterwaarts compatibel: alleen een nieuwe functie, niets bestaands verandert.
 
 create or replace function public.admin_groei(p_days integer default 7)
@@ -31,9 +33,8 @@ begin
       'dagen', d,
       'grens', grens,
       'van', van,
-      -- De oudste opgeslagen meting (events worden na 13 maanden gewist) en de eerste doorklik met soort (R45)
+      -- De oudste opgeslagen meting (events worden na 13 maanden gewist); goedkoop via events_ts_idx
       'eerste_meting', (select min(x.ts) from public.events x),
-      'eerste_doorklik', (select min(x.ts) from public.events x where private.is_contact_click(x)),
       'nu', jsonb_build_object(
         'bezoeken', count(distinct e.session_id) filter (where e.ts >= grens),
         'weergaven', count(*) filter (where e.ts >= grens and e.name = 'page_view'),
@@ -51,7 +52,7 @@ begin
       -- Keuzes in de cookiebalk in deze periode (laatste keuze per bezoeker), zodat het getal bezoeken uitleg heeft
       'toestemming', (select jsonb_build_object('keuzes', count(*), 'statistieken', count(*) filter (where c.analytics))
           from (select distinct on (consent_id) consent_id, analytics from public.consent_log
-                 where ts >= grens order by consent_id, ts desc) c)
+                 where ts >= grens and ts <= tot order by consent_id, ts desc) c)
     )
     from public.events e
     where e.ts >= van and e.ts <= tot

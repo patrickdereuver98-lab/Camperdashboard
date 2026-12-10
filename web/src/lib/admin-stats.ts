@@ -38,8 +38,6 @@ export type Groei = {
   van: string;
   /** Oudste opgeslagen gebeurtenis (events gaan na 13 maanden weg); null als er nog niets gemeten is */
   eerste_meting: string | null;
-  /** Eerste doorklik naar website of telefoon (R45); null als er nog geen is */
-  eerste_doorklik: string | null;
   nu: GroeiTelling;
   vorige: GroeiTelling;
   toestemming: { keuzes: number; statistieken: number };
@@ -71,6 +69,8 @@ export function groeiWaarde(t: GroeiTelling, veld: GroeiVeld): number {
  * meting is, als de oudste meting ná het begin van de vorige periode ligt, of (doorkliks) als de vorige periode vóór
  * R45 begint.
  */
+// Let op: dit zegt alleen dat de meting vóór de vorige periode begon, niet dat er elke dag iets binnenkwam (een dag
+// zonder toestemming of met een storing telt als 0). Daarom heet het in de zin "gemeten sinds", geen dekkingsbewijs.
 export function vorigeGemeten(g: Pick<Groei, "van" | "eerste_meting">, veld: GroeiVeld): boolean {
   if (!g.eerste_meting) return false;
   const van = Date.parse(g.van);
@@ -103,7 +103,9 @@ export function groeiZin(g: Groei, veld: GroeiVeld): GroeiZin {
   if (nu === vorige) return { tekst: `Gelijk aan ${periode}`, toon: "gelijk" };
   const verschil = nu - vorige;
   const getal = `${verschil > 0 ? "+" : "−"}${nl.format(Math.abs(verschil))}`;
-  const procent = vorige > 0 ? ` (${verschil > 0 ? "+" : "−"}${nl.format(Math.round((Math.abs(verschil) / vorige) * 100))}%)` : "";
+  // Geen "(+0%)": onder een half procent laten we het procent weg (code-review A7)
+  const p = vorige > 0 ? Math.round((Math.abs(verschil) / vorige) * 100) : 0;
+  const procent = p > 0 ? ` (${verschil > 0 ? "+" : "−"}${nl.format(p)}%)` : "";
   return { tekst: `${getal}${procent} tegen ${periode} (${nl.format(vorige)})`, toon: verschil > 0 ? "goed" : "slecht" };
 }
 
