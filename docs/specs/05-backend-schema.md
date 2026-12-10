@@ -258,7 +258,7 @@ besluit alleen op tekst die een sessie zelf instuurde, dan wordt het `controle`.
 | `admin_revert_place_change(p_id)` | beheer | Eén wijziging uit `place_history` terugzetten (weigert als het veld sindsdien veranderde) |
 | `admin_overview`, `admin_stats(p_days)`, `admin_pipeline(p_action)` | beheer | Dashboard, statistieken, pipeline-knoppen (`scrape-missing`, `scrape-all`, `osm-refresh`, `apply-threshold`) |
 | `admin_autopilot()` | beheer | Runs van de autopilot van de laatste 7 dagen (hoogstens 40, nieuwste eerst) uit `private.autopilot_log`: rol, laatst bekende taak, branch en PR, start, laatste stap en bericht, uitkomst en de laatste 12 stappen. Migratie `20261208200000` (A10). Alleen lezen |
-| `admin_dashboard()` | beheer | Beheerdashboard (migratie `20261126100000`): werkvoorraad per wachtrij met de oudste, binnenkomende items, kernbelofte, laatste API-meting van `ops_probe` per bron, geplande taken uit `cron.job` en `cron.job_run_details`, fouten van 24 uur, besluiten uit `audit_log` (zonder de automatische update-regels) en open `dependency_updates`. Sinds `20261208230000_statusbalk` (A2) ook `status`: laatste geslaagde lezing per kanaal (`scrape_queue`, `stealth_queue`), `scrape_paused`, `rem_paused_at` (herlees-rem in `app_logs`) en de laatste afgeronde `admin_logs`-melding van kind `backup` en `deploy` (anders null). Alleen lezen |
+| `admin_dashboard()` | beheer | Beheerdashboard (migratie `20261126100000`): werkvoorraad per wachtrij met de oudste, binnenkomende items, kernbelofte, laatste API-meting van `ops_probe` per bron, geplande taken uit `cron.job` en `cron.job_run_details`, fouten van 24 uur, besluiten uit `audit_log` (zonder de automatische update-regels) en open `dependency_updates`. Sinds `20261208230000_statusbalk` (A2) ook `status`: laatste geslaagde lezing per kanaal (`scrape_queue`, `stealth_queue`; sinds `20261210040000_leeskanalen` ook het klaarstaande werk per kanaal, zie onder), `scrape_paused`, `rem_paused_at` (herlees-rem in `app_logs`) en de laatste afgeronde `admin_logs`-melding van kind `backup` en `deploy` (anders null). Alleen lezen |
 | `admin_plekken_zone()` | beheer | Plekken-zone van de beheer-startpagina (A3, migratie `20261209040000`): `nu` uit `private.plekken_tellen()` (gepubliceerd, concept, met vertrekregel en zonder prijs van de gepubliceerde, verdachte prijzen volgens `price-check.ts` op niet-verborgen plekken behalve een prijs met slot in `sources.beheer` (migratie `20261209080000`), dubbelparen binnen 150 m zoals `/admin/dubbelen`), `nieuw_vandaag`, `nieuw_week` en `nieuw_per_dag` (14 dagen, uit `created_at` van plekken die nog bestaan, Nederlandse datum), `dagstand` (14 dagen) en `eerste_meting`. Alleen lezen |
 | `apply_scrape`, `next_scrape_batch`, `enqueue_scrape`, `ingest_osm`, `ingest_osm_points`, `process_osm_staging`, `osm_response`, `export_snapshot` | pipeline/systeem | Data-import |
 | `place_completeness(p)`, `place_meets_must_haves(p)` | trigger | Score en harde eisen voor publicatie |
@@ -362,6 +362,12 @@ bewust niet in `private.queue_fields()`. Goedkeuren zet een slot op `price_extra
 genegeerd); na afwijzen komt het voorstel bij een nieuwe parserversie terug, net als bij prijs, seizoen en vertrekregel.
 Staat de scraper stil, dan zegt `health()` waarom: `scrape_paused` (taken `scrape` en `scrape-refresh` uit) en
 `rem_paused_at` (laatste pauze door de herlees-rem in `app_logs`), migratie `20261203200000`, README 155.
+Per leeskanaal (migratie `20261210040000_leeskanalen`, sprintplan D2): `private.leeskanalen()` geeft `web_last` (laatste
+eigen lezing van de gewone lezer; een lezing die `apply_stealth` via `apply_scrape` ook in `scrape_queue` afvinkt telt
+niet mee), `stealth_last`, en per kanaal het werk dat klaarstaat (`done_at` leeg, `attempts` < 3, `next_attempt_at`
+voorbij, net als bij het oppakken) als `web_ready` en `stealth_ready` met de oudste `next_attempt_at` als
+`web_ready_since` en `stealth_ready_since`. `health()` en `admin_dashboard()` (`status`) nemen die sleutels over; alleen
+de eigenaar kan de hulpfunctie aanroepen. Drempels: `web/scripts/check-health.mjs` en `web/src/lib/admin-status.ts`.
 
 Exporteren: `export_snapshot()` geeft alle gepubliceerde plekken, woonplaatsen, FAQ en reviews als JSON.
 

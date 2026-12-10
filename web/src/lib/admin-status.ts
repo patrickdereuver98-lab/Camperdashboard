@@ -19,6 +19,11 @@ export type StatusBron = {
   status?: {
     web_last: string | null;
     stealth_last: string | null;
+    /** D2 (migratie 20261210040000_leeskanalen): werk dat klaarstaat per kanaal en sinds wanneer; ontbreekt bij de oude RPC */
+    web_ready?: number;
+    web_ready_since?: string | null;
+    stealth_ready?: number;
+    stealth_ready_since?: string | null;
     scrape_paused: boolean;
     rem_paused_at: string | null;
     backup: Melding;
@@ -26,13 +31,21 @@ export type StatusBron = {
   };
 };
 
-/** Termijnen van de balk. Lezing gelijk aan de bewaking (check-health.mjs: 48 uur is een storing). */
+/** Termijnen van de balk. Lezing en wachtend werk gelijk aan de bewaking (check-health.mjs: 48 uur, 3 uur en 24 uur zijn een storing). */
 export const TERMIJN = {
   /** ops_probe meet elke 10 minuten; zonder meting na dit aantal minuten is de meting zelf het probleem */
   siteMeetMin: 30,
   /** Laatste geslaagde lezing (gewone of stealth-lezer): tot 24 uur groen, tot 48 uur oranje, daarna rood */
   lezingOranjeUur: 24,
   lezingRoodUur: 48,
+  /**
+   * D2: werk dat klaarstaat en niet wordt opgepakt. Rood gelijk aan de bewaking (check-health.mjs). De gewone lezer
+   * pakt elke 15 seconden op; de stealth-lezer start in de praktijk elke 8 tot 14 uur (GitHub), dus oranje pas daarna.
+   */
+  webWachtOranjeUur: 1,
+  webWachtRoodUur: 3,
+  stealthWachtOranjeUur: 16,
+  stealthWachtRoodUur: 24,
   /** Back-up draait wekelijks (backup.yml, zondag): na 8 dagen is er één gemist, na 15 dagen twee */
   backupOranjeDagen: 8,
   backupRoodDagen: 15,
@@ -80,12 +93,39 @@ function lezingLamp(d: StatusBron, now: number): StatusLamp {
     const rem = s.rem_paused_at ? `; de herlees-rem greep in op ${datum(s.rem_paused_at)}` : "";
     return { ...base, toon: "bad", waarde: "Scraper uit", reden: `De taken scrape en scrape-refresh staan uit${rem}` };
   }
-  if (!laatst) return { ...base, toon: "off", waarde: "Geen gegevens", reden: "Nog geen geslaagde lezing in de wachtrijen" };
+  // D2: een kanaal dat klaarstaand werk laat liggen is stil, ook als het andere kanaal net las
+  const stil = wachtLamp(s, now);
+  if (stil?.toon === "bad") return { ...base, ...stil };
+  if (!laatst) return stil ? { ...base, ...stil } : { ...base, toon: "off", waarde: "Geen gegevens", reden: "Nog geen geslaagde lezing in de wachtrijen" };
   const uur = (now - new Date(laatst).getTime()) / UUR;
   const kanaal = laatst === s.web_last ? "gewone lezer" : "stealth-lezer";
   const toon: Toon = uur > TERMIJN.lezingRoodUur ? "bad" : uur > TERMIJN.lezingOranjeUur ? "warn" : "ok";
+  if (stil && toon !== "bad") return { ...base, ...stil };
   const extra = toon === "ok" ? "" : ` (meer dan ${toon === "bad" ? TERMIJN.lezingRoodUur : TERMIJN.lezingOranjeUur} uur)`;
   return { ...base, toon, waarde: ago(laatst, now), reden: `Laatste geslaagde lezing door de ${kanaal}${extra}` };
+}
+
+/** Het ergste kanaal met werk dat te lang klaarstaat (oranje of rood), of null als elk kanaal bijhoudt of de RPC het niet levert. */
+function wachtLamp(s: NonNullable<StatusBron["status"]>, now: number): Pick<StatusLamp, "toon" | "waarde" | "reden"> | null {
+  const kanalen = [
+    { naam: "De gewone lezer", n: s.web_ready, since: s.web_ready_since, oranje: TERMIJN.webWachtOranjeUur, rood: TERMIJN.webWachtRoodUur },
+    { naam: "De stealth-lezer", n: s.stealth_ready, since: s.stealth_ready_since, oranje: TERMIJN.stealthWachtOranjeUur, rood: TERMIJN.stealthWachtRoodUur },
+  ];
+  let ergste: (Pick<StatusLamp, "toon" | "waarde" | "reden"> & { uur: number }) | null = null;
+  for (const k of kanalen) {
+    if (!k.n || !k.since || Number.isNaN(Date.parse(k.since))) continue;
+    const uur = (now - Date.parse(k.since)) / UUR;
+    const toon: Toon | null = uur > k.rood ? "bad" : uur > k.oranje ? "warn" : null;
+    if (!toon) continue;
+    const kandidaat = {
+      toon,
+      uur,
+      waarde: toon === "bad" ? "Kanaal stil" : "Loopt achter",
+      reden: `${k.naam} laat ${nf.format(k.n)} ${k.n === 1 ? "plek liggen die" : "plekken liggen die"} al ${ago(k.since, now).replace(" geleden", "")} ${k.n === 1 ? "klaarstaat" : "klaarstaan"} (meer dan ${toon === "bad" ? k.rood : k.oranje} uur)`,
+    };
+    if (!ergste || (toon === "bad" && ergste.toon !== "bad") || (toon === ergste.toon && uur > ergste.uur)) ergste = kandidaat;
+  }
+  return ergste && { toon: ergste.toon, waarde: ergste.waarde, reden: ergste.reden };
 }
 
 function backupLamp(d: StatusBron, now: number): StatusLamp {

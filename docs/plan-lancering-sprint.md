@@ -92,7 +92,7 @@ Workflows die hiervoor aan moeten (besluit Patrick): `data_pipeline`, `stealth-l
 | # | Taak | Klaar als |
 |---|---|---|
 | D1 | Back-up (geheimen P2), hersteloefening in een tweede gratis project | Herstel in minder dan een uur, in het draaiboek |
-| D2 | Uptime- en gezondheidscontrole die ook een stil kanaal binnen een dag ziet (nu na dagen) | Alarm in het dashboard en per mail |
+| D2 | 🟡 **Dashboarddeel gebouwd 10 december (bouwer 04:00, draft-PR naar `acceptatie`):** per leeskanaal het werk dat klaarstaat (`private.leeskanalen()` in `health()` en `admin_dashboard()`); de bewaking faalt na 3 uur (gewone lezer) of 24 uur (stealth-lezer) en het lampje Laatste lezing kleurt mee. Open: `monitor.yml` draait door GitHub maar ±2 keer per dag, en mail alleen via de mislukte workflow. **Uptime- en gezondheidscontrole die ook een stil kanaal binnen een dag ziet** (nu na dagen) | Alarm in het dashboard en per mail |
 | D3 | Dependabot aan (P4), beveiligingsupdates binnen 24 uur | Meldingen in het dashboard |
 | D4 | Volledige e2e-sweep op de publieke site na elke fix tijdens de bevriezing | Altijd groen |
 | D5 | Lab-meting op een vaste machine herhalen | LANCERING 3.3 op ✅ |

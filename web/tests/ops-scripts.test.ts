@@ -82,6 +82,33 @@ test("health: stille stealth-lezer met open werk faalt, ook als de gewone lezer 
   assert.deepEqual(evaluate(null, healthy, {}, NOW).errors, []);
 });
 
+// D2: live op 10 december gaven web_last en stealth_last dezelfde microseconde (apply_stealth vinkt via apply_scrape
+// ook scrape_queue af), dus een stille gewone lezer bleef onzichtbaar. Het teken is werk dat klaarstaat en blijft staan.
+test("health: klaarstaand werk dat blijft staan maakt een kanaal stil, ook als het andere net las", () => {
+  const vers = { ...healthy, last_scrape: "2026-11-06T11:55:00Z", stealth_last: "2026-11-06T11:55:00Z", stealth_open: 5 };
+  // Gewone lezer: 40 plekken staan 4 uur klaar terwijl de stealth-lezer net las
+  const web = { ...vers, web_ready: 40, web_ready_since: "2026-11-06T08:00:00Z", stealth_ready: 0, stealth_ready_since: null };
+  assert.match(evaluate(null, web, {}, NOW).errors.join(), /Gewone lezer pakt werk niet op: 40 plekken staan al 4 uur klaar/);
+  // Onder de drempel van 3 uur: geen fout (de cron pakt elke 15 seconden op)
+  assert.deepEqual(evaluate(null, { ...web, web_ready_since: "2026-11-06T10:00:00Z" }, {}, NOW).errors, []);
+  // Stealth-lezer: 25 uur klaar is een storing, 14 uur (normaal gat van GitHub) niet
+  const st = { ...vers, web_ready: 0, web_ready_since: null, stealth_ready: 5, stealth_ready_since: "2026-11-05T11:00:00Z" };
+  assert.match(evaluate(null, st, {}, NOW).errors.join(), /Stealth-lezer pakt werk niet op: 5 plekken staan al 25 uur klaar/);
+  assert.deepEqual(evaluate(null, { ...st, stealth_ready_since: "2026-11-05T22:00:00Z" }, {}, NOW).errors, []);
+  // Met de D2-velden telt open werk dat nog niet klaarstaat niet meer (stealth_last oud, maar niets klaar)
+  assert.deepEqual(evaluate(null, { ...st, stealth_last: "2026-11-01T00:00:00Z", stealth_ready: 0, stealth_ready_since: null }, {}, NOW).errors, []);
+});
+
+test("health: gewone lezer met klaarstaand werk terwijl de taken uitstaan", () => {
+  const cur = { ...healthy, web_ready: 12, web_ready_since: "2026-11-06T06:00:00Z", scrape_paused: true };
+  // Door de herlees-rem: waarschuwing, geen fout
+  const rem = evaluate(null, { ...cur, rem_paused_at: "2026-11-06T05:00:00Z" }, {}, NOW);
+  assert.deepEqual(rem.errors, []);
+  assert.match(rem.warnings.join(), /herlees-rem greep in/);
+  // Zonder melding van de rem: fout
+  assert.match(evaluate(null, { ...cur, rem_paused_at: null }, {}, NOW).errors.join(), /staan uit zonder melding/);
+});
+
 test("health: veel gewiste kernvelden in 24 uur faalt (R62), wijzigingen alleen in het overzicht", () => {
   assert.match(evaluate(null, { ...healthy, core_wiped_24h: 60, core_changed_24h: 300 }, {}, NOW).errors.join(), /60 kernvelden gewist/);
   const r = evaluate(null, { ...healthy, core_wiped_24h: 5, core_changed_24h: 300 }, {}, NOW);
