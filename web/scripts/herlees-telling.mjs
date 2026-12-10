@@ -11,6 +11,10 @@
 //       een geslaagde stealth-lezing over, maar een voorstel is niet hard aan de stealth-lezer toe te schrijven.
 //       apply_scrape maakt geen tweede wis-voorstel als er al één openstaat: zulke plekken staan apart als bovengrens.
 //
+//   node web/scripts/herlees-telling.mjs <private.herlees_jjjjmmdd> --per-plek
+//       Per plek de bron (domein van de eigen website, staat ook op de plekpagina) en de uitkomst, als Markdown-tabel
+//       (T4, backlog 40: "verslag met per plek bron en uitkomst").
+//
 // Geen persoonsgegevens: het script leest alleen id, status en de kernvelden, nooit e-mail of telefoon.
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -28,7 +32,9 @@ export function tellingSql(tabel) {
   if (!TABEL.test(tabel)) throw new Error(`Ongeldige tabel "${tabel}" (verwacht private.herlees_jjjjmmdd)`);
   const voor = VELDEN.map((f) => `'${f}', to_jsonb(b.${f})`).join(", ");
   const na = VELDEN.map((f) => `'${f}', to_jsonb(p.${f})`).join(", ");
-  return `select b.place_id, b.reason, b.status as status_voor, p.status as status_na,
+  return `select b.place_id, p.slug,
+       lower(regexp_replace(coalesce(p.website, ''), '^([a-z]+://)?(www\\.)?([^/:?#]+).*$', '\\3', 'i')) as bron,
+       b.reason, b.status as status_voor, p.status as status_na,
        jsonb_build_object(${voor}) as voor,
        jsonb_build_object(${na}) as na,
        q.done_at is not null and q.done_at >= b.snap_at as gelezen,
@@ -53,7 +59,7 @@ export function tellingSql(tabel) {
 const leeg = (v) => v === null || v === undefined;
 
 /**
- * @typedef {{ place_id: string, reason: string, status_voor: string, status_na: string,
+ * @typedef {{ place_id: string, slug?: string, bron?: string, reason: string, status_voor: string, status_na: string,
  *   voor: Record<string, unknown>, na: Record<string, unknown>, gelezen: boolean, fout: string | null,
  *   voorstel_wissen: string[], voorstel_wijzigen: string[], wis_vooraf?: string[] }} Rij
  */
@@ -151,6 +157,64 @@ export function verslag(t) {
   return regels.join("\n");
 }
 
+const NAAM = /** @type {Record<string, string>} */ ({
+  departure: "vertrekregel",
+  checkout_until: "vertrek tot",
+  price_eur: "prijs",
+  season: "seizoen",
+  open_all_year: "open hele jaar",
+  price_extras: "toeslagen",
+});
+
+/** @param {unknown} v */
+const kort = (v) => (leeg(v) ? "leeg" : typeof v === "string" ? v : JSON.stringify(v));
+
+/**
+ * De uitkomst van één plek in gewone woorden: open, fout, of wat er per kernfeit veranderde (toeslagen alleen als
+ * aantal, de volledige waarden staan in de back-up).
+ * @param {Rij} r
+ */
+export function uitkomst(r) {
+  if (!r.gelezen) return "nog niet gelezen";
+  if (r.fout) return `fout: ${r.fout}`;
+  /** @type {string[]} */
+  const delen = [];
+  for (const f of KERN) {
+    const a = r.voor?.[f];
+    const b = r.na?.[f];
+    if (leeg(a) && !leeg(b)) delen.push(`${NAAM[f]} erbij (${kort(b)})`);
+    else if (!leeg(a) && leeg(b)) delen.push(`${NAAM[f]} gewist (was ${kort(a)})`);
+    else if (!leeg(a) && JSON.stringify(a) !== JSON.stringify(b)) delen.push(`${NAAM[f]} ${kort(a)} → ${kort(b)}`);
+  }
+  if (JSON.stringify(r.voor?.price_extras ?? null) !== JSON.stringify(r.na?.price_extras ?? null)) delen.push("toeslagen anders");
+  const wis = (r.voorstel_wissen ?? []).filter((f) => KERN.includes(f));
+  if (wis.length) delen.push(`voorstel wissen: ${wis.map((f) => NAAM[f]).join(", ")}`);
+  const wijzig = (r.voorstel_wijzigen ?? []).filter((f) => KERN.includes(f));
+  if (wijzig.length) delen.push(`voorstel wijzigen: ${wijzig.map((f) => NAAM[f]).join(", ")}`);
+  if (r.status_voor !== r.status_na) delen.push(`${r.status_voor} → ${r.status_na}`);
+  return delen.length ? delen.join("; ") : "gelezen, geen nieuw kernfeit";
+}
+
+/**
+ * Markdown-tabel met per plek de bron en de uitkomst; plekken met een wijziging eerst.
+ * @param {Rij[]} rijen
+ */
+export function perPlek(rijen) {
+  const regels = rijen.map((r) => ({ r, u: uitkomst(r) }));
+  const rang = (/** @type {string} */ u) =>
+    u === "nog niet gelezen" ? 3 : u.startsWith("fout:") ? 2 : u === "gelezen, geen nieuw kernfeit" ? 1 : 0;
+  regels.sort((x, y) => rang(x.u) - rang(y.u) || (x.r.slug ?? x.r.place_id).localeCompare(y.r.slug ?? y.r.place_id));
+  const cel = (/** @type {string} */ t) => {
+    const k = t.replaceAll("\n", " ").replaceAll("`", "'");
+    return (k.length > 160 ? `${k.slice(0, 159)}…` : k).replaceAll("\\", "\\\\").replaceAll("|", "\\|");
+  };
+  return [
+    "| Plek | Bron | Uitkomst |",
+    "|---|---|---|",
+    ...regels.map(({ r, u }) => `| \`${r.slug ?? r.place_id}\` | ${cel(r.bron || "–")} | ${cel(u)} |`),
+  ].join("\n");
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [tabel, ...rest] = process.argv.slice(2);
   try {
@@ -158,8 +222,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const sh = fileURLToPath(new URL("./sql.sh", import.meta.url));
     const rijen = JSON.parse(execFileSync(sh, [sql], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }));
     if (!Array.isArray(rijen)) throw new Error(`Onverwacht antwoord: ${JSON.stringify(rijen).slice(0, 300)}`);
-    const t = telling(rijen);
-    console.log(rest.includes("--json") ? JSON.stringify(t, null, 2) : verslag(t));
+    if (rest.includes("--per-plek")) {
+      console.log(perPlek(rijen));
+    } else {
+      const t = telling(rijen);
+      console.log(rest.includes("--json") ? JSON.stringify(t, null, 2) : verslag(t));
+    }
   } catch (e) {
     console.error(`herlees-telling: ${e instanceof Error ? e.message : e}`);
     process.exit(1);

@@ -1,7 +1,7 @@
 // Taak 19 (B1): telling vóór en na een herlees-portie. Veilige SQL, telling per kernfeit en de lat van 3%.
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { VELDEN, telling, tellingSql, verslag } from "../scripts/herlees-telling.mjs";
+import { VELDEN, perPlek, telling, tellingSql, uitkomst, verslag } from "../scripts/herlees-telling.mjs";
 
 const leeg = Object.fromEntries(VELDEN.map((f) => [f, null]));
 const rij = (o: Record<string, unknown>) => ({
@@ -25,6 +25,9 @@ test("tellingSql: alleen een tabel private.herlees_jjjjmmdd, geen contactvelden"
   assert.match(sql, /u\.created_at >= b\.snap_at/);
   assert.match(sql, /u\.status <> 'rejected'/);
   assert.match(sql, /as wis_vooraf/);
+  assert.match(sql, /p\.slug/);
+  assert.match(sql, /as bron/);
+  assert.ok(sql.includes(String.raw`'^([a-z]+://)?(www\.)?([^/:?#]+).*$', '\3'`), "schema optioneel, domein zonder www");
   assert.doesNotMatch(sql, /email|phone/);
   assert.throws(() => tellingSql("public.places"), /Ongeldige tabel/);
   assert.throws(() => tellingSql("private.herlees_20261209; drop table x"), /Ongeldige tabel/);
@@ -91,4 +94,36 @@ test("verslag: leesbare samenvatting met tabel per veld", () => {
   assert.match(tekst, /\| `price_eur` \| 1 \| 0 \| 0 \| 0 \| 0 \|/);
   assert.match(tekst, /Uit de publicatie gevallen: b/);
   assert.match(verslag(telling([])), /nog niets gelezen/);
+});
+
+test("uitkomst: per plek in gewone woorden", () => {
+  assert.equal(uitkomst(rij({ gelezen: false })), "nog niet gelezen");
+  assert.equal(uitkomst(rij({ fout: "Startpagina niet te lezen" })), "fout: Startpagina niet te lezen");
+  assert.equal(uitkomst(rij({})), "gelezen, geen nieuw kernfeit");
+  assert.equal(
+    uitkomst(rij({ voor: { ...leeg, price_eur: 20, season: "apr-okt" }, na: { ...leeg, departure: "vast", price_eur: 22 } })),
+    "vertrekregel erbij (vast); prijs 20 → 22; seizoen gewist (was apr-okt)",
+  );
+  assert.equal(
+    uitkomst(rij({ voorstel_wissen: ["price_eur", "price_extras"], voorstel_wijzigen: ["departure"], status_na: "concept" })),
+    "voorstel wissen: prijs; voorstel wijzigen: vertrekregel; published → concept",
+  );
+  assert.equal(uitkomst(rij({ voor: { ...leeg, price_extras: [{ label: "Hond" }] } })), "toeslagen anders");
+});
+
+test("perPlek: tabel met bron, wijzigingen eerst, | in een cel ontsnapt", () => {
+  const tabel = perPlek([
+    rij({ place_id: "1", slug: "zz-open", bron: "a.nl", gelezen: false }),
+    rij({ place_id: "2", slug: "bb-niets", bron: "b.nl" }),
+    rij({ place_id: "3", slug: "cc-nieuw", bron: "c.nl", na: { ...leeg, price_eur: 18 } }),
+    rij({ place_id: "4", slug: "aa-fout", bron: "", fout: "403 | geblokkeerd" }),
+  ]).split("\n");
+  assert.equal(tabel[0], "| Plek | Bron | Uitkomst |");
+  assert.equal(tabel[2], "| `cc-nieuw` | c.nl | prijs erbij (18) |");
+  assert.equal(tabel[3], "| `bb-niets` | b.nl | gelezen, geen nieuw kernfeit |");
+  assert.equal(tabel[4], "| `aa-fout` | – | fout: 403 \\| geblokkeerd |");
+  assert.equal(tabel[5], "| `zz-open` | a.nl | nog niet gelezen |");
+  const lang = perPlek([rij({ slug: "x", fout: `a\\b \`c\` ${"z".repeat(200)}` })]).split("\n")[2];
+  assert.match(lang, /fout: a\\\\b 'c' z+…/);
+  assert.ok(lang.length < 200);
 });
