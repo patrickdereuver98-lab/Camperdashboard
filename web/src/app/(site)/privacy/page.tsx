@@ -104,7 +104,7 @@ const ROWS: string[][] = [
     "Moderatie en beveiliging",
     "Foutmeldingen uit de browser (de melding en de pagina), het aantal inzendingen per e-mailadres om misbruik te beperken, het aantal inzendingen, berichten en bezoeken per afzender (een afgeleide code van je IP-adres die elke dag verandert en daarna niet meer terug te rekenen is; het adres zelf slaan we niet op), het aantal routeverzoeken per IP-adres (alleen een minuut in het werkgeheugen, nooit opgeslagen) en een logboek van wat beheerders wijzigen",
     "Gerechtvaardigd belang: de site veilig en betrouwbaar houden (art. 6 lid 1 sub f)",
-    "Zolang nodig voor dat doel",
+    "Zolang nodig voor dat doel; het logboek van beheerders 24 maanden",
   ],
   [
     "Reviews op Google lezen",
@@ -116,7 +116,7 @@ const ROWS: string[][] = [
     "Gegevens van plekken en eigenaren",
     "Gegevens die de plek zelf openbaar heeft gemaakt: naam, adres, telefoon, e-mail, website, prijzen en voorzieningen. Bij een plek van een particulier of eenmanszaak zijn telefoon en e-mail persoonsgegevens",
     "Gerechtvaardigd belang: een gratis, openbare gids maken (art. 6 lid 1 sub f)",
-    "Zolang de plek in de gids staat",
+    "Zolang de plek in de gids staat. Halen we een plek weg, dan bewaren we de gegevens nog 6 maanden, zodat hij niet vanzelf terugkomt. Daarna wissen we telefoon, e-mail en adres en na 24 maanden de rest",
   ],
   [
     "Rijtijd en afstand berekenen",
@@ -181,7 +181,7 @@ export default function PrivacyPage() {
     <ProsePage
       title="Privacyverklaring"
       intro="We verwerken zo weinig persoonsgegevens als we kunnen. Hier lees je welke, waarom, op welke grondslag en hoe lang."
-      updated="1 december 2026"
+      updated="10 december 2026"
     >
       <Section title="Wie zijn wij">
         <p>
