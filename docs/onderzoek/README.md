@@ -23,4 +23,4 @@ Een onderzoek-run (dagelijks, 03:17 Amsterdam) zoekt op het web en schrijft éé
 
 ## Verslagen
 
-_Nog geen. Het eerste verslag komt na de eerste run; de run voegt zijn verslag hier toe._
+- [10 december 2026: waar naartoe met de site](2026-12-10-waar-naartoe.md) (donderdag): markt, vindbaarheid zonder tracking, samenwerking met gemeenten, verdienmodel
