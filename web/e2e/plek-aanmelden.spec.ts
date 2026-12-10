@@ -37,6 +37,10 @@ test("Doe mee: één primaire actie, aanmelden als tweede, eigenaren onderaan", 
   await expect(page.getByRole("main").getByRole("link", { name: "Plek aanmelden" })).toHaveAttribute("href", "/plek-aanmelden");
   await expect(page.getByRole("link", { name: "Meld je plek als eigenaar" })).toHaveAttribute("href", "/plek-aanmelden?soort=eigenaar");
   await expect(page.getByRole("heading", { name: "Weet je een vertrektijd?" })).toBeVisible();
+  // Pagina-ronde 34b: de knop per plek volgt het woordenboek ("Vertrektijd doorgeven", niet "Ik weet het")
+  const knop = page.getByRole("button", { name: /^Vertrektijd doorgeven voor / }).first();
+  await expect(knop).toHaveText("Doorgeven");
+  await expect(page.getByRole("button", { name: "Ik weet het" })).toHaveCount(0);
 });
 
 test("stappen: fout bij het veld, focus naar de kop, invoer blijft bij terug", async ({ page }) => {

@@ -1,0 +1,254 @@
+[
+  {
+    "pad": "/voorwaarden",
+    "offline": true,
+    "breedte": "390",
+    "thema": "licht",
+    "bestand": "voorwaarden-offline-390-licht.jpg",
+    "h1": [
+      "Geen verbinding"
+    ],
+    "zijwaarts": false,
+    "kleineTekst": [],
+    "kleinVlak": [],
+    "stijl": [],
+    "fouten": [],
+    "bronfouten": [
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: the server responded with a status of 503 ()"
+    ],
+    "axe": []
+  },
+  {
+    "pad": "/voorwaarden",
+    "offline": true,
+    "breedte": "390",
+    "thema": "donker",
+    "bestand": "voorwaarden-offline-390-donker.jpg",
+    "h1": [
+      "Geen verbinding"
+    ],
+    "zijwaarts": false,
+    "kleineTekst": [],
+    "kleinVlak": [],
+    "stijl": [],
+    "fouten": [],
+    "bronfouten": [
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: the server responded with a status of 503 ()"
+    ],
+    "axe": []
+  },
+  {
+    "pad": "/voorwaarden",
+    "offline": true,
+    "breedte": "1440",
+    "thema": "licht",
+    "bestand": "voorwaarden-offline-1440-licht.jpg",
+    "h1": [
+      "Geen verbinding"
+    ],
+    "zijwaarts": false,
+    "kleineTekst": [],
+    "kleinVlak": [],
+    "stijl": [],
+    "fouten": [],
+    "bronfouten": [
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: the server responded with a status of 503 ()"
+    ],
+    "axe": []
+  },
+  {
+    "pad": "/voorwaarden",
+    "offline": true,
+    "breedte": "1440",
+    "thema": "donker",
+    "bestand": "voorwaarden-offline-1440-donker.jpg",
+    "h1": [
+      "Geen verbinding"
+    ],
+    "zijwaarts": false,
+    "kleineTekst": [],
+    "kleinVlak": [],
+    "stijl": [],
+    "fouten": [],
+    "bronfouten": [
+      "console: Failed to load resource: the server responded with a status of 503 ()"
+    ],
+    "axe": []
+  },
+  {
+    "pad": "/",
+    "offline": true,
+    "breedte": "390",
+    "thema": "licht",
+    "bestand": "start-offline-390-licht.jpg",
+    "h1": [
+      "Waar sta je vannacht?"
+    ],
+    "zijwaarts": false,
+    "kleineTekst": [],
+    "kleinVlak": [],
+    "stijl": [],
+    "fouten": [],
+    "bronfouten": [
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED"
+    ],
+    "axe": []
+  },
+  {
+    "pad": "/",
+    "offline": true,
+    "breedte": "390",
+    "thema": "donker",
+    "bestand": "start-offline-390-donker.jpg",
+    "h1": [
+      "Waar sta je vannacht?"
+    ],
+    "zijwaarts": false,
+    "kleineTekst": [],
+    "kleinVlak": [],
+    "stijl": [],
+    "fouten": [],
+    "bronfouten": [
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED"
+    ],
+    "axe": []
+  },
+  {
+    "pad": "/",
+    "offline": true,
+    "breedte": "1440",
+    "thema": "licht",
+    "bestand": "start-offline-1440-licht.jpg",
+    "h1": [
+      "Waar sta je vannacht?"
+    ],
+    "zijwaarts": false,
+    "kleineTekst": [],
+    "kleinVlak": [],
+    "stijl": [],
+    "fouten": [],
+    "bronfouten": [
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED"
+    ],
+    "axe": []
+  },
+  {
+    "pad": "/",
+    "offline": true,
+    "breedte": "1440",
+    "thema": "donker",
+    "bestand": "start-offline-1440-donker.jpg",
+    "h1": [
+      "Waar sta je vannacht?"
+    ],
+    "zijwaarts": false,
+    "kleineTekst": [],
+    "kleinVlak": [],
+    "stijl": [],
+    "fouten": [],
+    "bronfouten": [
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED"
+    ],
+    "axe": []
+  }
+]

@@ -92,7 +92,7 @@ const ROWS: string[][] = [
     "Plek aanmelden, correcties en verzoeken van eigenaren",
     "De gegevens van de plek die je invult, je toelichting en, als je die opgeeft, je naam en e-mailadres (verplicht voor eigenaren)",
     "Overeenkomst: de gebruiksvoorwaarden (art. 6 lid 1 sub b)",
-    "Zolang nodig om de inzending te verwerken en om te kunnen laten zien waar een wijziging vandaan komt",
+    "Zolang nodig om de inzending te verwerken en om te kunnen laten zien waar een wijziging vandaan komt. Je naam en e-mailadres wissen we 12 maanden na de inzending, als die is afgehandeld",
   ],
   [
     "Mail van eigenaren",
@@ -104,7 +104,7 @@ const ROWS: string[][] = [
     "Moderatie en beveiliging",
     "Foutmeldingen uit de browser (de melding en de pagina), het aantal inzendingen per e-mailadres om misbruik te beperken, het aantal inzendingen, berichten en bezoeken per afzender (een afgeleide code van je IP-adres die elke dag verandert en daarna niet meer terug te rekenen is; het adres zelf slaan we niet op), het aantal routeverzoeken per IP-adres (alleen een minuut in het werkgeheugen, nooit opgeslagen) en een logboek van wat beheerders wijzigen",
     "Gerechtvaardigd belang: de site veilig en betrouwbaar houden (art. 6 lid 1 sub f)",
-    "Zolang nodig voor dat doel; het logboek van beheerders 24 maanden",
+    "Foutmeldingen 12 maanden, andere technische meldingen 90 dagen, de tellers tegen misbruik 2 dagen en het logboek van beheerders 24 maanden",
   ],
   [
     "Reviews op Google lezen",

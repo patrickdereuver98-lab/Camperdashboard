@@ -76,10 +76,11 @@ export function HelpList() {
                 ) : (
                   <button
                     type="button"
+                    aria-label={`Vertrektijd doorgeven voor ${p.name}`}
                     onClick={() => setPicked(p)}
                     className="h-11 shrink-0 rounded-lg border border-line px-4 font-semibold text-forest transition-colors hover:border-forest"
                   >
-                    Ik weet het
+                    Doorgeven
                   </button>
                 )}
               </li>
