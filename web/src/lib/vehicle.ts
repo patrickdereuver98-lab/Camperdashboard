@@ -38,3 +38,16 @@ export function cleanVehicle(v: unknown): Vehicle {
 }
 
 export const hasVehicle = (v: Vehicle) => Object.keys(v).length > 0;
+
+/** "3,1 m hoog, 3.500 kg, 7,4 m lang" */
+export function vehicleText(v: Vehicle): string {
+  const nf = new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 2 });
+  return [
+    v.heightM && `${nf.format(v.heightM)} m hoog`,
+    v.weightKg && `${nf.format(v.weightKg)} kg`,
+    v.lengthM && `${nf.format(v.lengthM)} m lang`,
+    v.widthM && `${nf.format(v.widthM)} m breed`,
+  ]
+    .filter(Boolean)
+    .join(", ");
+}

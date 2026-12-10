@@ -7,7 +7,10 @@ import { MAP_LOCALE_NL } from "@/lib/map-locale";
 import { MAX_POINT_NAME, type TripPoint } from "@/lib/trip-merge";
 import { useDarkTheme } from "@/lib/use-media";
 import { Icon } from "@/components/icons";
-import { NL_BOUNDS, STYLE_DARK, STYLE_LIGHT } from "@/components/place-map";
+import { NL_BOUNDS, STYLE_DARK, STYLE_LIGHT } from "@/lib/map-style";
+// Zelf de kaart-CSS: Mijn reis laadt deze component pas als je een eigen punt toevoegt (taak 7 deel 3)
+import "maplibre-gl/dist/maplibre-gl.css";
+import "@/components/place-map.css";
 import { AddressSearch } from "./endpoint-card";
 
 /**

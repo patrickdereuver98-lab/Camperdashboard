@@ -1,11 +1,12 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { useSession } from "@/lib/auth";
 import { coarse, distanceKm, formatKm, type LatLng } from "@/lib/geo";
-import { departureShort, eur, extraLabel, formatDuration, pluralize } from "@/lib/format";
+import { departureShort, eur, pluralize } from "@/lib/format";
 import {
   readTripPlacesCopy,
   rememberTripPlaces,
@@ -39,21 +40,17 @@ import type { PlaceSummary } from "@/lib/types";
 import { slugsKey as placesKey } from "@/lib/places-by-slug";
 import { tripText, tripToday } from "@/lib/trip-share";
 import { BrandMark, Icon } from "@/components/icons";
-import { PlaceMap } from "@/components/place-map";
-import { Sign } from "@/components/sign";
-import { AddPoint } from "./add-point";
 import { AlongRoute } from "./along-route";
 import { EndCard, StartCard } from "./endpoint-card";
-import { ExportPanel } from "./export-panel";
-import { ExpensesPanel } from "./expenses-panel";
-import { RoutePrefsPanel, vehicleText } from "./route-prefs-panel";
+import { vehicleText } from "@/lib/vehicle";
 import { SharedCard } from "./shared-card";
 import { LegRow, OvernightList, StopItem, StopListGroup } from "./stop-list";
 import { NextStop } from "./next-stop";
 import { TripSkeleton } from "@/components/place-ui";
 import { TripSwitcher } from "./trip-switcher";
 import { SavedRouteSwitch } from "@/components/saved-route-switch";
-import { assumedText, dataDateText, fromPriceNote, surchargeNote } from "./trip-notes";
+import { dataDateText } from "./trip-notes";
+import { afterLoad } from "@/lib/after-load";
 
 type RouteData = {
   distanceM: number;
@@ -75,6 +72,21 @@ const pointPlace = (slug: string, p: TripPoint) => ({ slug, name: p.name, lat: p
 
 /** Maximaal aantal punten dat de routeplanner in één keer rekent (beginpunt, 25 stops, eindpunt) */
 const MAX_ROUTE_POINTS = 27;
+
+// Taak 7 deel 3: de tabs Kaart, Kosten en Uitgaven en het kiezen van een eigen punt zitten niet in de code die Mijn reis
+// nodig heeft voor de eerste weergave. Ze komen binnen als je ze opent, of eerder: na het laden van de pagina, op een
+// rustig moment (useEffect in TripApp), zodat een tabwissel daarna meteen werkt, ook zonder bereik (service worker).
+// De kaart-tab brengt de CSS van maplibre-gl mee; die blokkeerde tot nu toe het tekenen van de lijst.
+const loadKaart = () => import("./kaart-tab");
+const loadKosten = () => import("./kosten-tab");
+const loadUitgaven = () => import("./expenses-panel");
+const loadAddPoint = () => import("./add-point");
+/** Lukt het laden niet (geen bereik, nog niet bewaard), dan een melding in de tab in plaats van een foutpagina */
+const orNotLoaded = <P,>(p: Promise<ComponentType<P>>) => p.catch(() => TabNotLoaded as ComponentType<P>);
+const KaartTab = dynamic(() => orNotLoaded(loadKaart().then((m) => m.KaartTab)), { loading: () => <TabLoading tall /> });
+const KostenTab = dynamic(() => orNotLoaded(loadKosten().then((m) => m.KostenTab)), { loading: () => <TabLoading /> });
+const ExpensesPanel = dynamic(() => orNotLoaded(loadUitgaven().then((m) => m.ExpensesPanel)), { loading: () => <TabLoading /> });
+const AddPoint = dynamic(() => orNotLoaded(loadAddPoint().then((m) => m.AddPoint)), { loading: () => <TabLoading /> });
 
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12);
 const exact = (p: LatLng) => `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`;
@@ -147,6 +159,14 @@ export function TripApp() {
   const [textCopied, setTextCopied] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [tab, setTab] = useTripTab();
+  // Na het laden, op een rustig moment: de andere tabs alvast ophalen (zie loadKaart bovenaan)
+  useEffect(
+    () =>
+      afterLoad(() => {
+        for (const load of [loadKaart, loadKosten, loadUitgaven, loadAddPoint]) load().catch(() => undefined);
+      }),
+    [],
+  );
   // Volgorde tijdens het slepen; pas bij loslaten gaat hij de opslag in (anders bij elke stap een nieuwe route)
   const [dragOrder, setDragOrder] = useState<string[] | null>(null);
   // Laatste volgorde ook in een ref: onDragEnd kan nog de waarde van het begin van het slepen zien
@@ -446,8 +466,6 @@ export function TripApp() {
   const { stay, tax, unknownPriceStops } = costs;
   // Een vanaf-prijs is het laagste tarief: dan is ook het totaal een vanaf-bedrag
   const fromPrice = (costs.fromPriceStops ?? 0) > 0;
-  const fromNote = fromPriceNote(costs.fromPriceStops);
-  const assumed = costs.assumed ?? [];
   const fuel = totalKm !== null ? (totalKm * settings.litersPer100 * settings.fuelPrice) / 100 : null;
   const total = stay + (fuel ?? 0) + tax;
   const vehicleDims = vehicleText(vehicle);
@@ -869,170 +887,44 @@ export function TripApp() {
 
       {tab === "kaart" && (
         <div id="tab-kaart" role="tabpanel" aria-labelledby="tabknop-kaart" className="mt-4 space-y-4">
-          <div className="space-y-2">
-          <PlaceMap
+          <KaartTab
             places={stops.filter((s) => !s.point).map((s) => s.place)}
             pins={stops.flatMap((s, i) => (s.point ? [{ lat: s.point.lat, lng: s.point.lng, label: s.point.name, number: i + 1 }] : []))}
             route={route?.geometry ?? null}
+            vehicleApplied={!!route?.vehicleApplied}
+            vehicleDims={vehicleDims}
             user={start}
-            cluster={false}
-            // Pas laden als de kaart bijna in beeld is: de tegels (±1,8 MB) verdrongen op trage 4G de rest (R65, 26 november)
-            whenVisible
             fitKey={routeKey ?? stops.map((s) => s.slug).join()}
-            className="h-[60svh] min-h-80 rounded-lg border border-line"
+            prefs={prefs}
+            onPrefs={setPrefs}
+            vehicle={vehicle}
+            gmapsParts={gmapsParts}
+            onGpx={exportGpx}
+            onIcs={exportIcs}
+            canIcs={!!startDay}
           />
-          <p className="flex items-center gap-2 text-sm text-muted">
-            <Sign name="camper" size={22} />
-            {route?.vehicleApplied ? `Route over de weg via OpenRouteService, met je camper (${vehicleDims}).` : "Route over de weg via OpenRouteService of OSRM."}
-          </p>
-          </div>
-          <div className="max-w-3xl rounded-lg border border-line bg-surface p-4 sm:p-5">
-            <RoutePrefsPanel prefs={prefs} onChange={setPrefs} vehicle={vehicle} />
-
-            <ExportPanel parts={gmapsParts} onGpx={exportGpx} onIcs={exportIcs} canIcs={!!startDay} />
-          </div>
         </div>
       )}
 
       {tab === "kosten" && (
         <div id="tab-kosten" role="tabpanel" aria-labelledby="tabknop-kosten" className="mt-4 max-w-3xl space-y-4">
-          <div className="rounded-lg border border-line bg-surface p-4 sm:p-5">
-            <h2 className="font-display text-h2 font-semibold">Overzicht</h2>
-            <dl className="mt-3 space-y-2">
-              <div className="flex justify-between">
-                <dt className="text-ink-2">Rijden</dt>
-                <dd className="text-right font-semibold">
-                  {route ? `${formatKm(route.distanceM / 1000)}, ${formatDuration(route.durationS)}` : routeState === "loading" ? "Berekenen…" : waypoints.length < 2 ? "Nog geen route: kies een beginpunt of een tweede stop" : "Niet beschikbaar"}
-                  {plan && plan.driveDays > 0 && (
-                    <span className="block text-sm font-normal text-ink-2" data-testid="drive-days">
-                      {pluralize(plan.driveDays, "rijdag", "rijdagen")}, langste {minutesText(plan.longestDayMin)}
-                      {plan.overLimitCount > 0 && <span className="block text-muted">{pluralize(plan.overLimitCount, "etappe", "etappes")} langer dan je per dag wilt</span>}
-                      {plan.arrivalIssues > 0 && <span className="block text-muted">{pluralize(plan.arrivalIssues, "aankomst", "aankomsten")} buiten de aankomsttijden</span>}
-                    </span>
-                  )}
-                </dd>
-              </div>
-              <div className="flex justify-between gap-4">
-                <dt className="shrink-0 text-ink-2">Overnachtingen{fromPrice ? " (vanaf)" : ""}</dt>
-                <dd className="text-right font-semibold">
-                  {eur(stay, true)}
-                  {!!costs.perPerson && (
-                    <span className="block text-sm font-normal text-muted" data-testid="per-person">
-                      waarvan {eur(costs.perPerson, true)} toeslag per persoon
-                    </span>
-                  )}
-                  {unknownPriceStops > 0 && (
-                    <span className="block text-sm font-normal text-muted">
-                      + {unknownPriceStops} {unknownPriceStops === 1 ? "plek" : "plekken"} zonder bekende prijs
-                    </span>
-                  )}
-                  {ownNights > 0 && (
-                    <span className="block text-sm font-normal text-muted" data-testid="own-nights">
-                      {ownNights === 1 ? "1 eigen punt telt niet mee" : `${ownNights} eigen punten tellen niet mee`}
-                    </span>
-                  )}
-                </dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-ink-2">Brandstof*</dt>
-                <dd className="font-semibold">{fuel === null ? "–" : eur(fuel, true)}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-ink-2">Toeristenbelasting*</dt>
-                <dd className="font-semibold">{eur(tax, true)}</dd>
-              </div>
-              <div className="flex justify-between border-t border-line pt-2">
-                <dt className="font-display text-lg font-semibold">{fuel === null ? "Totaal, zonder brandstof*" : "Totaal met jouw schatting*"}</dt>
-                {/* Eerlijk totaal: ontbreken er prijzen, dan staat dat in het bedrag zelf ("€ 84 + 2 onbekend"), zodat
-                    het nooit volledig lijkt (UX-audit, implementatieplan) */}
-                <dd className="text-right font-display text-2xl font-semibold" data-testid="trip-total">
-                  {fromPrice && <span className="block text-sm font-normal tracking-normal text-muted">vanaf</span>}
-                  {eur(total, true)}
-                  {unknownPriceStops > 0 && <span className="text-lg text-muted"> + {unknownPriceStops} onbekend</span>}
-                  {costs.listed.length > 0 && <span className="block text-sm font-normal tracking-normal text-muted">+ toeslagen, niet meegeteld</span>}
-                </dd>
-              </div>
-            </dl>
-            <p className="mt-2 text-sm text-muted">
-              * Berekend met jouw uitgangspunten hieronder. Noemt een plek zelf een bedrag voor de toeristenbelasting, dan
-              rekenen we met dat bedrag en niet met jouw schatting. Gratis plekken en plekken waar de belasting al in de prijs
-              zit tellen niet mee. Toeslagen per persoon tellen mee voor {pluralize(Math.max(1, Math.round(settings.persons)), "persoon", "personen")}.
-            </p>
-            {(assumed.length > 0 || fromNote) && (
-              <div className="mt-3 rounded-lg bg-sunken p-3 text-sm" data-testid="assumptions">
-                <p className="font-semibold">Zo hebben we gerekend</p>
-                {fromNote && <p className="mt-0.5 text-ink-2">{fromNote}</p>}
-                {assumed.length > 0 && (
-                  <ul className="mt-2 space-y-1.5">
-                    {assumed.map(({ index, extras }) => (
-                      <li key={stops[index].slug}>
-                        <span className="font-semibold">{stops[index].place.name}:</span>{" "}
-                        <span className="text-ink-2">{extras.map(assumedText).join("; ")}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            )}
-            {costs.listed.length > 0 && (
-              <div className="mt-3 rounded-lg bg-sunken p-3 text-sm" data-testid="surcharges">
-                <p className="font-semibold">+ toeslagen, niet meegeteld</p>
-                <p className="mt-0.5 text-ink-2">{surchargeNote(costs.listed.flatMap((l) => l.extras))}</p>
-                <ul className="mt-2 space-y-1.5">
-                  {costs.listed.map(({ index, extras }) => (
-                    <li key={stops[index].slug}>
-                      <span className="font-semibold">{stops[index].place.name}:</span>{" "}
-                      <span className="text-ink-2">{extras.map((x) => `${x.label.toLowerCase()} ${extraLabel(x)}`).join(", ")}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {notice && (
-              <p className="mt-2 text-sm text-alert" data-testid="route-notice">
-                {notice}
-              </p>
-            )}
-            {route && wantsVehicle && route.vehicleApplied === false && (
-              <p className="mt-2 text-sm text-muted" data-testid="vehicle-not-applied">
-                De routeplanner rekent nu zonder je camper ({vehicleDims}). Let zelf op lage bruggen en gewichtsgrenzen.
-              </p>
-            )}
-            {route && prefs.avoid.length > 0 && route.avoidApplied === false && (
-              <p className="mt-2 text-sm text-muted">Wat je wilt vermijden kon de routeplanner nu niet meenemen.</p>
-            )}
-
-            <details className="mt-4 rounded-lg bg-sunken p-4">
-              <summary className="-my-2.5 cursor-pointer py-2.5 font-semibold">Uitgangspunten aanpassen</summary>
-              <div className="mt-3 grid grid-cols-2 gap-3">
-                {(
-                  [
-                    ["litersPer100", "Verbruik (l/100 km)", 0.5],
-                    ["fuelPrice", "Brandstof (€/l)", 0.01],
-                    ["persons", "Personen", 1],
-                    ["touristTax", "Toeristenbelasting p.p.", 0.1],
-                  ] as const
-                ).map(([k, label, step]) => (
-                  <label key={k} className="block">
-                    <span className="mb-1 block text-sm font-semibold">{label}</span>
-                    <input
-                      type="number"
-                      inputMode="decimal"
-                      step={step}
-                      min={0}
-                      value={settings[k]}
-                      onChange={(e) => setSettings({ ...settings, [k]: Number(e.target.value) || 0 })}
-                      className="h-11 w-full rounded-lg border border-field bg-surface px-3"
-                    />
-                  </label>
-                ))}
-              </div>
-            </details>
-
-          </div>
-          <Link href="/mijn-reis/statistieken" className="inline-flex h-11 items-center gap-2 font-semibold text-forest underline underline-offset-2">
-            <Icon name="chart" size={18} /> Statistieken van je reis
-          </Link>
+          <KostenTab
+            route={route}
+            routeLoading={routeState === "loading"}
+            tooFewPoints={waypoints.length < 2}
+            plan={plan}
+            costs={costs}
+            stops={stops.map((s) => ({ slug: s.slug, name: s.place.name }))}
+            ownNights={ownNights}
+            fuel={fuel}
+            total={total}
+            settings={settings}
+            onSettings={setSettings}
+            notice={notice}
+            wantsVehicle={wantsVehicle}
+            vehicleDims={vehicleDims}
+            avoids={prefs.avoid.length > 0}
+          />
         </div>
       )}
 
@@ -1043,6 +935,34 @@ export function TripApp() {
       )}
 
       {undoToast}
+    </div>
+  );
+}
+
+/** Vak op de plek van een tab die nog laadt, even hoog als de inhoud ongeveer wordt */
+function TabLoading({ tall = false }: { tall?: boolean }) {
+  return (
+    <div role="status" className={`${tall ? "h-[60svh] min-h-80" : "h-64"} rounded-lg border border-line bg-sunken`}>
+      <span className="sr-only">Laden…</span>
+    </div>
+  );
+}
+
+/** Krijgt dezelfde props als de luie component; bij het punt kiezen (AddPoint) is er dan ook een knop om te sluiten */
+function TabNotLoaded({ onClose }: { onClose?: () => void }) {
+  return (
+    <div role="status" className="rounded-lg border border-line bg-surface p-4 sm:p-5" data-testid="tab-not-loaded">
+      <p>Dit deel van je reis kon niet laden. Heb je weer bereik? Laad de pagina dan opnieuw.</p>
+      <div className="mt-2 flex flex-wrap gap-x-5">
+        <button type="button" onClick={() => location.reload()} className="h-11 font-semibold text-forest underline">
+          Opnieuw laden
+        </button>
+        {onClose && (
+          <button type="button" onClick={onClose} className="h-11 font-semibold text-ink-2 underline">
+            Sluiten
+          </button>
+        )}
+      </div>
     </div>
   );
 }
