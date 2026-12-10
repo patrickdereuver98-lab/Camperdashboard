@@ -17,8 +17,8 @@ Hoe dit bestand werkt:
 - [ ] **T3** (bouwer) Backlog 37: de server-renderfouten van 9 december op `/zoeken`, `/uitslapers`, `/plek/[slug]` en `/mijn-reis` uitzoeken (12 keer "Expected the resume to render" en 3 keer "Failed to load chunk", `app_logs`). Omvang S.
 - [ ] **T4** (bouwer) Backlog 40: herlees-portie 2, de 978 plekken met website maar zonder prijs (en 742 zonder vertrekregel), in portie van 200, met back-up en vóór/na-telling. Omvang M.
 - [ ] **T5** (bouwer) Backlog 38: start onder LCP 2,5 s (productie 3,9 s, lokaal 3,4 s, foto). Omvang M.
-- [ ] **T6** (bouwer) Backlog 42: `docs/LANCERING.md` op de stand van 10 december brengen (het bord staat op 3 december en de lanceerzone leest het). Omvang S.
-- [ ] **T7** (bouwer) Backlog 43: Dependabot #273 (maplibre-gl 6.21.0) via `acceptatie` beoordelen en afsluiten. Omvang S.
+- [ ] **T6** (bouwer) *(PR open, gemerged = af)* Backlog 42: `docs/LANCERING.md` op de stand van 10 december brengen (het bord staat op 3 december en de lanceerzone leest het). Omvang S.
+- [ ] **T7** (bouwer) *(PR open, gemerged = af)* Backlog 43: Dependabot #273 (maplibre-gl 6.21.0) via `acceptatie` beoordelen en afsluiten. Omvang S.
 - [ ] **T8** (bewaker) De draft-PR's van T2 tot en met T7 mergen als alles groen is en ze geen auth, RLS, beveiligingsfuncties, workflows of instellingen raken; de PR van deze planner-run (docs) ook. Wat die lijn raakt, blijft staan voor Patrick, met een regel waarom.
 
 Volgende in de rij voor morgen: backlog 44 (landingspagina's en de doorway-regel), 39 (plekpagina lab en productie), 34a en 34b (pagina's nalopen), 2 (R76 rest), 30a en 30b (beheerschermen opsplitsen).
