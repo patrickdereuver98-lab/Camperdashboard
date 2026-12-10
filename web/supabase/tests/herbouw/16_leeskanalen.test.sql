@@ -49,6 +49,8 @@ begin
   assert (h ->> 'web_ready_since')::timestamptz < now() - interval '3 hours 59 minutes', format('web_ready_since: %s', h ->> 'web_ready_since');
   assert (h ->> 'stealth_ready')::int = 1, format('stealth_ready hoort 1 te zijn: %s', h ->> 'stealth_ready');
   assert (h ->> 'stealth_ready_since')::timestamptz < now() - interval '29 hours', format('stealth_ready_since: %s', h ->> 'stealth_ready_since');
+  -- Drie keer opgepakt en nooit afgerond (d5): niet klaar, wel apart geteld
+  assert (h ->> 'web_stuck')::int = 1 and (h ->> 'stealth_stuck')::int = 1, format('vastgelopen rijen: %s', h);
   -- Bestaande tellers blijven gelijk (open telt ook wat nog niet klaar is)
   assert (h ->> 'scrape_open')::int = 4 and (h ->> 'stealth_open')::int = 2, format('open-tellers veranderd: %s', h);
 end $$;
@@ -61,6 +63,7 @@ declare h jsonb := public.health();
 begin
   assert (h ->> 'web_ready')::int = 0 and jsonb_typeof(h -> 'web_ready_since') = 'null', format('web zonder werk: %s', h);
   assert (h ->> 'stealth_ready')::int = 0 and jsonb_typeof(h -> 'stealth_ready_since') = 'null', format('stealth zonder werk: %s', h);
+  assert (h ->> 'web_stuck')::int = 0 and (h ->> 'stealth_stuck')::int = 0, format('niets vastgelopen: %s', h);
 end $$;
 
 -- 3. admin_dashboard() geeft dezelfde sleutels in 'status', voor een beheerder met tweestap
@@ -87,6 +90,7 @@ reset role;
 do $$ begin
   assert not has_function_privilege('anon', 'private.leeskanalen()', 'execute'), 'anon mag private.leeskanalen aanroepen';
   assert not has_function_privilege('authenticated', 'private.leeskanalen()', 'execute'), 'authenticated mag private.leeskanalen aanroepen';
+  assert not has_function_privilege('service_role', 'private.leeskanalen()', 'execute'), 'service_role mag private.leeskanalen aanroepen';
   assert has_function_privilege('anon', 'public.health()', 'execute'), 'anon mag health() niet meer aanroepen (bewaking)';
   assert not has_function_privilege('anon', 'public.admin_dashboard()', 'execute'), 'anon mag admin_dashboard aanroepen';
   assert (select proconfig from pg_proc where oid = 'private.leeskanalen()'::regprocedure) = array['search_path=""'],

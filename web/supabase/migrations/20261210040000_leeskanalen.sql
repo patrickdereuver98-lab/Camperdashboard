@@ -11,10 +11,15 @@
 --    pakt klaarstaand werk elke 15 seconden op (cron `scrape`), de stealth-lezer elk uur zolang GitHub hem start (in
 --    de praktijk elke 8 tot 14 uur).
 --
--- private.leeskanalen() geeft per kanaal de laatste eigen lezing en het klaarstaande werk (aantal en sinds wanneer, met
--- dezelfde voorwaarde als het oppakken: done_at is null, attempts < 3, next_attempt_at <= now()). public.health() en
+-- private.leeskanalen() geeft per kanaal de laatste eigen lezing, het klaarstaande werk (aantal en sinds wanneer, met
+-- dezelfde voorwaarde als het oppakken: done_at is null, attempts < 3, next_attempt_at <= now()) en het aantal
+-- vastgelopen rijen (done_at is null, attempts >= 3: drie keer opgepakt, nooit afgerond; live 1 in scrape_queue). public.health() en
 -- public.admin_dashboard() ('status') nemen die sleutels over; de drempels staan in web/scripts/check-health.mjs en
 -- web/src/lib/admin-status.ts.
+--
+-- Grens (code-review): komt een stealth-rij later opnieuw in de wachtrij (done_at weer leeg), dan telt de oude
+-- stealth-lezing in scrape_queue weer als web_last. Die is dan minstens zo oud als de herhaaltermijn, dus ze verbergt
+-- geen stilte van uren; een eigen kolom per lezer is pas nodig als dat ooit schuurt.
 --
 -- Achterwaarts compatibel: alleen extra sleutels, web_last wordt preciezer (nooit later dan voorheen). De oude site en
 -- de oude check-health.mjs lezen de nieuwe sleutels niet en werken door. Beide functies zijn gelijk aan live (10
@@ -38,11 +43,19 @@ as $$
     'web_ready', w.n,
     'web_ready_since', w.since,
     'stealth_ready', s.n,
-    'stealth_ready_since', s.since)
-  from (select count(*) as n, min(next_attempt_at) as since from private.scrape_queue
-         where done_at is null and attempts < 3 and next_attempt_at <= now()) w,
-       (select count(*) as n, min(next_attempt_at) as since from private.stealth_queue
-         where done_at is null and attempts < 3 and next_attempt_at <= now()) s;
+    'stealth_ready_since', s.since,
+    -- Vastgelopen: drie keer opgepakt (attempts telt bij het oppakken) maar nooit afgerond en zonder foutmelding.
+    -- Wordt niet meer opgepakt en telt dus niet als klaar; apart geteld zodat het niet stil wegvalt (database-review)
+    'web_stuck', w.stuck,
+    'stealth_stuck', s.stuck)
+  from (select count(*) filter (where attempts < 3 and next_attempt_at <= now()) as n,
+               min(next_attempt_at) filter (where attempts < 3 and next_attempt_at <= now()) as since,
+               count(*) filter (where attempts >= 3) as stuck
+          from private.scrape_queue where done_at is null) w,
+       (select count(*) filter (where attempts < 3 and next_attempt_at <= now()) as n,
+               min(next_attempt_at) filter (where attempts < 3 and next_attempt_at <= now()) as since,
+               count(*) filter (where attempts >= 3) as stuck
+          from private.stealth_queue where done_at is null) s;
 $$;
 
 revoke all on function private.leeskanalen() from public, anon, authenticated;

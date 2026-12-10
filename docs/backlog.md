@@ -91,6 +91,16 @@ Als 16 tot en met 14 geblokkeerd zijn (zie hierboven): taak **15**, zoek zelf de
 
 ## Opgemerkt (nog niet ingepland)
 
+- Gedaan op 10 december (bouwer 04:00, draft-PR naar `acceptatie`): **D2 (sprintplan), stil leeskanaal binnen uren
+  zien.** Gekozen omdat T3 tot en met T5 gemerged zijn, A7 (taak 26) in uitvoering is (#276) en de rest van de top 15
+  wacht op Patrick of op 19 december; D2 is livegang (LANCERING 1.4). Bevinding op live: `web_last` en `stealth_last`
+  gaven dezelfde microseconde, want `apply_stealth` vinkt via `apply_scrape` ook `scrape_queue` af; de gewone lezer las
+  zelf voor het laatst op 8 december 09:37 (geen werk: 0 klaar, 1 vastgelopen rij). Migratie
+  `20261210040000_leeskanalen` (live na merge). **Rest van D2:** `monitor.yml` draait door GitHub ±2 keer per dag
+  (16 runs van 3 tot en met 9 december); een tweede bewaker vanuit pg_cron of een externe uptime-check, en mail
+  zonder mislukte workflow, zijn een volgende taak. De vastgelopen rij in `scrape_queue` (attempts 3, zonder fout)
+  staat nog: de bewaking waarschuwt er nu voor.
+
 - Gedaan op 9 december (bouwer 22:00): **taak 25, A6 Lanceerzone uit één bron** ([schermafbeeldingen](review/a6/)).
   Gekozen boven taak 7 deel 3 (Mijn reis onder 2,5 s): die rij zegt zelf "nieuwe taak voor de planner" en hoort bij
   werkstroom C (polish), die na het beheerdashboard komt. De zone toont de stand van de docs in de gebouwde versie,

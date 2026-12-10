@@ -407,8 +407,9 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   op dezelfde microseconde; de gewone lezer las zelf voor het laatst op 8 december 09:37). Nieuwe hulpfunctie
   `private.leeskanalen()`: per kanaal de laatste eigen lezing en het werk dat klaarstaat (`web_ready`,
   `web_ready_since`, `stealth_ready`, `stealth_ready_since`), in `health()` en in `status` van `admin_dashboard()`.
-  `check-health.mjs` geeft een fout als werk langer dan 3 uur (gewone lezer) of 24 uur (stealth-lezer) klaarstaat;
-  het lampje Laatste lezing wordt oranje na 1 en 16 uur en rood na 3 en 24 uur, met het kanaal en het aantal plekken.
+  `check-health.mjs` geeft een fout als werk langer dan 3 uur (gewone lezer) of 24 uur (stealth-lezer) klaarstaat én
+  het kanaal zelf zo lang niets las (een opstoot die gestaag wordt weggewerkt is geen storing, code-review); het
+  lampje Laatste lezing wordt zo oranje na 1 en 16 uur en rood na 3 en 24 uur, met het kanaal en het aantal plekken.
   Migratie `20261210040000_leeskanalen.sql` (herbouwtest `16_leeskanalen`, droog geslaagd op live in een teruggedraaide
   transactie), tests in `tests/ops-scripts.test.ts` en `tests/admin-status.test.ts`. Live toepassen na samenvoegen.
   Open: de bewaking (`monitor.yml`) draait door GitHub maar ±2 keer per dag in plaats van elk uur (16 runs van 3 tot

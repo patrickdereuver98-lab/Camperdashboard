@@ -105,17 +105,22 @@ function lezingLamp(d: StatusBron, now: number): StatusLamp {
   return { ...base, toon, waarde: ago(laatst, now), reden: `Laatste geslaagde lezing door de ${kanaal}${extra}` };
 }
 
-/** Het ergste kanaal met werk dat te lang klaarstaat (oranje of rood), of null als elk kanaal bijhoudt of de RPC het niet levert. */
+/**
+ * Het ergste kanaal met werk dat te lang klaarstaat terwijl het kanaal zelf ook zo lang niets las (oranje of rood), of
+ * null als elk kanaal bijhoudt of de RPC het niet levert.
+ */
 function wachtLamp(s: NonNullable<StatusBron["status"]>, now: number): Pick<StatusLamp, "toon" | "waarde" | "reden"> | null {
   const kanalen = [
-    { naam: "De gewone lezer", n: s.web_ready, since: s.web_ready_since, oranje: TERMIJN.webWachtOranjeUur, rood: TERMIJN.webWachtRoodUur },
-    { naam: "De stealth-lezer", n: s.stealth_ready, since: s.stealth_ready_since, oranje: TERMIJN.stealthWachtOranjeUur, rood: TERMIJN.stealthWachtRoodUur },
+    { naam: "De gewone lezer", n: s.web_ready, since: s.web_ready_since, last: s.web_last, oranje: TERMIJN.webWachtOranjeUur, rood: TERMIJN.webWachtRoodUur },
+    { naam: "De stealth-lezer", n: s.stealth_ready, since: s.stealth_ready_since, last: s.stealth_last, oranje: TERMIJN.stealthWachtOranjeUur, rood: TERMIJN.stealthWachtRoodUur },
   ];
   let ergste: (Pick<StatusLamp, "toon" | "waarde" | "reden"> & { uur: number }) | null = null;
   for (const k of kanalen) {
     if (!k.n || !k.since || Number.isNaN(Date.parse(k.since))) continue;
     const uur = (now - Date.parse(k.since)) / UUR;
-    const toon: Toon | null = uur > k.rood ? "bad" : uur > k.oranje ? "warn" : null;
+    // Las het kanaal zelf binnen de termijn, dan werkt het een opstoot weg en is het niet stil (code-review)
+    const sindsLezing = k.last && !Number.isNaN(Date.parse(k.last)) ? (now - Date.parse(k.last)) / UUR : Infinity;
+    const toon: Toon | null = uur > k.rood && sindsLezing > k.rood ? "bad" : uur > k.oranje && sindsLezing > k.oranje ? "warn" : null;
     if (!toon) continue;
     const kandidaat = {
       toon,

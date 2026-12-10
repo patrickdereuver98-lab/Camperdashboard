@@ -78,7 +78,8 @@ test("lezing: scraper uit is rood, met de datum van de herlees-rem als die er is
 // D2: de stand van 10 december. De stealth-lezer las 5 uur geleden en hield web_last jong; de gewone lezer zelf las
 // het laatst op 8 december. Werk dat klaarstaat en blijft liggen maakt het kanaal stil, welk kanaal ook net las.
 test("lezing: een kanaal dat klaarstaand werk laat liggen is oranje of rood, ook als het andere net las", () => {
-  const vers = { web_last: iso(2 * UUR), stealth_last: iso(10) };
+  // Gewone lezer las 5 uur geleden zelf, de stealth-lezer 30 uur geleden: de laatste lezing alleen is groen
+  const vers = { web_last: iso(5 * UUR), stealth_last: iso(30 * UUR) };
   // Gewone lezer: na 1 uur oranje, na 3 uur rood (gelijk aan check-health.mjs)
   const oranje = lamp(bron({}, { ...vers, web_ready: 40, web_ready_since: iso(2 * UUR) }), "lezing");
   assert.equal(oranje.toon, "warn");
@@ -109,6 +110,9 @@ test("lezing: een kanaal dat klaarstaand werk laat liggen is oranje of rood, ook
   assert.equal(lamp(bron({}, { ...vers, scrape_paused: true, web_ready: 2, web_ready_since: iso(5 * UUR) }), "lezing").waarde, "Scraper uit");
   // Zonder de nieuwe velden (oude RPC) gedraagt de lamp zich als voorheen
   assert.equal(lamp(bron({}, vers), "lezing").toon, "ok");
+  // Een opstoot die gestaag wordt weggewerkt is geen stil kanaal: het oudste staat lang klaar, maar het kanaal las net
+  assert.equal(lamp(bron({}, { ...vers, stealth_last: iso(10), stealth_ready: 300, stealth_ready_since: iso(30 * UUR) }), "lezing").toon, "ok");
+  assert.equal(lamp(bron({}, { ...vers, web_last: iso(10), web_ready: 900, web_ready_since: iso(5 * UUR) }), "lezing").toon, "ok");
 });
 
 test("zonder status (migratie nog niet live) zijn lezing, back-up en deploy grijs", () => {

@@ -366,7 +366,8 @@ Per leeskanaal (migratie `20261210040000_leeskanalen`, sprintplan D2): `private.
 eigen lezing van de gewone lezer; een lezing die `apply_stealth` via `apply_scrape` ook in `scrape_queue` afvinkt telt
 niet mee), `stealth_last`, en per kanaal het werk dat klaarstaat (`done_at` leeg, `attempts` < 3, `next_attempt_at`
 voorbij, net als bij het oppakken) als `web_ready` en `stealth_ready` met de oudste `next_attempt_at` als
-`web_ready_since` en `stealth_ready_since`. `health()` en `admin_dashboard()` (`status`) nemen die sleutels over; alleen
+`web_ready_since` en `stealth_ready_since`, plus `web_stuck` en `stealth_stuck` (drie keer opgepakt, nooit afgerond;
+de bewaking waarschuwt). `health()` en `admin_dashboard()` (`status`) nemen die sleutels over; alleen
 de eigenaar kan de hulpfunctie aanroepen. Drempels: `web/scripts/check-health.mjs` en `web/src/lib/admin-status.ts`.
 
 Exporteren: `export_snapshot()` geeft alle gepubliceerde plekken, woonplaatsen, FAQ en reviews als JSON.

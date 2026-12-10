@@ -92,11 +92,22 @@ test("health: klaarstaand werk dat blijft staan maakt een kanaal stil, ook als h
   // Onder de drempel van 3 uur: geen fout (de cron pakt elke 15 seconden op)
   assert.deepEqual(evaluate(null, { ...web, web_ready_since: "2026-11-06T10:00:00Z" }, {}, NOW).errors, []);
   // Stealth-lezer: 25 uur klaar is een storing, 14 uur (normaal gat van GitHub) niet
-  const st = { ...vers, web_ready: 0, web_ready_since: null, stealth_ready: 5, stealth_ready_since: "2026-11-05T11:00:00Z" };
+  const st = { ...vers, stealth_last: "2026-11-05T10:00:00Z", web_ready: 0, web_ready_since: null, stealth_ready: 5, stealth_ready_since: "2026-11-05T11:00:00Z" };
   assert.match(evaluate(null, st, {}, NOW).errors.join(), /Stealth-lezer pakt werk niet op: 5 plekken staan al 25 uur klaar/);
   assert.deepEqual(evaluate(null, { ...st, stealth_ready_since: "2026-11-05T22:00:00Z" }, {}, NOW).errors, []);
+  // Een opstoot die gestaag wordt weggewerkt is geen stil kanaal: het oudste staat lang klaar, maar het kanaal las net
+  assert.deepEqual(evaluate(null, { ...st, stealth_last: "2026-11-06T11:00:00Z", stealth_ready: 300 }, {}, NOW).errors, []);
+  assert.deepEqual(evaluate(null, { ...web, web_last: "2026-11-06T11:50:00Z", web_ready: 900 }, {}, NOW).errors, []);
   // Met de D2-velden telt open werk dat nog niet klaarstaat niet meer (stealth_last oud, maar niets klaar)
   assert.deepEqual(evaluate(null, { ...st, stealth_last: "2026-11-01T00:00:00Z", stealth_ready: 0, stealth_ready_since: null }, {}, NOW).errors, []);
+});
+
+test("health: vastgelopen rijen (drie keer opgepakt, nooit afgerond) geven een waarschuwing, geen fout", () => {
+  const r = evaluate(null, { ...healthy, web_stuck: 1, stealth_stuck: 4 }, {}, NOW);
+  assert.deepEqual(r.errors, []);
+  assert.match(r.warnings.join(), /1 plek staat vast in de wachtrij van de gewone lezer/);
+  assert.match(r.warnings.join(), /4 plekken staan vast in de wachtrij van de stealth-lezer/);
+  assert.deepEqual(evaluate(null, { ...healthy, web_stuck: 0, stealth_stuck: 0 }, {}, NOW).warnings, []);
 });
 
 test("health: gewone lezer met klaarstaand werk terwijl de taken uitstaan", () => {
