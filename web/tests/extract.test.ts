@@ -585,3 +585,31 @@ test("een opsomming van camping en verhuur maakt een pagina niet tot verhuurpagi
   ) as Record<string, unknown>;
   assert.equal(verhuur.checkout_until, "12:00");
 });
+
+// Herlees-portie 2 (10 december 2026, backlog 51): twee vertrektijden, de ene voor kamperen en de andere voor verhuur
+test("twee vertrektijden: het stuk over verhuur wijkt voor het stuk over kamperen", () => {
+  const hut = page("<p>De lengte van het kampeermiddel vul je in bij het reserveren.</p><p>Uitchecken kan tot 12 uur 's ochtends.</p><p>Voor de Hutjes: je bent welkom vanaf 15 uur, uitchecken kan tot 11 uur 's ochtends.</p>");
+  assert.equal(hut.departure, "vast");
+  assert.equal(hut.checkout_until, "12:00");
+  // Zonder een kampeerwoord ervoor blijft het "Twee vertrektijden": geen bewijs welke tijd bij de plek hoort
+  const leeg = page("<p>Uitchecken kan tot 12 uur 's ochtends.</p><p>Voor de Hutjes: uitchecken kan tot 11 uur 's ochtends.</p>");
+  assert.equal(leeg.departure, undefined);
+  assert.match(String(leeg.times_note), /Twee vertrektijden/);
+  // Geen verhuurstuk: twee tijden in het stuk over kamperen blijven tegenstrijdig
+  const twee = page("<p>De lengte van het kampeermiddel vul je in bij het reserveren.</p><p>Uitchecken kan tot 12 uur 's ochtends.</p><p>In het voorjaar: uitchecken kan tot 11 uur 's ochtends.</p>");
+  assert.equal(twee.departure, undefined);
+});
+
+test("kampeerplek met 'tot' in dezelfde zin als het vertrekwoord, niet in de zin van een ander park", () => {
+  const zin = page("<p>Uitchecken kan bij accomodaties tot 10:00 uur en voor kampeer-, camper- en tentplekken tot 12:00 uur.</p>");
+  assert.equal(zin.checkout_until, "12:00");
+  const ander = page("<p>Hoe laat mag ik uitchecken?</p><p>Op onze Franse parken lever je de sleutels van de accommodatie in voor 09:00 uur. Voor kampeerplaatsen kun je tot 12:00 uur uitchecken.</p>");
+  assert.equal(ander.checkout_until, undefined);
+});
+
+test("geen vertrektijd uit een veerboot of een betaalde optie 'i.p.v.'", () => {
+  const boot = page("<p>Vanaf de camping is het 14 km naar Lauwersoog, waar de veerboot van Wagenborg om 09.30 vertrekt naar Schiermonnikoog.</p><p>De vertrektijd is voor 12.00 uur.</p>");
+  assert.equal(boot.checkout_until, "12:00");
+  const relax = page("<p>Inchecken kan vanaf 14:00 &amp; uitchecken tot 11:00.</p><p>Relax-vertrek vóór 13:00 uitrijden i.p.v. 11:00 | € 6,00 p. kampeerplaats</p>");
+  assert.equal(relax.checkout_until, "11:00");
+});

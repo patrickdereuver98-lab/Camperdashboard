@@ -30,6 +30,32 @@ export type Geval = {
 };
 
 export const GEVALLEN: Geval[] = [
+  // Herlees-portie 2 (10 december 2026, backlog 51): de site noemt een vertrektijd voor kamperen én een voor verhuur.
+  // Parser 49 liet het veld leeg ("Twee vertrektijden"); de tijd van de kampeerplek geldt. Uitsnede uit
+  // private.page_texts (opgeslagen 10 december 2026), zonder contactgegevens.
+  {
+    naam: "recreatie-faq",
+    url: "https://www.derecreatie.nl/veel-gestelde-vragen",
+    // 11 uur is de tijd van de Hutjes (kopje "Voor de Hutjes:")
+    vertrek: "vast",
+    tijd: "12:00",
+  },
+  {
+    naam: "kallumaan-faq",
+    url: "https://www.netl.nl/campingkallumaan",
+    // 10:00 is de tijd van de accommodaties, in dezelfde zin
+    vertrek: "vast",
+    tijd: "12:00",
+    aankomst: "15:00",
+  },
+  {
+    naam: "haller-tarieven",
+    url: "https://thaller.nl/tarieven-huur-campingplaats-vakantiehuis-of-safaritent/",
+    // 10.30 uur hoort bij de vakantiewoning, verderop op dezelfde tarievenpagina
+    vertrek: "vast",
+    tijd: "12:00",
+    aankomst: "13:15",
+  },
   // Tweede steekproef (8 december 2026, backlog 16): twee tijden op één site, de kampeer- of camperpagina wint van de
   // verhuurpagina (B&B, appartement, chalet). Opgehaald op 9 december 2026.
   {

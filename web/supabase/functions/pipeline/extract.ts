@@ -794,7 +794,7 @@ const ACCESS24 =
   /check[- ]?in ?\/ ?check[- ]?out \(?24\/7|24\/7 (in- en )?uit(checken|rijden)|(in- en )?uitchecken (is )?24\/7|24 ?uur per dag (bereikbaar|toegankelijk|open|geopend|aankomen|inrijden)|24\/7 (bereikbaar|toegankelijk|open|geopend)|dag en nacht (bereikbaar|toegankelijk|aankomen|open|inrijden)|rund um die uhr (geöffnet|zugänglich|anreisen)|jederzeit anreisen|aankomst (is )?(op elk tijdstip|altijd mogelijk|24 uur per dag)|arrive (at )?any ?time/g;
 // Een tijd die direct bij de kampeerplek hoort: "Kampeerplaatsen verlaat je voor 12:00 uur", "uitchecken camping 12.00 uur"
 const PITCH_OUT = new RegExp(
-  String.raw`(kampeerpla(?:ats|atsen|tsen)|kampeerplek(?:ken)?|camperpla(?:ats|atsen)|camperplek(?:ken)?|staanpla(?:ats|atsen)|standpla(?:ats|atsen)|camping|kampeermiddel(?:en)?)\b(?:(?:(?!open|geopend|receptie|winkel|bereikbaar)[^.?!0-9]){0,40}?(?:voor|vóór|uiterlijk|om|is dat|:))?\s*(\d{1,2})(?:[:.](\d{2})\s*(?:uur|u\b|h\b)?|\s*(?:uur|u\b|h\b))`,
+  String.raw`(kampeerpla(?:ats|atsen|tsen)|kampeerplek(?:ken)?|camperpla(?:ats|atsen)|camperplek(?:ken)?|tentpla(?:ats|atsen)|tentplek(?:ken)?|staanpla(?:ats|atsen)|standpla(?:ats|atsen)|camping|kampeermiddel(?:en)?)\b(?:(?:(?!open|geopend|receptie|winkel|bereikbaar)[^.?!0-9]){0,40}?(?:voor|vóór|uiterlijk|tot|om|is dat|:))?\s*(\d{1,2})(?:[:.](\d{2})\s*(?:uur|u\b|h\b)?|\s*(?:uur|u\b|h\b))`,
   "g",
 );
 const CHANGEOVER = new RegExp(String.raw`(?:aankomst|aankomen|inchecken)\s*(?:\/|en|&)\s*(?:vertrek|vertrekken|uitchecken)(?:tijd)?\s*:?\s*(?:\.\s*)?${CLOCK}`, "g");
@@ -1001,11 +1001,17 @@ export function arrivalDeparture(text: string, raw: string): Record<string, unkn
     if (!h) continue;
     if (timeEnd <= e && (QUESTION.test(text.slice(s, e)) || text[e] === "?")) continue;
     // Een andere onderwerp in dezelfde zin vóór de tijd, of een verbod erna: geen vertrektijd van de plek
-    const subject = text.slice(Math.max(s, i - 30), timeEnd);
-    const own = subject.slice(Math.max(0, ...[")", ",", ";", " . "].map((c) => subject.lastIndexOf(c, i - Math.max(s, i - 30)) + 1)));
+    // (staat de tijd vóór het woord, dan staat het onderwerp verder terug: "waar de veerboot van Wagenborg om 09.30
+    // vertrekt", backlog 51)
+    const back = fromBefore ? 60 : 30;
+    const subject = text.slice(Math.max(s, i - back), timeEnd);
+    const own = subject.slice(Math.max(0, ...[")", ",", ";", " . "].map((c) => subject.lastIndexOf(c, i - Math.max(s, i - back)) + 1)));
     if (OTHER_SUBJECT.test(own) && !PITCH_CONTEXT.test(own)) continue;
     if (/jaarplaats|seizoens?plaats|seizoens?gast|jaargast|vaste gasten/.test(own)) continue;
     if (NOT_ALLOWED.test(text.slice(timeEnd, Math.min(e, timeEnd + 40)))) continue;
+    // "Relax-vertrek vóór 13:00 uitrijden i.p.v. 11:00 | € 6,00": een betaalde optie in plaats van de gewone tijd (backlog 51;
+    // de punten van "i.p.v." sluiten de zin af, dus voorbij het zinseinde kijken)
+    if (/^\D{0,25}?(?:\bi\.\s?p\.\s?v\b|\bin plaats van\b)/.test(text.slice(timeEnd, timeEnd + 45))) continue;
     // Verhuur alleen in de aanloop tot en met de tijd en vlak erna ("vertrek voor 10:00 (chalets)"), niet verderop in de
     // zin: "de plaats vóór 11.30 uur vrij te maken op de vertrekdag, de lodges vóór 10.00 uur" gaat over de plaats. Een
     // uitzondering erna ("vertrek voor 12.00 uur (bij safaritenten 11:00)") gaat niet over de kampeerplaats
@@ -1041,6 +1047,15 @@ export function arrivalDeparture(text: string, raw: string): Record<string, unkn
   }
 
   let conflict: string[] | undefined;
+  // Over welk deel van de site gaat de tekst vlak vóór een tijd? Het laatst genoemde woord in de 400 tekens ervoor
+  // beslist: een verhuurwoord ("hutjes", "vakantiewoning") of een kampeerwoord ("camper", "kampeermiddel", "tent")
+  const section = (index: number): "kamperen" | "verhuur" | undefined => {
+    const window = text.slice(Math.max(0, index - 400), index);
+    const last = (re: RegExp) => Math.max(-1, ...[...window.matchAll(new RegExp(re.source, "g"))].map((x) => x.index!));
+    const r = last(SECTION_RENTAL);
+    const p = last(SECTION_PITCH);
+    return r > p ? "verhuur" : p > r ? "kamperen" : undefined;
+  };
   const pick = (type: "in" | "out") => {
     const all = hits.filter((x) => x.type === type && !x.cond);
     const fee = all.some((x) => !x.late) ? all.filter((x) => !x.late) : all;
@@ -1050,6 +1065,11 @@ export function arrivalDeparture(text: string, raw: string): Record<string, unkn
     const tier = tiers.find((t) => t.length) ?? [];
     const times = [...new Set(tier.map((x) => x.time))];
     if (type === "out" && times.length > 1) {
+      // Twee tijden, de ene in het stuk over kamperen en de andere in het stuk over verhuur ("Voor de Hutjes: …
+      // uitchecken kan tot 11 uur", "De vakantiewoning … uitchecken voor 10.30 uur"): de kampeertijd geldt (backlog 51)
+      const camping = tier.filter((x) => section(x.index) === "kamperen");
+      const rest = tier.filter((x) => section(x.index) !== "verhuur");
+      if (camping.length && rest.length < tier.length && new Set(rest.map((x) => x.time)).size === 1) return camping[0];
       conflict = times.sort();
       return undefined;
     }
@@ -1068,6 +1088,10 @@ export function arrivalDeparture(text: string, raw: string): Record<string, unkn
       const inside = new RegExp(OUT_WORD.source).test(m[0]);
       const tail = lastOut < 0 ? "" : before.slice(lastOut);
       if ((lastOut < 0 && !inside) || ARRIVAL_WORD.test(tail) || EXCEPTION.test(tail + m[0])) continue;
+      // "tot" alleen met het vertrekwoord in dezelfde zin: "Uitchecken kan bij accomodaties tot 10:00 uur en voor
+      // kampeer-, camper- en tentplekken tot 12:00 uur" (backlog 51), niet "Hoe laat mag ik uitchecken? … Voor
+      // kampeerplaatsen kun je tot 12:00 uur uitchecken" op de pagina van een ander park
+      if (/\btot\s*\d{1,2}(?:[:.]\d{2})?\D*$/.test(m[0]) && !inside && Math.max(0, m.index! - 140) + lastOut < sentenceBounds(text, m.index!)[0]) continue;
       const hour = Number(m[2]);
       if (hour < 7 || hour > 14 || Number(m[3] ?? 0) > 59) continue;
       const near = text.slice(Math.max(0, m.index! - 60), m.index! + m[0].length + 30);
@@ -1218,6 +1242,10 @@ const ARRIVAL_WINDOW = new RegExp(
 // Smaller dan RENTAL: "melden bij de receptie" of "de slagboom" is geen verhuur
 const RENTAL_STAY =
   /\b(\w*chalets?|(?!(?:kampeer|camping|camper)\w*acc)\w*acc?om+odaties?|huurtent(en)?|stacaravans?|bungalows?|\w*lodges?|safaritent(en)?|glamping|hotel|kamers?|b&b|bed (?:&|and) breakfast|trekkershut(ten)?|groepshuis|groepsterrein|jamboreehuis|recreatiewoning(en)?|vakantiewoning(en)?|huurders?|vakantiehui(s|zen|sjes?)|appartement(en)?|tiny ?houses?|cottages?|huisjes?)\b/;
+// Kopjes en stukken van een site bij twee vertrektijden (backlog 51): "Voor de Hutjes:", "De vakantiewoning …" tegen
+// "camper ……… € 3,50", "kampeer-, camper- en tentplekken". "Camping" telt niet: dat woord staat ook in verhuurstukken.
+const SECTION_RENTAL = new RegExp(`${RENTAL_STAY.source}|\\bhut(?:je|jes|ten)\\b`);
+const SECTION_PITCH = /kampeer\w*|camper\w*|\btent(?:en|plek\w*|pla\w*)?\b|\b(?:toer)?caravans?\b|standpla\w*|staanpla\w*/;
 // Camping en verhuur in één opsomming: hoogstens drie woorden, dan een komma, "en", "&" of "/", dan hoogstens drie woorden
 const LIST_GAP = String.raw`(?:\s+\S+){0,3}?\s*(?:,|\ben\b|&|\/)\s*(?:\S+\s+){0,3}?`;
 const CAMPING_WORD = String.raw`\b(?:camping|kamperen|kampeer\w*)\b`;
