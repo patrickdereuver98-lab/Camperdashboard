@@ -13,7 +13,9 @@
     `/camperplaatsen/zeeland/middelburg`). Een eiland hoort bij een plek op ligging (rechthoek om het eiland), een
     plaats op de plaatsnaam van de plek
   - Vertrekgroep per provincie: `/uitslapers/<provincie>` (`/zonder-vertrektijd/<provincie>` stuurt door, README 152)
-  - Drempel: pas vanaf 3 gepubliceerde plekken een indexeerbare pagina met plek in de sitemap. Daaronder bestaat de
+  - Drempel: pas vanaf 3 gepubliceerde plekken een indexeerbare pagina met plek in de sitemap; een plaats of eiland
+    heeft daarnaast minstens 2 plekken met een bekende vertrektijd nodig (10 december 2026, besluit Patrick, backlog 52;
+    36 van 284 pagina's vielen af, 308 → 272 in de sitemap). Daaronder bestaat de
     pagina wel (links blijven werken als het aantal even zakt), met `noindex, follow`. Een plaats zonder plekken of
     een onbekende provincie geeft "Niet gevonden"
 - Gedeelde zoekopdracht: `/zoeken?...`, `/uitslapers?...` of `/overige-plekken?...` (alle

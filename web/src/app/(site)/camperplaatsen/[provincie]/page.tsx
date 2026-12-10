@@ -12,7 +12,7 @@ import {
   countsOf,
   departurePath,
   DEPARTURE_SEO,
-  indexable,
+  indexableArea,
   inGroup,
   itemListLd,
   nl,
@@ -55,7 +55,7 @@ export default async function ProvincePage({ params }: PageProps<"/camperplaatse
   const ranked = rankForLanding(places);
   const shown = ranked.slice(0, SHOWN);
   const areas = areasIn(all, prov);
-  const islands = areas.filter((a) => a.kind === "eiland" && indexable(a.places.length));
+  const islands = areas.filter((a) => a.kind === "eiland" && indexableArea(a.places));
   const towns = areas.filter((a) => a.kind === "plaats").sort((a, b) => a.name.localeCompare(b.name, "nl"));
   const groups = (Object.keys(DEPARTURE_SEO) as SeoDeparture[]).filter((g) => inGroup(places, g).length > 0);
   const intro = areaIntro(`in ${prov}`, c);
@@ -90,7 +90,7 @@ export default async function ProvincePage({ params }: PageProps<"/camperplaatse
       <LinkChips
         title="Op plaatsnaam"
         links={towns.map((a) => {
-          if (indexable(a.places.length)) return { href: areaPath(prov, a.slug), label: `${a.name} (${nl(a.places.length)})` };
+          if (indexableArea(a.places)) return { href: areaPath(prov, a.slug), label: `${a.name} (${nl(a.places.length)})` };
           const p = a.places[0];
           return { href: searchHref({ where: a.name, center: { lat: p.lat, lng: p.lng }, radiusKm: 10 }), label: a.name };
         })}

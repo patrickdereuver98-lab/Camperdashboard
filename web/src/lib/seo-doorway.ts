@@ -1,6 +1,6 @@
 // Doorway-meting (backlog 44): hoe dun zijn de indexeerbare landingspagina's? Puur en zonder Next.js, zodat
 // `scripts/seo-doorway.ts` en `tests/seo-doorway.test.ts` hetzelfde gebruiken als de sitemap.
-import { areaPath, areasIn, departurePath, DEPARTURE_SEO, indexable, inGroup, provinceSlug, type SeoDeparture } from "./seo-pages";
+import { areaPath, areasIn, departurePath, DEPARTURE_SEO, indexable, indexableArea, inGroup, MIN_KNOWN_DEPARTURE, provinceSlug, type SeoDeparture } from "./seo-pages";
 import { departureKind } from "./search";
 import { PROVINCES, type PlaceSummary } from "./types";
 
@@ -18,7 +18,7 @@ export interface LandingRow {
   priced: number;
   priceMin?: number;
   priceMax?: number;
-  /** Staat de pagina volgens MIN_PLACES in de sitemap? Provinciepagina's staan er altijd in. */
+  /** Staat de pagina in de sitemap (MIN_PLACES, bij plaatsen en eilanden ook MIN_KNOWN_DEPARTURE)? Provinciepagina's staan er altijd in. */
   inSitemap: boolean;
 }
 
@@ -47,7 +47,7 @@ export function landingRows(all: PlaceSummary[]): LandingRow[] {
       const list = inGroup(inProv, g);
       out.push(row("uitslapers", departurePath(g, prov), `${DEPARTURE_SEO[g].short} in ${prov}`, list, indexable(list.length)));
     }
-    for (const a of areasIn(all, prov)) out.push(row(a.kind, areaPath(prov, a.slug), `${a.name} (${prov})`, a.places, indexable(a.places.length)));
+    for (const a of areasIn(all, prov)) out.push(row(a.kind, areaPath(prov, a.slug), `${a.name} (${prov})`, a.places, indexableArea(a.places)));
   }
   return out;
 }
@@ -58,7 +58,11 @@ export function drempelEffect(rows: LandingRow[], drempels: number[]): { drempel
   return drempels.map((drempel) => {
     const perSoort = Object.fromEntries(kinds.map((k) => [k, 0])) as Record<LandingKind, number>;
     // Provinciepagina's blijven altijd in de sitemap (twaalf vaste pagina's), de drempel geldt voor de rest
-    for (const r of rows) if (r.kind === "provincie" || r.places >= drempel) perSoort[r.kind]++;
+    // Plaatsen en eilanden hebben daarnaast MIN_KNOWN_DEPARTURE bekende vertrektijden nodig (backlog 52)
+    for (const r of rows) {
+      const gebiedOk = r.kind === "plaats" || r.kind === "eiland" ? r.knownDeparture >= MIN_KNOWN_DEPARTURE : true;
+      if (r.kind === "provincie" || (r.places >= drempel && gebiedOk)) perSoort[r.kind]++;
+    }
     return { drempel, perSoort, totaal: kinds.reduce((s, k) => s + perSoort[k], 0) };
   });
 }

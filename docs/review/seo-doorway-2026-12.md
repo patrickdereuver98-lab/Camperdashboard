@@ -51,7 +51,14 @@ juist de pagina's weg waar het kernfeit ontbreekt. Een drempel van 4 plekken met
 
 Zie de tabel onderaan: de dunste indexeerbare pagina's hebben 3 plekken, waarvan er 0 of 1 een bekende vertrektijd heeft.
 
-## Voorstel (niet doorgevoerd)
+## Besluit en uitvoering (10 december, 14:35 UTC)
+
+Patrick zei ja op punt 2 hieronder. Gebouwd als `indexableArea()` in `web/src/lib/seo-pages.ts` (`MIN_KNOWN_DEPARTURE = 2`): plaats- en
+eilandpagina's met minder dan 2 plekken met bekende vertrektijd staan op `noindex, follow` en niet in de sitemap, ook niet in
+de interne lijsten. De 36 pagina's gaan eruit, 308 → 272 in de sitemap (`seo-doorway.ts` geeft hetzelfde aantal). Provincie- en
+Uitslapers-pagina's veranderen niet. Zodra er een bekende vertrektijd bij komt, is de pagina vanzelf weer indexeerbaar.
+
+## Voorstel (was niet doorgevoerd, punt 2 nu wel)
 
 1. **`MIN_PLACES` blijft 3 tot er meetgegevens zijn.** Er is nog geen Search Console (het domein wijst niet naar Vercel, P1),
    dus we weten niet welke van deze pagina's Google indexeert of afwijst. Een hogere drempel zonder die gegevens is een gok.

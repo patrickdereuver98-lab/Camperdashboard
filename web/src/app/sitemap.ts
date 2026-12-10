@@ -3,7 +3,7 @@ import { SITE_URL } from "@/lib/env";
 import { getLastUpdate, getSlugs, getSummaries } from "@/lib/places";
 import { isIncomplete } from "@/lib/place-status";
 import { PROVINCES } from "@/lib/types";
-import { areaPath, areasIn, departurePath, DEPARTURE_SEO, indexable, inGroup, lastModifiedOf, provinceSlug, type SeoDeparture } from "@/lib/seo-pages";
+import { areaPath, areasIn, departurePath, DEPARTURE_SEO, indexable, indexableArea, inGroup, lastModifiedOf, provinceSlug, type SeoDeparture } from "@/lib/seo-pages";
 
 /** Pagina's met een lijst plekken: die veranderen mee met de data, dus `lastModified` = de laatste update */
 const LISTS = ["", "/zoeken", "/uitslapers", "/overige-plekken"];
@@ -32,7 +32,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const prov of PROVINCES) {
     const inProv = all.filter((p) => p.province === prov);
     for (const g of Object.keys(DEPARTURE_SEO) as SeoDeparture[]) if (indexable(inGroup(inProv, g).length)) landing.push(departurePath(g, prov));
-    for (const a of areasIn(all, prov)) if (indexable(a.places.length)) landing.push(areaPath(prov, a.slug));
+    for (const a of areasIn(all, prov)) if (indexableArea(a.places)) landing.push(areaPath(prov, a.slug));
   }
   return [
     ...LISTS.map((path) => ({ url: `${SITE_URL}${path}`, lastModified })),
