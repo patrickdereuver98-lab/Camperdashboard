@@ -20,11 +20,11 @@ test("sitePath laat andere paden ongemoeid", () => {
 
 test("kop en tabbalk lezen het pad via sitePath (anders #418 op de start)", () => {
   const src = readFileSync(new URL("../src/components/chrome.tsx", import.meta.url), "utf8");
-  assert.match(src, /<HeaderView pathname=\{sitePath\(usePathname\(\)\)\} \/>/);
-  assert.match(src, /<TabBarView pathname=\{sitePath\(usePathname\(\)\)\} \/>/);
+  assert.match(src, /<HeaderView\s+pathname=\{\s*sitePath\(\s*usePathname\(\s*\)\s*\)\s*\}/);
+  assert.match(src, /<TabBarView\s+pathname=\{\s*sitePath\(\s*usePathname\(\s*\)\s*\)\s*\}/);
 });
 
 test("de start heeft een vaste canonical /", () => {
   const src = readFileSync(new URL("../src/app/(site)/page.tsx", import.meta.url), "utf8");
-  assert.match(src, /alternates:\s*\{\s*canonical:\s*"\/"\s*\}/);
+  assert.match(src, /alternates:\s*\{\s*canonical:\s*["\x27]\/["\x27],?\s*\}/);
 });
