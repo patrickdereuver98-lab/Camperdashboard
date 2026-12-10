@@ -413,6 +413,12 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   `20261209110000_toeslagen_niet_stil_wissen.sql`: vindt een lezing nog een prijs maar geen enkele toeslag meer, dan
   blijven de toeslagen en wordt het wissen een voorstel in de Triage Inbox (herbouwtest `14_toeslagen_niet_stil_wissen`).
   Migratie live na samenvoegen. 🟡
+- Serverfouten van 9 december (T3, backlog 37, 10 december): de 12 resume-meldingen en 3 chunkfouten in `app_logs`
+  kwamen van lab-metingen van bouwers op een lokale server met live data, niet van productie (tijden naast uitrollen en
+  sessies in het [verslag](../advies-server-fouten-2026-12.md)). `onRequestError` meldt nu alleen op een uitrol van
+  Vercel en zet `omgeving` (production of preview) in de context; `reportError` meldt niets vanaf localhost
+  (`web/src/lib/foutmelding.ts`, `tests/foutmelding.test.ts`). Geen databasewijziging. Vervolg: React-fout #418 op de
+  start (backlog 50). 🟡
 - D2 Stil leeskanaal binnen uren zien (sprintplan D2, LANCERING 1.4, rest van R64; 10 december): `web_last` was niet
   per kanaal, want `apply_stealth` vinkt via `apply_scrape` ook `scrape_queue` af (live: `web_last` en `stealth_last`
   op dezelfde microseconde; de gewone lezer las zelf voor het laatst op 8 december 09:37). Nieuwe hulpfunctie
