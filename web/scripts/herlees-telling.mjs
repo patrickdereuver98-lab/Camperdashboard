@@ -33,7 +33,7 @@ export function tellingSql(tabel) {
   const voor = VELDEN.map((f) => `'${f}', to_jsonb(b.${f})`).join(", ");
   const na = VELDEN.map((f) => `'${f}', to_jsonb(p.${f})`).join(", ");
   return `select b.place_id, p.slug,
-       lower(regexp_replace(coalesce(p.website, ''), '^[a-z]+://(www\\.)?([^/:?#]+).*$', '\\2', 'i')) as bron,
+       lower(regexp_replace(coalesce(p.website, ''), '^([a-z]+://)?(www\\.)?([^/:?#]+).*$', '\\3', 'i')) as bron,
        b.reason, b.status as status_voor, p.status as status_na,
        jsonb_build_object(${voor}) as voor,
        jsonb_build_object(${na}) as na,
@@ -204,7 +204,10 @@ export function perPlek(rijen) {
   const rang = (/** @type {string} */ u) =>
     u === "nog niet gelezen" ? 3 : u.startsWith("fout:") ? 2 : u === "gelezen, geen nieuw kernfeit" ? 1 : 0;
   regels.sort((x, y) => rang(x.u) - rang(y.u) || (x.r.slug ?? x.r.place_id).localeCompare(y.r.slug ?? y.r.place_id));
-  const cel = (/** @type {string} */ t) => t.replaceAll("|", "\\|").replaceAll("\n", " ");
+  const cel = (/** @type {string} */ t) => {
+    const k = t.replaceAll("\n", " ").replaceAll("`", "'");
+    return (k.length > 160 ? `${k.slice(0, 159)}…` : k).replaceAll("\\", "\\\\").replaceAll("|", "\\|");
+  };
   return [
     "| Plek | Bron | Uitkomst |",
     "|---|---|---|",

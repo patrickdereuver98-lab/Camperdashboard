@@ -27,6 +27,7 @@ test("tellingSql: alleen een tabel private.herlees_jjjjmmdd, geen contactvelden"
   assert.match(sql, /as wis_vooraf/);
   assert.match(sql, /p\.slug/);
   assert.match(sql, /as bron/);
+  assert.ok(sql.includes(String.raw`'^([a-z]+://)?(www\.)?([^/:?#]+).*$', '\3'`), "schema optioneel, domein zonder www");
   assert.doesNotMatch(sql, /email|phone/);
   assert.throws(() => tellingSql("public.places"), /Ongeldige tabel/);
   assert.throws(() => tellingSql("private.herlees_20261209; drop table x"), /Ongeldige tabel/);
@@ -122,4 +123,7 @@ test("perPlek: tabel met bron, wijzigingen eerst, | in een cel ontsnapt", () => 
   assert.equal(tabel[3], "| `bb-niets` | b.nl | gelezen, geen nieuw kernfeit |");
   assert.equal(tabel[4], "| `aa-fout` | – | fout: 403 \\| geblokkeerd |");
   assert.equal(tabel[5], "| `zz-open` | a.nl | nog niet gelezen |");
+  const lang = perPlek([rij({ slug: "x", fout: `a\\b \`c\` ${"z".repeat(200)}` })]).split("\n")[2];
+  assert.match(lang, /fout: a\\\\b 'c' z+…/);
+  assert.ok(lang.length < 200);
 });
