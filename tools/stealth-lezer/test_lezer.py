@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-from lezer import GithubToken, HostClock, Pipeline, home_candidates, is_login_wall, robots_disallows, sitemaps_from_robots
+from lezer import GithubToken, HostClock, Pipeline, fetch_sitemaps, home_candidates, is_login_wall, robots_disallows, sitemaps_from_robots
 
 
 def test_wachttijd_per_host():
@@ -80,6 +80,64 @@ def test_uitvoer_voor_de_workflow(tmp_path, monkeypatch):
     assert out.read_text() == "meer=true\n"
     monkeypatch.delenv("GITHUB_OUTPUT")
     lezer.write_output("meer", "false")  # buiten GitHub: niets
+
+
+def _sitemaps(files):
+    calls = []
+
+    def get(url):
+        calls.append(url)
+        if url not in files:
+            return 404, "text/html", b""
+        return 200, "application/xml", files[url].encode()
+
+    return get, calls
+
+
+def test_sitemap_index_volgt_de_onderliggende_paginas_eerst():
+    """Backlog 53 (De Stamhoeve): een index geeft zelf geen pagina's; de page-sitemap eronder wel."""
+    index = (
+        "<sitemapindex><sitemap><loc>https://www.stamhoeve.nl/post-sitemap.xml</loc></sitemap>"
+        "<sitemap><loc>https://www.stamhoeve.nl/page-sitemap.xml</loc></sitemap></sitemapindex>"
+    )
+    pages = "<urlset><url><loc>https://www.stamhoeve.nl/veelgestelde-vragen/</loc></url></urlset>"
+    get, calls = _sitemaps({
+        "https://www.stamhoeve.nl/sitemap_index.xml": index,
+        "https://www.stamhoeve.nl/page-sitemap.xml": pages,
+        "https://www.stamhoeve.nl/post-sitemap.xml": "<urlset></urlset>",
+    })
+    xmls = fetch_sitemaps(get, "https://www.stamhoeve.nl", "Sitemap: https://www.stamhoeve.nl/sitemap_index.xml")
+    assert any("veelgestelde-vragen" in x for x in xmls)
+    # robots.txt gaf een sitemap: /sitemap.xml niet ook nog; pagina's vóór berichten
+    assert calls == [
+        "https://www.stamhoeve.nl/sitemap_index.xml",
+        "https://www.stamhoeve.nl/page-sitemap.xml",
+        "https://www.stamhoeve.nl/post-sitemap.xml",
+    ]
+
+
+def test_sitemap_zonder_robots_en_hoogstens_vier():
+    subs = "".join(f"<sitemap><loc>https://camping.nl/s{i}-page.xml</loc></sitemap>" for i in range(9))
+    get, calls = _sitemaps({"https://camping.nl/sitemap.xml": f"<sitemapindex>{subs}</sitemapindex>"})
+    fetch_sitemaps(get, "https://camping.nl", "")
+    assert calls[0] == "https://camping.nl/sitemap.xml" and len(calls) == 4
+
+
+def test_sitemap_uit_robots_kapot_dan_toch_sitemap_xml():
+    get, calls = _sitemaps({"https://camping.nl/sitemap.xml": "<urlset><url><loc>https://camping.nl/faq</loc></url></urlset>"})
+    xmls = fetch_sitemaps(get, "https://camping.nl", "Sitemap: https://camping.nl/weg.xml")
+    assert calls == ["https://camping.nl/weg.xml", "https://camping.nl/sitemap.xml"] and len(xmls) == 1
+
+
+def test_sitemap_429_stopt_de_plek():
+    import pytest
+    from lezer import TooManyRequests
+
+    def get(url):
+        raise TooManyRequests("429")
+
+    with pytest.raises(TooManyRequests):
+        fetch_sitemaps(get, "https://camping.nl", "")
 
 
 def test_403_en_5xx_tellen_als_mislukt():

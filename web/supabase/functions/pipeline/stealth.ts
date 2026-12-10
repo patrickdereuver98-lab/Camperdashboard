@@ -6,7 +6,7 @@
 //   3. stealth_deeper → gelezen pagina's in, tweede laag en PDF-links uit
 //   4. stealth_apply  → alle pagina's in, extractie en apply_stealth
 
-import { addExtraPages, deeperLinks, extractLinks, MAX_PDFS, needsSitemap, onePage, parseSitemap, pdfLinks, pdfMax, rankLinks } from "./pages.ts";
+import { addExtraPages, deeperLinks, extractLinks, FOCUS_SUBPAGES, type Link, MAX_PDFS, needsSitemap, onePage, parseSitemap, pdfLinks, pdfMax, rankLinks, SUBPAGES } from "./pages.ts";
 
 /** Hoogstens 7 subpagina's per site per ronde (bronnenbeleid §3a), plus de startpagina en 2 PDF's */
 export const STEALTH_SUBPAGES = 7;
@@ -17,15 +17,43 @@ export const STEALTH_PAGE_CHARS = 1_200_000;
 
 export type StealthPlan = { links: number; picked: string[]; wantSitemap: boolean };
 
-/** Subpagina's van de eerste laag. Zonder bruikbare links vraagt de lezer de sitemap op en roept dit opnieuw aan. */
+const path = (u: string) => decodeURIComponent(new URL(u).pathname);
+
+/**
+ * Zit er een pagina tussen waar de vertrektijd bijna altijd staat (aankomst en vertrek, huisregels, reglement, FAQ)?
+ * Zo niet, dan staat die pagina vaak alleen in de sitemap. Boscamping Appelscha (backlog 53): het menu (30 links, in
+ * JavaScript) wijst alleen naar "laatste informatie … groepsaccommodatie"; de pagina met "de kampeerplek om 11:30u weer
+ * te verlaten" staat alleen in de sitemap. De gewone scraper zag geen menu en las de sitemap wél.
+ */
+export function hasStrongPage(picked: string[], links: Link[], focus = false): boolean {
+  const strong = (focus ? FOCUS_SUBPAGES : SUBPAGES).slice(0, 2).map((s) => s.re);
+  const text = new Map(links.map((l) => [l.url, l.text]));
+  return picked.some((u) => strong.some((re) => re.test(path(u)) || re.test(text.get(u) ?? "")));
+}
+
+/** Algemene voorwaarden en dergelijke: bij een plek zonder vertrekregel staan ze al bovenaan (FOCUS_SUBPAGES) */
+const TERMS = FOCUS_SUBPAGES[0].re;
+
+/**
+ * Subpagina's van de eerste laag. Zonder bruikbare links, of zonder pagina waar de vertrektijd bijna altijd staat,
+ * vraagt de lezer de sitemap op (bij een sitemap-index ook de onderliggende) en roept dit opnieuw aan.
+ */
 export function stealthPlan(home: URL, html: string, sitemaps: string[] = [], focus = false): StealthPlan {
   const links = extractLinks(html, home);
   let picked = rankLinks(links, home, undefined, focus);
   const single = onePage(html) && links.length <= 2;
-  const weak = needsSitemap(picked);
+  const weak = needsSitemap(picked) || !hasStrongPage(picked, links, focus);
   const fromSitemap = sitemaps.flatMap((xml) => parseSitemap(xml).pages).map((url) => ({ url, text: "" }));
   if (weak && fromSitemap.length) picked = rankLinks([...links, ...fromSitemap], home, undefined, focus);
+  const ranked = picked.length;
   picked = addExtraPages(picked, links, home, needsSitemap(picked), single);
+  // De eigen pagina's van een kleine site komen na de herkende, en de lezer leest er maar 5. Voorwaarden eerst: bij
+  // Mini-Camping Victoria (backlog 53) stond "uitchecken dient uiterlijk om 11:00 uur" alleen in de algemene
+  // voorwaarden, de zesde link in het menu. De gewone scraper leest tot 10 pagina's en had hem wel.
+  const own = new Map(links.map((l) => [l.url, l.text]));
+  const terms = (u: string) => own.has(u) && (TERMS.test(path(u)) || TERMS.test(own.get(u) ?? ""));
+  const extra = picked.slice(ranked);
+  picked = [...picked.slice(0, ranked), ...extra.filter(terms), ...extra.filter((u) => !terms(u))];
   return { links: links.length, picked: picked.slice(0, STEALTH_FIRST), wantSitemap: weak && !sitemaps.length && !single };
 }
 

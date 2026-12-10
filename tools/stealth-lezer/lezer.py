@@ -115,6 +115,54 @@ def sitemaps_from_robots(robots: str) -> list[str]:
     return re.findall(r"^\s*sitemap:\s*(\S+)", robots, re.I | re.M)
 
 
+SITEMAP_FETCHES = 4  # zoals sitemapPages in pipeline/index.ts: hoogstens vier sitemaps per site
+
+
+def fetch_sitemaps(get, origin: str, robots: str, limit: int = SITEMAP_FETCHES) -> list[str]:
+    """Sitemaps uit robots.txt (anders /sitemap.xml); bij een sitemap-index ook de onderliggende, die met pagina's eerst.
+
+    `get(url)` geeft (status, content-type, body). Zonder de onderliggende sitemaps gaf een index (Yoast, WordPress,
+    veel boekingssystemen) geen enkele pagina: bij De Stamhoeve (backlog 53) stond de vertrekzin op
+    /veelgestelde-vragen/, die alleen in page-sitemap.xml onder sitemap_index.xml staat. /sitemap.xml proberen we alleen
+    als robots.txt niets bruikbaars gaf: meestal is het dezelfde index, en elk verzoek kost 5 seconden wachttijd.
+    """
+
+    def key(u: str) -> str:  # www. en zonder www. zijn dezelfde sitemap
+        return re.sub(r"^(https?://)www\.", r"\1", u)
+
+    fallback = urljoin(origin, "/sitemap.xml")
+    queue: list[str] = []
+    for u in [*(urljoin(origin, x) for x in sitemaps_from_robots(robots)), fallback]:
+        if key(u) not in {key(q) for q in queue}:
+            queue.append(u)
+    xmls: list[str] = []
+    fetched = 0
+    for url in queue:  # de lijst groeit tijdens het lopen met de sitemaps uit een index
+        if fetched >= limit:
+            break
+        if url == fallback and xmls:
+            continue
+        fetched += 1
+        try:
+            status, ctype, body = get(url)
+        except TooManyRequests:
+            raise
+        except Exception:  # noqa: BLE001 - een kapotte sitemap laat de plek niet mislukken
+            continue
+        if status != 200 or not re.search(r"xml|text/plain", ctype):
+            continue
+        xml = text(body)
+        if xml in xmls:
+            continue
+        xmls.append(xml)
+        if re.search(r"<sitemapindex", xml, re.I):
+            subs = [urljoin(url, m.replace("&amp;", "&")) for m in re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", xml, re.I)]
+            subs.sort(key=lambda u: not re.search(r"page|pagina", u, re.I))
+            known = {key(q) for q in queue}
+            queue.extend(u for u in subs if key(u) not in known)
+    return xmls
+
+
 OIDC_AUDIENCE = "vrijstaan-pipeline"
 OIDC_REUSE_S = 240  # tokens van GitHub zijn kort geldig; na 4 minuten een nieuw
 
@@ -244,16 +292,7 @@ def read_place(reader: Reader, pipe: Pipeline, place: dict) -> dict:
     focus = bool(place.get("focus"))
     plan = pipe.call("stealth_plan", home=home, html=html, focus=focus)
     if plan.get("wantSitemap"):
-        xmls = []
-        for sm in (sitemaps_from_robots(robots) + [urljoin(origin, "/sitemap.xml")])[:2]:
-            try:
-                status, ctype, body = reader.raw(urljoin(origin, sm))
-                if status == 200 and re.search(r"xml|text/plain", ctype):
-                    xmls.append(text(body))
-            except TooManyRequests:
-                raise
-            except Exception:  # noqa: BLE001
-                continue
+        xmls = fetch_sitemaps(reader.raw, origin, robots)
         if xmls:
             plan = pipe.call("stealth_plan", home=home, html=html, sitemaps=xmls, focus=focus)
 
