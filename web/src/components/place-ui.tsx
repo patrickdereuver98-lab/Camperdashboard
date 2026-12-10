@@ -106,9 +106,9 @@ export function PlacePhoto({
   const pos = /\babsolute\b/.test(className) ? "" : "relative";
   // Volgende bron proberen; als alle bronnen op zijn, valt de foto af (tekening of volgende foto)
   const fail = useCallback(() => {
-    if (phoneSrc && ref.current?.currentSrc === phoneSrc) setPhoneFailed(true);
+    if (!phoneFailed && phoneSrc && ref.current?.currentSrc === phoneSrc) setPhoneFailed(true);
     else setStage((s) => s + 1);
-  }, [phoneSrc]);
+  }, [phoneSrc, phoneFailed]);
   const exhausted = sources.length > 0 && stage >= sources.length;
   useEffect(() => {
     if (exhausted) onFail?.();

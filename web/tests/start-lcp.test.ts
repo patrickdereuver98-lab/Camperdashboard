@@ -47,6 +47,6 @@ test("PlacePhoto wacht binnen DeferPhotos, behalve met eager", () => {
 });
 
 test("mislukt de telefoonversie, dan eerst de gewone versie, niet meteen het origineel", () => {
-  assert.match(ui, /ref\.current\?\.currentSrc === phoneSrc\) setPhoneFailed\(true\)/);
+  assert.match(ui, /!phoneFailed && phoneSrc && ref\.current\?\.currentSrc === phoneSrc\) setPhoneFailed\(true\)/);
   assert.match(ui, /stage === 0 && phoneSrc && !phoneFailed && <source/);
 });
