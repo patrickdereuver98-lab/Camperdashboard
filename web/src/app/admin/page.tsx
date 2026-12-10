@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/icons";
 import { AutopilotZone } from "./autopilot";
+import { GroeiZone } from "./groei-zone";
 import { LanceringZone } from "./lancering";
 import { PlekkenZone } from "./plekken-zone";
 import { SupportZone } from "./support-zone";
@@ -19,7 +20,7 @@ import { ErrorNote, secondary, useDashboard } from "./ui";
  *
  * A1 (sprintplan 8 december): één kop met begroeting, datum en de stand, de statusbalk (A2) en daaronder zeven zones in
  * een vaste volgorde (`ZONES` in src/lib/admin-kop.ts). A3 tot en met A7 vullen de zones verder (A3: plekken-zone.tsx,
- * A4: support-zone.tsx, A6: lancering.tsx).
+ * A4: support-zone.tsx, A6: lancering.tsx, A7: groei-zone.tsx).
  */
 
 type Queue = { key: string; count: number; oldest: string | null };
@@ -322,15 +323,8 @@ export default function Overzicht() {
           </Zone>
 
           <Zone id="groei">
-            <Panel title="Bezoek en vindbaarheid">
-              <p className="px-4 pt-3 text-sm text-ink-2">
-                De cijfers over bezoek komen alleen van bezoekers die toestemming gaven. Search Console volgt zodra het domein er is.
-              </p>
-              <ul className="mt-2 divide-y divide-line border-t border-line">
-                <ZoneLink href="/admin/statistieken" label="Statistieken" hint="Bezoek en zoekopdrachten per dag" />
-                <ZoneLink href="/admin/marketing" label="Marketing" hint="Bronnen, content en campagnes" />
-              </ul>
-            </Panel>
+            {/* A7: bezoek, zoekopdrachten, doorkliks en routes met de vorige periode ernaast (admin_groei) */}
+            <GroeiZone />
           </Zone>
 
           <Zone id="updates">
