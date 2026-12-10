@@ -218,7 +218,7 @@ export default async function Home() {
                 Plek aanmelden
               </Link>
               <Link href="/doe-mee" className="flex h-11 items-center justify-center font-semibold text-forest hover:underline">
-                Weet je een vertrektijd? Doe mee
+                Vertrektijd doorgeven
               </Link>
             </div>
           </div>

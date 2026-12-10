@@ -124,7 +124,7 @@ export function ExpensesPanel({
           </label>
           {err && <p id="uitgave-fout" role="alert" className="rounded-lg bg-alert-tint px-3 py-2 text-alert">{err}</p>}
           <div className="flex gap-2">
-            <button type="submit" className="h-11 flex-1 rounded-md bg-forest font-semibold text-on-forest">Opslaan</button>
+            <button type="submit" className="h-11 flex-1 rounded-md bg-forest font-semibold text-on-forest">Toevoegen</button>
             <button type="button" onClick={() => setOpen(false)} className="h-11 rounded-md px-4 font-semibold">Annuleren</button>
           </div>
         </form>
