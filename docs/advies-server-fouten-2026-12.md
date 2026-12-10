@@ -73,3 +73,21 @@ rendered HTML didn't match the client"), op 390 en 1.440 px, met en zonder cooki
 uitslapers, Mijn reis, Dichtbij en de plekpagina's niet. Lokaal (offline build met `next start`, en `next dev` met
 live data) komt hij niet voor. Die fout komt niet in `app_logs` (React herstelt hem zelf; `error.tsx` vangt hem niet)
 en kan de LCP van de start raken, omdat React dan een deel opnieuw tekent. Nieuw in de backlog als taak 50.
+
+## Oorzaak van #418 op de start (backlog 50, 10 december 2026)
+
+Gevonden op productie, niet lokaal: met het Chrome-debugprotocol pauzeren op de uitzondering die React bij een
+hydratiefout gooit (#519) en dan de fiber uitlezen. De fout zat in de tabbalk onderaan: de browser wilde bij de link
+"Start" het actieve streepje (`span.bg-forest` in `nav` > `li[/]`) tekenen, de HTML van de server had het niet. In die
+HTML heeft geen enkele link `aria-current="page"`, en de canonical van de start is `https://vrijstaan.nl/index`.
+
+Verklaring: Vercel ververst de prerender van de start op de achtergrond onder de naam `/index`. `usePathname()` geeft
+dan op de server `/index` en in de browser `/`. Lokaal (`next start`) heet de start gewoon `/`, daarom zag geen lokale
+meting het. De preview van `acceptatie` had hetzelfde (canonical `/index`, #418 op 1.440 px). `/index` antwoordt op
+productie ook met 200, dus Google kreeg via de canonical een tweede adres voor de start.
+
+Fix: `sitePath()` (`web/src/lib/site-path.ts`) leest `/index` en `/index/` als `/` in de kop en de tabbalk, en de start
+heeft een vaste canonical `/` in plaats van `./` uit de layout. Test: `web/tests/site-path.test.ts`. De voettekst en
+de toast hangen niet van `/` af en zijn ongewijzigd. Controle na de doorzet: Playwright op `/` (390 en 1.440 px), 0 keer
+#418, en de canonical zonder `/index`.
+

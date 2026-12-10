@@ -419,6 +419,12 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   Vercel en zet `omgeving` (production of preview) in de context; `reportError` meldt niets vanaf localhost
   (`web/src/lib/foutmelding.ts`, `tests/foutmelding.test.ts`). Geen databasewijziging. Vervolg: React-fout #418 op de
   start (backlog 50). 🟡
+- React-fout #418 op de start (backlog 50, 10 december): Vercel ververst de prerender van de start onder de naam
+  `/index`. `usePathname()` gaf daar op de server `/index` en in de browser `/`, dus de server tekende de tabbalk zonder
+  het actieve tabje "Start" en de browser met (gevonden door op productie te pauzeren op de hydratiefout: `span` in
+  `nav` > `li[/]`). Dezelfde oorzaak gaf de start de canonical `https://vrijstaan.nl/index` (en `/index` antwoordt 200).
+  Fix: `sitePath()` (`web/src/lib/site-path.ts`) leest `/index` als `/` in kop en tabbalk, en de start heeft een vaste
+  canonical `/`. Test `tests/site-path.test.ts`. Geen databasewijziging. 🟡
 - Start onder LCP 2,5 s (T5, backlog 38, 10 december): op productie wachtte de foto van de eerste bestemmingstegel
   (3,7 tot 3,9 s) op 8 lazy-foto's die Chrome toch meteen ophaalt en een tweede foto met voorrang. Nu heeft alleen de
   eerste tegel voorrang; de andere tegels en de uitgelichte kaarten laden na `load` (`DeferPhotos`,

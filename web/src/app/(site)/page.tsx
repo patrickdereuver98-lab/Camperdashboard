@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { getStats, getSummaries } from "@/lib/places";
 import { departureKind, searchHref } from "@/lib/search";
@@ -12,6 +13,12 @@ import { Onboarding } from "@/components/deferred";
 import { InstallTip } from "@/components/install-tip";
 
 const nf = new Intl.NumberFormat("nl-NL");
+
+// Vaste canonical: "./" uit de layout werd op Vercel "/index", omdat de prerender van de start daar zo heet (backlog 50,
+// 10 december 2026; /index geeft ook 200, dus Google kreeg een tweede adres voor de start).
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export default async function Home() {
   const [stats, places] = await Promise.all([getStats(), getSummaries()]);
