@@ -585,3 +585,5 @@ Leidraad: [README, VrijStaan 2.0](README.md#vrijstaan-20---visie-strategie--toek
 - ✅ Start zonder blok "Hoe wil je staan?" (10 december 2026, besluit Patrick: "voegt niet veel toe"): de drie regels naar de vertrekpagina's zijn van de startpagina gehaald; "Vertrekken wanneer je wilt" en de filters op Zoeken blijven. Specs 03 en 04 en `docs/design.md` bijgewerkt. Geen plekken, migraties of data geraakt.
 
 - ✅ Pipeline Supabase-versie 83 (10 december 2026): parser 50 (twee vertrektijden: de kampeertijd kiezen, niet uit een veerboot of betaalde optie, #290), uitgerold met `web/scripts/deploy-pipeline.sh origin/acceptatie` op commit d8dd8fc. Droge proef op 3.387 teksten: 20 plekken anders, 0 gewist; geen plek van gepubliceerd naar concept.
+
+- ✅ Pipeline Supabase-versie 84 (10 december 2026): stealth-lezer leest de pagina met de vertrekzin (sitemap-index, sitemap zonder sterke pagina, voorwaarden; `safePath` bij een kapotte %-reeks; #296), uitgerold met `web/scripts/deploy-pipeline.sh origin/acceptatie` op commit 08bf8a6. Geen parserversie erbij. Na de uitrol 2.506 plekken gepubliceerd, ongewijzigd.
