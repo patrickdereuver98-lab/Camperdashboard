@@ -82,7 +82,7 @@ Als 16 tot en met 14 geblokkeerd zijn (zie hierboven): taak **15**, zoek zelf de
 | 29 | Beheer-redesign fase 7 (rollen) en A9: Support, Instellingen, Logs en Mission Control in dezelfde bouwstenen | `admin-redesign.md` fase 5 rest en 7 | P7 |
 | 30 | Beheerschermen opsplitsen: `admin/plekken/page.tsx` (531 regels) en `admin/mission-control/page.tsx` (513 regels) in laden, tonen en acties | `admin-redesign.md` probleem 5; gedrag blijft gelijk, tests groen | niets, wel pas na 26 |
 | 31 | B3: nieuwe plekken ontdekken (`plan-camperplaatsen-2026-12.md`): 134 concept-camperplaatsen, 472 OSM-objecten buiten de query, gemeenten als bron | Draft-PR #223 heeft de scripts en het verslag | P15 |
-| 32 | R75(d): bewaartermijnen voor `verwijderde_plekken`, `audit_log` en `admin_logs` voorstellen en bouwen (migratie, database-review, Patrick merget) | Staat sinds 8 december open in "Opgemerkt"; PRD: bewaartermijnen worden automatisch toegepast | niets, raakt persoonsgegevens: Patrick merget |
+| 32 | ✅ **Gebouwd 10 december (bouwer 05:00, draft-PR naar `acceptatie`): R75(d), bewaartermijnen.** `audit_log` 24 maanden; `verwijderde_plekken` na 6 maanden (einde blokkade) `gegevens` zonder e-mail, telefoon, adres, beheerder, foto's en bronnen, na 24 maanden weg; `admin_logs` had al een termijn in `ops_probe` (ok 30 dagen, rest 180), nu in de spec. Uitbreiding van `private.apply_retention()`, migratie `20261210050000_bewaartermijnen_beheer` (herbouwtest 16). **Na merge live zetten:** `web/scripts/sql.sh -f web/supabase/migrations/20261210050000_bewaartermijnen_beheer.sql` en registreren in `supabase_migrations.schema_migrations`. Termijnen gekozen naar `place_history` (24 maanden) en de blokkade van R68 (6 maanden); Patrick kan ze in de PR bijstellen | Review R75 | — |
 | 33 | C7: zachte 404 op onbekende slugs (HTTP 200 met `noindex` door Partial Prerendering) | README 49; gaat pas zinvol zodra het domein er is | P1 |
 | 34 | C2 en C3: elke publieke pagina nalopen met `vrijstaan-stijl` en de stijlgids (teksten, lege staten, 404, offline, donker) en de handmatige a11y-lijst van de vijf persona-reizen | Sprintplan C2 en C3; `site-sweep.spec.ts` en `a11y.spec.ts` dekken de machinecontrole al | start vóór 19 december |
 | 6 | 3.3 herhalen op een vaste machine (CI-runner) naast een oudere versie | Eerste meting van 8 december wijkt af door de meetomgeving ([verslag](lab-meting-2026-12-08.md)); raakt workflows | Patrick |
@@ -145,7 +145,7 @@ Als 16 tot en met 14 geblokkeerd zijn (zie hierboven): taak **15**, zoek zelf de
   daarom in de hoofdsessie. Duurzaam: de repo toevoegen aan de bronnen van de geplande taken (claude.ai, Routines).
 - **R75 rest** (uit de bouwer-run van 8 december): (b) wie de site-sleutel heeft kan per plek `place_contact`
   aanroepen (bulk kost nu 2.500 aanroepen in plaats van één; de gegevens staan sowieso openbaar op elke plekpagina);
-  (c) `snapshot.json` en de git-geschiedenis, zie P14 en taak 21; (d) bewaartermijnen, zie taak 32. Advisor-melding
+  (c) `snapshot.json` en de git-geschiedenis, zie P14 en taak 21; (d) bewaartermijnen, gebouwd in taak 32 (10 december). Advisor-melding
   `security_definer_view` op `places_beheer` is bewust (de voorwaarde `is_admin()` staat in de view).
 - **Eerder afgerond en uit deze lijst gehaald (9 december):** R75 (#241, beide migraties live, `anon` kan `email` en
   `phone` niet selecteren), R76 (#239, migratie live), R84 stockfoto's, R39 (SEO), fase 6 van het beheer, C.2 crons,

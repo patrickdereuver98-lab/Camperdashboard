@@ -32,7 +32,7 @@ jachthavens en bij restaurants. Dat is het grootste gat met Campercontact en par
    `caravan_site` zonder motorhome-tag en 11 parkeerplaatsen met `motorhome=yes`. Eerst per groep uitzoeken waarom ze er
    niet in staan (verwijderd met dode site, privé, buiten de query), dan de query of de regel aanpassen. Schatting: 10 tot
    70 erbij.
-4. **72 verwijderde camperplaatsen** (`private.verwijderde_plekken`, website dood). Niet blind terugzetten; alleen terug
+4. **72 verwijderde camperplaatsen** (`private.verwijderde_plekken`, website dood). Niet blind terugzetten; alleen terug Let op (bewaartermijn, taak 32): zes maanden na het verwijderen verdwijnen telefoon, e-mail, adres en bronnen uit `gegevens`; voor de eerste rijen is dat 1 mei 2027. Wat daarna terugkomt, moet die gegevens opnieuw uit een bron halen.
    als een tweede bron (gemeente, OSM met recente wijziging, eigenaar) laat zien dat de plek bestaat.
 
 ## Nieuwe bronnen (ontdekken)
