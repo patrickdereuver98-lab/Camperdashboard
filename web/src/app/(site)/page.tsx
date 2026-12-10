@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { getStats, getSummaries } from "@/lib/places";
 import { departureKind, searchHref } from "@/lib/search";
-import { pluralize } from "@/lib/format";
 import { PROVINCES, type PlaceSummary } from "@/lib/types";
 import { HomeSearch } from "@/components/home-search";
 import { Icon } from "@/components/icons";
@@ -13,8 +12,6 @@ import { Onboarding } from "@/components/deferred";
 import { InstallTip } from "@/components/install-tip";
 
 const nf = new Intl.NumberFormat("nl-NL");
-// Vaste donkere bostint voor tekst op het landschap, in licht én donker thema
-const TONE_TEXT = { forest: "text-forest", lake: "text-lake", neutral: "text-ink" } as const;
 
 export default async function Home() {
   const [stats, places] = await Promise.all([getStats(), getSummaries()]);
@@ -44,26 +41,6 @@ export default async function Home() {
   const provinces = [...PROVINCES].sort((a, b) => (stats.byProvince[b] ?? 0) - (stats.byProvince[a] ?? 0));
   const destinations = provinces.slice(0, 6).map((prov) => ({ prov, count: stats.byProvince[prov] ?? 0, covers: coversOf(prov) }));
 
-  // Kleur betekent iets (stijlgids §3, review R53): groen = geen vaste vertrektijd, blauw = uitslapers, "Alle" is neutraal
-  const ways: { href: string; title: string; text: string; count: number; sign: SignName; tone: "forest" | "lake" | "neutral" }[] = [
-    {
-      href: searchHref({ departure: "uitslapers" }),
-      title: "Voor uitslapers",
-      text: "Geen vaste vertrektijd, of pas om 12:00 of later weg.",
-      count: stats.freeDeparture + stats.lateCheckout,
-      sign: "clock",
-      tone: "forest",
-    },
-    {
-      href: "/zoeken",
-      title: "Alle camperplaatsen",
-      text: "Ook plekken waarvan we de vertrektijd nog niet weten.",
-      count: stats.total,
-      sign: "camper",
-      tone: "neutral",
-    },
-  ];
-
   const facilities: { href: string; sign: SignName; label: string; count: number }[] = [
     { href: searchHref({ openNow: true }), sign: "calendar", label: "Nu open", count: stats.openNow },
     { href: searchHref({ facilities: ["power"] }), sign: "power", label: "Met stroom", count: stats.power },
@@ -79,7 +56,7 @@ export default async function Home() {
         <h1 className="animate-rise font-display text-h1 font-semibold text-ink">
           Waar sta je vannacht?
         </h1>
-        {/* UI/UX-plan T2 (26 november 2026): de belofte in één zin; de aantallen staan bij "Hoe wil je staan?" */}
+        {/* UI/UX-plan T2 (26 november 2026): de belofte in één zin; */}
         {/* Op één regel vanaf sm (Patrick, 27 november 2026): "moet vertrekken" niet los op een tweede regel */}
         <p className="animate-rise mt-2 text-pretty text-ink-2 [animation-delay:60ms] sm:text-lg">
           Zoek een camperplaats voor vannacht. Zie meteen wanneer je moet vertrekken.
@@ -90,30 +67,6 @@ export default async function Home() {
         </div>
       </section>
       <InstallTip />
-
-      {/* Hoe wil je staan: het antwoord op de vraag in de kop, direct eronder (concept "Eén vraag") */}
-      <section aria-labelledby="hoe" className="mx-auto w-full max-w-6xl px-4 pt-8 sm:px-6 sm:pt-12">
-        <h2 id="hoe" className="font-display text-h2 font-semibold">Hoe wil je staan?</h2>
-        <ul className="mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface sm:grid sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-          {ways.map((w) => (
-            <li key={w.title}>
-              <Link href={w.href} className="group flex h-full min-h-19 items-center gap-3.5 px-3.5 py-3 hover:bg-sunken/50 sm:flex-col sm:items-start sm:gap-2 sm:px-5 sm:py-4">
-                {/* Lijnicoon zonder vlak (stijlgids §2), alleen op de telefoon links in de rij. Vanaf sm weg: schoner
-                    (Patrick, 8 december 2026) */}
-                <Sign name={w.sign} size={24} bare className={`sm:hidden ${TONE_TEXT[w.tone]}`} />
-                <span className="min-w-0 flex-1 sm:w-full">
-                  <span className="block font-semibold">{w.title}</span>
-                  <span className="mt-0.5 block text-sm text-ink-2">{w.text}</span>
-                </span>
-                <span className={`shrink-0 font-semibold tabular-nums sm:hidden ${TONE_TEXT[w.tone]}`}>{nf.format(w.count)}</span>
-                <span className={`hidden text-sm font-semibold tabular-nums sm:block ${TONE_TEXT[w.tone]}`}>
-                  {pluralize(w.count, "plek", "plekken")}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
 
       {/* Populaire bestemmingen met echte foto's */}
       <section className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 sm:pt-12">

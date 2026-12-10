@@ -5,7 +5,7 @@ import { Icon } from "./icons";
 
 /**
  * Startpagina (concept "Eén vraag", 29 oktober 2026): de hoofdactie is "Plekken bij mij in de buurt" in avondzon,
- * daaronder één zoekveld. De keuze voor vertrektijd staat in "Hoe wil je staan?" direct eronder.
+ * daaronder één zoekveld.
  */
 export function HomeSearch() {
   return (
@@ -16,7 +16,7 @@ export function HomeSearch() {
       >
         <Icon name="locate" size={22} /> Plekken bij mij in de buurt
       </Link>
-      {/* Eén regel: zoekveld en knop naast elkaar, zodat "Hoe wil je staan?" op de telefoon in beeld blijft */}
+      {/* Eén regel: zoekveld en knop naast elkaar */}
       <div className="min-w-0 flex-1">
         <DestinationSearch variant="bar" base={DEFAULT_FILTERS} />
       </div>
