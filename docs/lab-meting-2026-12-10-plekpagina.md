@@ -51,7 +51,7 @@ Gemeten op de build van acceptatie (10 december, 16:09 UTC, `.next/static/chunks
 | Foto (960 px) | 96 kB |
 
 Het bestand van de plekpagina zelf (`client.tsx`: galerij, review, meldformulier) is 16 kB gz, waarvan de review en het
-meldformulier (het enige wat pas bij een tik nodig is) ±8 kB. Opsplitsen daarvan spaart ±40 ms bij 1,6 Mbit/s: te weinig
+meldformulier (het enige wat pas bij een tik nodig is) naar schatting de helft, ±8 kB (niet los gemeten). Opsplitsen daarvan spaart ±40 ms bij 1,6 Mbit/s: te weinig
 om de lat te halen en het raakt een formulier met account en conceptopslag. Dat is waarom taak 54 eerst kiest.
 
 ## Voorstel
