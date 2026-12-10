@@ -58,6 +58,23 @@ const TICKETS = [
   { created_at: iso(12 * 24 * 60), subject: "Melding over anders: /plek/b", status: "wacht-op-klant", ticket_messages: [{ author: "support", internal: false }] },
 ];
 
+// A7: vorm van admin_groei op live (10 december, droge proef). 30 dagen begint vóór de eerste meting: geen vergelijking
+const leeg = { bezoeken: 0, weergaven: 0, zoekopdrachten: 0, websites: 0, gebeld: 0, routes: 0 };
+const GROEI = {
+  7: {
+    generated_at: iso(0), dagen: 7, grens: "2026-12-03T02:07:05Z", van: "2026-11-26T02:07:05Z",
+    eerste_meting: "2026-10-12T05:39:39Z",
+    nu: { ...leeg, bezoeken: 192, weergaven: 662 }, vorige: { ...leeg, bezoeken: 51, weergaven: 261 },
+    toestemming: { keuzes: 1, statistieken: 1 },
+  },
+  30: {
+    generated_at: iso(0), dagen: 30, grens: "2026-11-10T02:07:05Z", van: "2026-10-11T02:07:05Z",
+    eerste_meting: "2026-10-12T05:39:39Z",
+    nu: { ...leeg, bezoeken: 246, weergaven: 972, routes: 2 }, vorige: { ...leeg, bezoeken: 26, weergaven: 116, zoekopdrachten: 2, routes: 1 },
+    toestemming: { keuzes: 14, statistieken: 4 },
+  },
+} as const;
+
 const ZONES = ["Vandaag te doen", "Gezondheid", "Plekken", "Support", "Groei", "Updates", "Lancering"];
 
 test.describe("beheer: kop en zones", () => {
@@ -69,6 +86,7 @@ test.describe("beheer: kop en zones", () => {
     await page.route(`${SUPABASE}/rest/v1/rpc/admin_autopilot**`, (r) => r.fulfill({ json: { generated_at: iso(0), runs: [] } }));
     await page.route(`${SUPABASE}/rest/v1/rpc/admin_plekken_zone**`, (r) => r.fulfill({ json: PLEKKEN }));
     await page.route(`${SUPABASE}/rest/v1/tickets**`, (r) => r.fulfill({ json: TICKETS }));
+    await page.route(`${SUPABASE}/rest/v1/rpc/admin_groei**`, (r) => r.fulfill({ json: GROEI[(r.request().postDataJSON()?.p_days ?? 7) as 7 | 30] }));
   });
 
   test("kop met begroeting, datum en stand; zeven zones in vaste volgorde", async ({ page }) => {
@@ -162,6 +180,52 @@ test.describe("beheer: kop en zones", () => {
     await expect(zone).toContainText("De trend van de plekken is nog niet live in de database");
     await expect(zone).toContainText("Vertrekregel bekend");
     await expect(zone.getByRole("list", { name: "Plekken in getallen" })).toHaveCount(0);
+  });
+
+  test("Groei-zone: vijf getallen met de vorige periode, eerlijk zonder vergelijking", async ({ page }) => {
+    const dagen: number[] = [];
+    await page.route(`${SUPABASE}/rest/v1/rpc/admin_groei**`, (r) => {
+      const d = r.request().postDataJSON()?.p_days as 7 | 30;
+      dagen.push(d);
+      return r.fulfill({ json: GROEI[d] });
+    });
+    await page.goto("/admin");
+    const zone = page.getByRole("region", { name: "Groei" });
+    const tegels = zone.getByRole("list", { name: "Groei over de laatste 7 dagen" }).getByRole("link");
+    await expect(tegels).toHaveCount(5);
+    await expect(tegels.nth(0)).toContainText("Bezoeken");
+    await expect(tegels.nth(0)).toContainText("192");
+    await expect(tegels.nth(0)).toContainText("+141 (+276%) tegen de vorige 7 dagen (51)");
+    await expect(tegels.nth(3)).toContainText("Doorkliks");
+    await expect(tegels.nth(3)).toContainText("Gelijk aan de vorige 7 dagen");
+    await expect(zone).toContainText("Cookiebalk in deze periode: 1 van 1 keuze met statistieken aan.");
+    expect(dagen).toEqual([7]);
+
+    // 30 dagen: de vorige periode begint vóór de eerste meting, dus geen vergelijking (nooit een verzonnen 0)
+    await zone.getByRole("group", { name: "Periode voor de groeicijfers" }).getByRole("button", { name: "30 dagen" }).click();
+    const tegels30 = zone.getByRole("list", { name: "Groei over de laatste 30 dagen" }).getByRole("link");
+    await expect(tegels30.nth(0)).toContainText("246");
+    await expect(tegels30.nth(0)).toContainText("Geen vergelijking: gemeten sinds 12 oktober");
+    await expect(tegels30.nth(3)).toContainText("Geen vergelijking: gemeten sinds 7 november");
+    expect(dagen).toEqual([7, 30]);
+    await tegels30.nth(0).click();
+    await expect(page).toHaveURL(/\/admin\/statistieken$/);
+  });
+
+  test("Groei-zone: zonder bezoek een lege staat, zonder RPC de reden en de links", async ({ page }) => {
+    await page.route(`${SUPABASE}/rest/v1/rpc/admin_groei**`, (r) => r.fulfill({ json: { ...GROEI[7], nu: leeg, vorige: leeg, toestemming: { keuzes: 0, statistieken: 0 } } }));
+    await page.goto("/admin");
+    const zone = page.getByRole("region", { name: "Groei" });
+    await expect(zone).toContainText("Nog geen bezoek gemeten");
+    await expect(zone).toContainText("In de laatste 14 dagen is niets geteld.");
+    await expect(zone.getByRole("list", { name: /Groei over/ })).toHaveCount(0);
+
+    await page.route(`${SUPABASE}/rest/v1/rpc/admin_groei**`, (r) =>
+      r.fulfill({ status: 404, json: { code: "PGRST202", message: "Could not find the function public.admin_groei(p_days) in the schema cache" } }),
+    );
+    await page.reload();
+    await expect(zone).toContainText("De groeicijfers zijn nog niet live in de database (migratie 20261210030000).");
+    await expect(zone.getByRole("link", { name: /Statistieken/ })).toBeVisible();
   });
 
   test("Support-zone: per soort aantal en oudste, 'te laat' alleen bij meldingen", async ({ page }) => {
