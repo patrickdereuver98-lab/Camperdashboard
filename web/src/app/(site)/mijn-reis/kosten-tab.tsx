@@ -96,7 +96,7 @@ export function KostenTab({
           </div>
           <div className="flex justify-between">
             <dt className="text-ink-2">Brandstof*</dt>
-            <dd className="font-semibold">{fuel === null ? "–" : eur(fuel, true)}</dd>
+            <dd className={fuel === null ? "text-muted" : "font-semibold"}>{fuel === null ? "Onbekend" : eur(fuel, true)}</dd>
           </div>
           <div className="flex justify-between">
             <dt className="text-ink-2">Toeristenbelasting*</dt>

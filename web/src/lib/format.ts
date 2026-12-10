@@ -48,8 +48,13 @@ export function formatDuration(seconds: number): string {
   return rest ? `${h} u ${rest} min` : `${h} uur`;
 }
 
+/** Een aantal met een punt per duizendtal ("2.186"), zoals overal op de site */
+export function aantal(n: number) {
+  return new Intl.NumberFormat("nl-NL").format(n);
+}
+
 export function pluralize(n: number, one: string, many: string) {
-  return `${new Intl.NumberFormat("nl-NL").format(n)} ${n === 1 ? one : many}`;
+  return `${aantal(n)} ${n === 1 ? one : many}`;
 }
 
 /** Alleen het domein ("streejp.nl"): een pad als "/c" of "/nl/camperplaats" zegt een bezoeker niets */

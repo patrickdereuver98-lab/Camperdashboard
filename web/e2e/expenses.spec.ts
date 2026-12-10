@@ -15,13 +15,13 @@ test("uitgaven bijhouden in Mijn reis, naast de begroting", async ({ page }) => 
   await panel.getByRole("button", { name: "Brandstof" }).click();
   await panel.getByLabel("Bedrag in euro").fill("90");
   await panel.getByLabel("Liters (optioneel)").fill("50");
-  await panel.getByRole("button", { name: "Opslaan" }).click();
+  await panel.getByRole("button", { name: "Toevoegen", exact: true }).click();
 
   // Overnachting bij een stop
   await panel.getByRole("button", { name: "Uitgave" }).click();
   await panel.getByLabel("Bedrag in euro").fill("22,50");
   await panel.getByLabel("Bij welke stop (optioneel)").selectOption(a.slug);
-  await panel.getByRole("button", { name: "Opslaan" }).click();
+  await panel.getByRole("button", { name: "Toevoegen", exact: true }).click();
 
   const summary = panel.getByTestId("expense-summary");
   await expect(summary).toContainText("Uitgegeven");
@@ -45,6 +45,6 @@ test("uitgave zonder geldig bedrag wordt niet bewaard", async ({ page }) => {
   const panel = page.locator("section", { has: page.getByRole("heading", { name: "Uitgaven onderweg" }) });
   await panel.getByRole("button", { name: "Uitgave" }).click();
   await panel.getByLabel("Bedrag in euro").fill("0");
-  await panel.getByRole("button", { name: "Opslaan" }).click();
+  await panel.getByRole("button", { name: "Toevoegen", exact: true }).click();
   await expect(panel.getByRole("alert")).toContainText("Vul een bedrag in");
 });

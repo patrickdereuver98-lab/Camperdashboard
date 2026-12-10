@@ -240,7 +240,9 @@ Minder tegelijk in beeld, niet minder informatie. Per scherm:
 ## 12. Controle vóór elke push
 
 1. `npm run check` en `VRIJSTAAN_OFFLINE=1 npm run build` zijn schoon.
-2. Screenshot op iPhone-formaat (390 × 844), licht en donker, van elk gewijzigd scherm.
+2. Screenshot op iPhone-formaat (390 × 844), licht en donker, van elk gewijzigd scherm. `web/scripts/pagina-ronde.mjs`
+   maakt ze voor 390 en 1440 px en meet meteen kleine tekst, tikvlakken, zijwaarts schuiven, axe en huisstijltekens
+   (pagina-ronde 34a, 10 december 2026).
 3. Geen van de punten uit §2 komt voor (zoek in de diff op `border-2`, `rounded-[`, `transition-all`, `font-display`
    met andere fonts, emoji).
 4. Tekst nagelezen volgens `.claude/skills/vrijstaan-stijl` (geen gedachtestreepjes, geen verkooppraat).

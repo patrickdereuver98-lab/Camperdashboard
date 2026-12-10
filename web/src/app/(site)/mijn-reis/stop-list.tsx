@@ -407,9 +407,9 @@ export function StopItem({
           )}
           <div className="min-w-0 flex-1">
             {own ? (
-              <p className="truncate py-0.5 pr-10 font-display text-[1.0625rem] font-semibold sm:text-lg">{s.place.name}</p>
+              <p className="py-0.5 pr-10 font-display text-[1.0625rem] font-semibold break-words sm:text-lg">{s.place.name}</p>
             ) : (
-              <Link href={`/plek/${s.slug}`} className="-my-2 block truncate py-2.5 pr-10 font-display text-[1.0625rem] font-semibold hover:text-forest sm:text-lg">
+              <Link href={`/plek/${s.slug}`} className="-my-2 block py-2.5 pr-10 font-display text-[1.0625rem] font-semibold break-words hover:text-forest sm:text-lg">
                 {s.place.name}
               </Link>
             )}
@@ -431,13 +431,16 @@ export function StopItem({
                 Eigen punt, geen plekgegevens
               </p>
             ) : (
-              <p className="truncate text-sm text-muted">
+              // Geen afkapping: plaats en prijs lopen door naar een tweede regel, de prijs blijft heel (stijlgids 11a)
+              <p className="text-sm text-muted">
                 {s.place.town},{" "}
-                {s.place.priceEur === undefined
-                  ? "prijs onbekend"
-                  : s.place.priceEur === 0
-                    ? "gratis"
-                    : `${s.place.priceFrom ? "vanaf " : ""}${eur(s.place.priceEur)} per nacht`}
+                <span className="whitespace-nowrap">
+                  {s.place.priceEur === undefined
+                    ? "prijs onbekend"
+                    : s.place.priceEur === 0
+                      ? "gratis"
+                      : `${s.place.priceFrom ? "vanaf " : ""}${eur(s.place.priceEur)} per nacht`}
+                </span>
               </p>
             )}
           </div>
