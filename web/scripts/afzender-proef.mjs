@@ -12,6 +12,12 @@
 //
 // Een vervalste `cf-connecting-ip` komt niet eens bij de database: Cloudflare weigert zo'n verzoek met 403 ("error code:
 // 1000", gemeten 11 december 2026). Dat telt als goed: de afzender is dan niet te kiezen.
+//
+// Grenzen: het script toont dat alles in één emmer telt, niet dat die emmer de hash van het echte adres is (dat is op 11
+// december met de hand nagerekend, zie docs/beveiliging/afzenderlimiet-2026-12-11.md). Roept een echte bezoeker
+// tussen twee standen ook `track` aan, dan kan een rij vals "NIET goed" geven (nooit vals goed): herhaal dan de proef.
+
+import { pathToFileURL } from "node:url";
 
 const PROJECT = "qkrmthrhwmmmwswmfgwc";
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL ?? `https://${PROJECT}.supabase.co`;
@@ -94,4 +100,4 @@ async function main() {
   process.exit(goed ? 0 : 1);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
