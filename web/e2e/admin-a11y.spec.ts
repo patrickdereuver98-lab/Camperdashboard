@@ -29,6 +29,7 @@ const RPC: Record<string, unknown> = {
     status: { web_last: null, stealth_last: null, scrape_paused: false, rem_paused_at: null, backup: null, deploy: null },
   },
   admin_autopilot: { generated_at: nu, runs: [] },
+  admin_github_stand: { generated_at: nu, opgehaald_at: null, stand: null },
   // RPC's met één object: null is "geen gegevens" en geeft het lege scherm (een lege lijst laat ze vallen)
   admin_overview: null,
   admin_plekken_zone: null,
