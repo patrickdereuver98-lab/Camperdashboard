@@ -71,3 +71,27 @@ test("tabel: laag zonder juist of fout toont n.v.t.", () => {
   const res = telling([{ slug: "a", laag: "vast" }], [{ slug: "a", vertrek: { oordeel: "site_zegt_niets" } }]);
   assert.match(tabel(res), /n\.v\.t\. \| n\.v\.t\./);
 });
+
+test("ronde 4 (11 december): bestanden passen bij elkaar, oordelen met bron, telling zoals in het verslag", async () => {
+  const { readFileSync } = await import("node:fs");
+  const lees = (f: string) => JSON.parse(readFileSync(new URL(`../../docs/data/steekproef-2026-12-11/${f}`, import.meta.url), "utf8"));
+  const trekking: { slug: string; laag: string }[] = lees("steekproef.json");
+  const uitkomst: { slug: string; vertrek: { oordeel: string; citaat: string | null; url: string | null } }[] = lees("uitkomst.json");
+  assert.equal(trekking.length, 30);
+  const res = telling(trekking, uitkomst);
+  assert.deepEqual(res.ontbreekt, []);
+  // Een oordeel juist of fout staat altijd op een letterlijke zin met de pagina erbij.
+  for (const u of uitkomst) {
+    if (u.vertrek.oordeel === "juist" || u.vertrek.oordeel === "fout") {
+      assert.ok(u.vertrek.citaat && /^https?:\/\//.test(u.vertrek.url ?? ""), `bron ontbreekt bij ${u.slug}`);
+    }
+  }
+  // Geen e-mailadres of telefoonnummer in de vastgelegde citaten en bronzinnen.
+  const contact = /[\w.+-]+@[\w-]+\.\w+|\b0\d{1,3}[- ]?\d{6,8}\b/;
+  assert.doesNotMatch(JSON.stringify(uitkomst), contact);
+  assert.doesNotMatch(JSON.stringify(trekking), contact);
+  const vast = res.lagen.find((l) => l.laag === "vast")!;
+  assert.deepEqual([vast.juist, vast.fout, vast.twijfel, vast.niet_leesbaar], [16, 1, 2, 1]);
+  const vrij = res.lagen.find((l) => l.laag === "vrij_per24")!;
+  assert.deepEqual([vrij.juist, vrij.fout, vrij.niet_leesbaar], [8, 1, 1]);
+});
