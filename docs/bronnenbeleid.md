@@ -166,6 +166,7 @@ om onze eigen gegevens ermee te scannen en te vergelijken (vertrektijd, prijs, g
   bestaan; publiceren doet Beheer.
 - **Op verzoek wissen:** vraagt Google, een schrijver of een eigenaar om verwijdering, dan verwijdert beheer de rij(en)
   uit `private.place_google_reviews`.
+- **Voorwaarden gelezen (11 december 2026):** per soort veld in [google-voorwaarden-2026-12-11.md](google-voorwaarden-2026-12-11.md): `place_id` mag onbeperkt, coördinaten hoogstens 30 aaneengesloten dagen; voor cijfer, aantal, reviewtekst en overige velden vond ik geen uitzondering. Het besluit hieronder blijft zoals het was.
 - **Risico, bewust geaccepteerd door de eigenaar:** de voorwaarden van Google Maps Platform noemen een bewaartermijn van
   30 dagen voor inhoud (alleen de `place_id` is uitgezonderd) en verbieden afgeleide inhoud. Google kan de sleutel
   intrekken of een claim sturen. Reviewteksten kunnen persoonsgegevens bevatten (AVG). Het cijfer en het aantal
