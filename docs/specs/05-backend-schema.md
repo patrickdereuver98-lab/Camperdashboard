@@ -21,6 +21,7 @@
 | `audit_log` | Wie heeft wat veranderd in beheer |
 | `place_history` | Geschiedenis per plek per kernveld: oud, nieuw, bron, wanneer (ook wat de pipeline veranderde) |
 | `app_logs` | Systeem- en pipelinemeldingen, clientfouten |
+| `private.github_stand` | Momentopname van GitHub voor de Updates-zone (A5): per rij `opgehaald_at` en `data` (open PR's met CI- en merge-stand en regels, laatste deploys naar productie, Dependabot-meldingen of de reden waarom niet, `fouten`). Geen GitHub-namen; check weigert e-mailadressen en sleutelvormen, vorm en grootte (≤ 200 kB). Schrijven alleen als `postgres` via `private.github_stand_schrijf` (`web/scripts/github-stand.mjs`, elk uur door de bewaker), lezen via `admin_github_stand()`. Migratie `20261211140000_github_stand` |
 | `private.autopilot_log` | Wat de autopilot (bouwer, bewaker, planner, kwaliteitscontrole, briefing) doet: run, rol, stap (`start`, `mijlpaal`, `klaar`, `vastgelopen`), taak, branch, PR-nummer, korte zin. Geen persoonsgegevens of geheimen (check weigert e-mailadressen en sleutelvormen). Schrijven alleen als `postgres` via `private.autopilot_meld` (`web/scripts/autopilot-log.mjs`), lezen via `admin_autopilot()`. Migratie `20261208200000_autopilot_log` (A10) |
 | `private.plekken_dagstand` | Eén rij per Nederlandse dag met de stand van de plekken: gepubliceerd, concept, met vertrekregel, zonder prijs, verdachte prijs, dubbelen (zelfde regels als `private.plekken_tellen()`; verdachte prijs zonder de prijzen die beheer heeft vastgezet, migratie `20261209080000_verdachte_prijs_nagekeken`, B6). Gevuld door cron `plekken-dagstand` (21:50 UTC) via `private.plekken_dagstand_meten()` (upsert per dag); een dag zonder meting ontbreekt, er wordt niets teruggerekend. Lezen via `admin_plekken_zone()`. Geen persoonsgegevens. Migratie `20261209040000_plekken_dagstand` (A3) |
 | `private.field_log` | Elke wijziging van een kernfeit door `apply_scrape`: plek, veld, oude en nieuwe waarde, parser, tijd. 180 dagen bewaard (cron `veldlog-opschonen`). Migratie `20261118200000_wislog_en_kanalen` (review 16 november 2026, R62) |
@@ -257,6 +258,7 @@ besluit alleen op tekst die een sessie zelf instuurde, dan wordt het `controle`.
 | `cache_route` | server | Routecache vullen |
 | `admin_revert_place_change(p_id)` | beheer | Eén wijziging uit `place_history` terugzetten (weigert als het veld sindsdien veranderde) |
 | `admin_overview`, `admin_stats(p_days)`, `admin_pipeline(p_action)` | beheer | Dashboard, statistieken, pipeline-knoppen (`scrape-missing`, `scrape-all`, `osm-refresh`, `apply-threshold`) |
+| `admin_github_stand()` | beheer | De nieuwste momentopname uit `private.github_stand` met `opgehaald_at` en `generated_at`, of `stand: null` als er nog geen is. Migratie `20261211140000` (A5). Alleen lezen |
 | `admin_autopilot()` | beheer | Runs van de autopilot van de laatste 7 dagen (hoogstens 40, nieuwste eerst) uit `private.autopilot_log`: rol, laatst bekende taak, branch en PR, start, laatste stap en bericht, uitkomst en de laatste 12 stappen. Migratie `20261208200000` (A10). Alleen lezen |
 | `admin_dashboard()` | beheer | Beheerdashboard (migratie `20261126100000`): werkvoorraad per wachtrij met de oudste, binnenkomende items, kernbelofte, laatste API-meting van `ops_probe` per bron, geplande taken uit `cron.job` en `cron.job_run_details`, fouten van 24 uur, besluiten uit `audit_log` (zonder de automatische update-regels) en open `dependency_updates`. Sinds `20261208230000_statusbalk` (A2) ook `status`: laatste geslaagde lezing per kanaal (`scrape_queue`, `stealth_queue`; sinds `20261210040000_leeskanalen` ook het klaarstaande werk per kanaal, zie onder), `scrape_paused`, `rem_paused_at` (herlees-rem in `app_logs`) en de laatste afgeronde `admin_logs`-melding van kind `backup` en `deploy` (anders null). Alleen lezen |
 | `admin_plekken_zone()` | beheer | Plekken-zone van de beheer-startpagina (A3, migratie `20261209040000`): `nu` uit `private.plekken_tellen()` (gepubliceerd, concept, met vertrekregel en zonder prijs van de gepubliceerde, verdachte prijzen volgens `price-check.ts` op niet-verborgen plekken behalve een prijs met slot in `sources.beheer` (migratie `20261209080000`), dubbelparen binnen 150 m zoals `/admin/dubbelen`), `nieuw_vandaag`, `nieuw_week` en `nieuw_per_dag` (14 dagen, uit `created_at` van plekken die nog bestaan, Nederlandse datum), `dagstand` (14 dagen) en `eerste_meting`. Alleen lezen |
@@ -307,6 +309,7 @@ Constraints op `places` sinds migratie `20261120100000` (R79, dataplan november 
 | `audit_log` | 24 maanden | Ja: `private.apply_retention()`, cron `retention`, na migratie `20261210050000_bewaartermijnen_beheer` (taak 32, R75 deel d) |
 | `private.verwijderde_plekken` | 6 maanden volledig (zolang de blokkade loopt), daarna `gegevens` alleen met soort, ligging, plaats, provincie, status en datum (geen telefoon, e-mail, adres, beheerder of bronnen); de kolommen naam, slug, website en reden blijven als spoor; na 24 maanden weg | Idem |
 | `admin_logs` | `ok` 30 dagen, de rest 180 dagen | Ja: `public.ops_probe()` (cron `ops-probe`, elke 10 minuten), sinds migratie `20261101130000_mission_control` (op 10 december gecontroleerd: oudste `ok`-regel 30 dagen oud) |
+| `private.github_stand` | 7 dagen | Ja: elke nieuwe momentopname (`private.github_stand_schrijf`) ruimt de oude op (migratie `20261211140000`); stopt de bewaker, dan blijven de laatste rijen staan (geen persoonsgegevens) |
 | `private.autopilot_log` | 90 dagen | Ja: elke nieuwe melding (`private.autopilot_meld`) ruimt de oude op, geen eigen cron (migratie `20261208200000`) |
 | `private.plekken_dagstand` | Onbeperkt (één rij per dag, geen persoonsgegevens) | n.v.t. (migratie `20261209040000`) |
 | `osm_staging` (verwerkt) | 14 dagen | Ja, na migratie `20261106200100` (live na samenvoegen PR #143, review R7) |
@@ -331,7 +334,10 @@ Opgeslagen wordt nooit het adres: alleen de eerste 24 tekens van een sha256 over
 (`private.rate_salt`, één rij per dag; het zout van gisteren wordt bij de eerste hash van de dag gewist) en het adres, in
 de emmernaam (`submit:uur:ip:<hash>`). Een hash van een eerdere dag is daarmee niet meer terug te rekenen of aan een
 andere dag te koppelen; de teller verdwijnt na 2 dagen met de rest van `rate_counter`. Ontbreekt de header, dan geldt
-alleen de globale grens. Een afzender die over zijn eigen grens is, verbruikt niets van de globale ruimte, en bij `track`
+alleen de globale grens. Live gecontroleerd op 11 december 2026 (backlog 2, `web/scripts/afzender-proef.mjs`): een
+vervalste `x-forwarded-for`, `x-real-ip`, `true-client-ip` of `forwarded` verandert de emmer niet, een vervalste
+`cf-connecting-ip` weigert Cloudflare met 403, en de emmer is de hash van het adres dat Cloudflare ziet
+([verslag](../beveiliging/afzenderlimiet-2026-12-11.md)). Een afzender die over zijn eigen grens is, verbruikt niets van de globale ruimte, en bij `track`
 maakt een aanroep geen rij per afzender aan als de globale emmer al vol is (`private.rate_full`). Een waarschuwing in
 `app_logs` (bron `limiet`, zonder hash) komt alleen bij `track`: bij `submit_place` en `create_ticket` draait de
 fout de schrijfactie terug.
@@ -364,6 +370,11 @@ staan) maar geen enkele toeslag meer, dan blijft `price_extras` staan met een vo
 `20261209110000`, backlog 35). `private.apply_queue_row` accepteert `price_extras` alleen voor dat voorstel; het staat
 bewust niet in `private.queue_fields()`. Goedkeuren zet een slot op `price_extras` (latere toeslagen van de site worden
 genegeerd); na afwijzen komt het voorstel bij een nieuwe parserversie terug, net als bij prijs, seizoen en vertrekregel.
+Sinds migratie `20261211060000` (backlog 56) geldt dat ook voor toeslagen zonder nachtprijs (alleen een lezing die de
+prijs zelf wist, neemt de toeslagen mee) en voor de tijdnotitie `times_note` (behalve als de lezing een bestaande
+vertrekregel verandert: dan gaat de oude notitie mee weg). `private.apply_queue_row`
+aanvaardt daarom ook `times_note` (wis-voorstellen en R61-voorstellen bij een slot); ook dat veld staat niet in
+`private.queue_fields()`.
 Staat de scraper stil, dan zegt `health()` waarom: `scrape_paused` (taken `scrape` en `scrape-refresh` uit) en
 `rem_paused_at` (laatste pauze door de herlees-rem in `app_logs`), migratie `20261203200000`, README 155.
 Per leeskanaal (migratie `20261210040000_leeskanalen`, sprintplan D2): `private.leeskanalen()` geeft `web_last` (laatste

@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Disclaimer", description: "Over de j
 
 export default function DisclaimerPage() {
   return (
-    <ProsePage title="Disclaimer" updated="1 december 2026">
+    <ProsePage title="Disclaimer" updated="11 december 2026">
       <Section title="Informatie">
         <p>
           De gegevens op VrijStaan komen uit OpenStreetMap, van de openbare websites van de plekken en van bezoekers en
@@ -22,6 +22,13 @@ export default function DisclaimerPage() {
           We tonen de basisprijs en de extra kosten zoals de website van de plek ze noemt, bijvoorbeeld toeristenbelasting,
           stroom, een bedrag per persoon of voor een hond. Bovenaan de pagina van de plek staat wanneer we de gegevens voor het
           laatst hebben bijgewerkt. Je betaalt de prijs die de plek ter plekke vraagt.
+        </p>
+      </Section>
+      <Section title="Overnachten buiten een kampeerplek">
+        <p>
+          In veel gemeenten mag je met een camper niet zomaar overnachten buiten een kampeerterrein of een plek die de
+          gemeente aanwijst. Elke gemeente bepaalt dat zelf in de eigen APV, de algemene plaatselijke verordening. Wat er
+          per gemeente geldt, weten we niet. Kijk bij twijfel op de website van de gemeente.
         </p>
       </Section>
       <Section title="Routes en afstanden">

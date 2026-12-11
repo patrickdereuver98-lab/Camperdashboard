@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { errorMessage } from "@/lib/supabase-browser";
-import { Card, ErrorNote, PageTitle, db, input, primary, secondary, textarea, useQuery } from "../ui";
+import { Card, ErrorNote, Loading, PageTitle, db, input, primary, secondary, textarea, useQuery } from "../ui";
 
 type Settings = {
   contact: { email: string; response_days: number };
@@ -54,6 +54,7 @@ export default function SettingsPage() {
       <PageTitle title="Instellingen" intro="Contactgegevens, mededeling, publicatiedrempel en foto-instellingen." />
       <ErrorNote message={error ?? err} />
       {msg && <p role="status" className="rounded-lg bg-forest-tint px-4 py-3 font-semibold text-forest">{msg}</p>}
+      {!s && !error && <Loading />}
       {s && (
         <form onSubmit={save} className="space-y-6">
           <Card className="space-y-3">
@@ -68,8 +69,8 @@ export default function SettingsPage() {
             </label>
           </Card>
           <Card className="space-y-3">
-            <h2 className="font-display text-h3 font-semibold">Mededeling bovenaan de site</h2>
-            <textarea rows={2} maxLength={200} className={textarea} value={s.announcement.text} onChange={(e) => setS({ ...s, announcement: { ...s.announcement, text: e.target.value } })} />
+            <h2 id="mededeling" className="font-display text-h3 font-semibold">Mededeling bovenaan de site</h2>
+            <textarea aria-labelledby="mededeling" rows={2} maxLength={200} className={textarea} value={s.announcement.text} onChange={(e) => setS({ ...s, announcement: { ...s.announcement, text: e.target.value } })} />
             <label className="flex items-center gap-2">
               <input type="checkbox" className="h-5 w-5 accent-[var(--forest)]" checked={s.announcement.enabled} onChange={(e) => setS({ ...s, announcement: { ...s.announcement, enabled: e.target.checked } })} />
               Tonen

@@ -24,3 +24,4 @@ Een onderzoek-run (dagelijks, 03:17 Amsterdam) zoekt op het web en schrijft éé
 ## Verslagen
 
 - [10 december 2026: waar naartoe met de site](2026-12-10-waar-naartoe.md) (donderdag): markt, vindbaarheid zonder tracking, samenwerking met gemeenten, verdienmodel
+- [11 december 2026: regels en risico's](2026-12-11-regels-en-risicos.md) (vrijdag): camperregels per gemeente, AVG en scrapen, voorwaarden van Google, Campercontact en park4night

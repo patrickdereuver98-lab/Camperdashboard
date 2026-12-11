@@ -9,13 +9,20 @@
 // - huisstijl in de zichtbare tekst: gedachtestreepjes, middenpunten, pijltjes, "..." en uitroeptekens.
 //
 // Gebruik (CHROMIUM_PATH=/opt/pw-browsers/chromium als de Playwright-versie een andere browser verwacht): eerst `npm run build:offline`, dan `npx next start -p 3100` (met VRIJSTAAN_OFFLINE=1) in een andere terminal.
-//   node scripts/pagina-ronde.mjs --uit=../docs/review/34a [--site=http://localhost:3100] [--paginas=/,/zoeken] [--reis]
+//   node scripts/pagina-ronde.mjs --uit=../docs/review/34a [--site=http://localhost:3100] [--paginas=/,/zoeken] [--reis] [--offline]
 // Zonder --paginas: start, zoeken, plekpagina (de eerste uit de sitemap), Mijn reis en Dichtbij. Met --reis staat er
-// vooraf een reis van vijf plekken in de opslag (zoals lab-meting.mjs), zodat Mijn reis gevuld is.
-// Schrijft de schermafbeeldingen als JPEG (kwaliteit 70) en een samenvatting als JSON (ronde.json) in de uitmap.
+// vooraf een reis van vijf plekken in de opslag (zoals lab-meting.mjs), zodat Mijn reis gevuld is. Met --offline
+// (backlog 34b) installeert de start eerst de service worker, daarna gaat de verbinding uit en opent het script de
+// pagina's: zo meet je de offline-pagina uit `public/sw.js` (voor een pagina die nog niet bewaard is) en de bewaarde
+// versies. Bestanden krijgen dan "-offline" in de naam.
+// Schrijft de schermafbeeldingen als JPEG (kwaliteit 70) in de uitmap. De ruwe cijfers (ronde.json of
+// ronde-offline.json) gaan naar een map buiten git: standaard <tmp>/pagina-ronde/<naam van de uitmap>/, of de map uit
+// --json=<map>. Zo blijft een PR klein (taak T1 van 11 december: 1.284 regels JSON hielden #303 boven de 800). Aan het
+// eind drukt het script per pagina een tabelregel af in markdown; die hoort in het verslag (README.md in de uitmap).
 
 import { mkdirSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import AxeBuilder from "@axe-core/playwright";
@@ -25,11 +32,43 @@ const arg = (naam) => process.argv.find((a) => a.startsWith(`--${naam}=`))?.spli
 const SITE = arg("site") ?? "http://localhost:3100";
 const UIT = arg("uit") ?? "pagina-ronde";
 const REIS = process.argv.includes("--reis");
+const OFFLINE = process.argv.includes("--offline");
 const BREEDTES = [
   { naam: "390", width: 390, height: 844 },
   { naam: "1440", width: 1440, height: 900 },
 ];
 const THEMAS = ["licht", "donker"];
+
+/** Waar de ruwe cijfers heen gaan: de map uit --json, anders <tmp>/pagina-ronde/<naam uitmap>; nooit de uitmap zelf */
+export function jsonPad(uitmap, offline, jsonMap, tmp = tmpdir()) {
+  const map = jsonMap ?? join(tmp, "pagina-ronde", basename(resolve(uitmap)));
+  return join(map, `ronde${offline ? "-offline" : ""}.json`);
+}
+
+/** Per pagina één markdown-tabelregel met de som over alle standen, voor het verslag */
+export function samenvatting(rijen) {
+  const perPad = new Map();
+  for (const r of rijen) {
+    const t = perPad.get(r.pad) ?? { standen: 0, zijwaarts: 0, klein: 0, vlak: 0, stijl: 0, fouten: 0, bron: 0, axe: 0 };
+    t.standen += 1;
+    t.zijwaarts += r.zijwaarts ? 1 : 0;
+    t.klein += r.kleineTekst.length;
+    t.vlak += r.kleinVlak.length;
+    t.stijl += r.stijl.length;
+    t.fouten += r.fouten.length;
+    t.bron += r.bronfouten.length;
+    t.axe += r.axe.reduce((s, v) => s + v.aantal, 0);
+    perPad.set(r.pad, t);
+  }
+  const kop = [
+    "| Pagina | Standen | Zijwaarts | Tekst < 14 px | Tikvlak < 44 px | Stijltekens | JS-fouten | Bronfouten | axe |",
+    "|---|---|---|---|---|---|---|---|---|",
+  ];
+  const regels = [...perPad].map(
+    ([pad, t]) => `| \`${pad}\` | ${t.standen} | ${t.zijwaarts} | ${t.klein} | ${t.vlak} | ${t.stijl} | ${t.fouten} | ${t.bron} | ${t.axe} |`,
+  );
+  return [...kop, ...regels].join("\n");
+}
 
 /** Huisstijl in zichtbare tekst (vrijstaan-stijl): geen gedachtestreepje, middenpunt, pijltje, "..." of uitroepteken */
 export const STIJL = [
@@ -83,7 +122,9 @@ function meetInPagina() {
   for (const el of document.querySelectorAll("a[href], button, input:not([type=hidden]), select, textarea, [role=button], summary")) {
     // De link "Naar de inhoud" is alleen zichtbaar bij focus (sr-only-focusable)
     if (!zichtbaar(el) || el.closest(".maplibregl-ctrl-attrib, .sr-only, .sr-only-focusable")) continue;
-    let r = el.getBoundingClientRect();
+    // Een vinkje of rondje in een <label> tikt ook via het label: dan telt het vlak van het label (34b, vinkje op /melden)
+    const label = el.matches("input[type=checkbox], input[type=radio]") ? el.closest("label") : null;
+    let r = (label ?? el).getBoundingClientRect();
     // ::after met inset (stijlgids §5) vergroot het tikvlak; inset 0 is een link over de hele kaart
     const na = getComputedStyle(el, "::after");
     let extra = 0;
@@ -119,12 +160,12 @@ function meetInPagina() {
   };
 }
 
-async function ronde(browser, pad, breedte, thema, reis) {
+async function ronde(browser, pad, breedte, thema, reis, offline = false) {
   const ctx = await browser.newContext({
     viewport: { width: breedte.width, height: breedte.height },
     deviceScaleFactor: 1,
     colorScheme: thema === "donker" ? "dark" : "light",
-    serviceWorkers: "block",
+    serviceWorkers: offline ? "allow" : "block",
   });
   await ctx.addInitScript(({ version, reis }) => {
     try {
@@ -141,15 +182,36 @@ async function ronde(browser, pad, breedte, thema, reis) {
     if (m.type() !== "error") return;
     (m.text().startsWith("Failed to load resource") ? bronfouten : fouten).push(`console: ${m.text().slice(0, 200)}`);
   });
-  await page.goto(SITE + pad, { waitUntil: "networkidle" });
+  if (offline) {
+    // Eerst de start met verbinding, zodat de service worker de pagina beheert; dan de verbinding uit
+    await page.goto(SITE + "/", { waitUntil: "networkidle" });
+    // De worker registreert alleen in een productiebuild (`next start`); zonder worker na 10 s een duidelijke fout
+    const klaar = await page.evaluate(async () => {
+      const wacht = (async () => {
+        await navigator.serviceWorker.ready;
+        if (!navigator.serviceWorker.controller) {
+          await new Promise((r) => navigator.serviceWorker.addEventListener("controllerchange", r, { once: true }));
+        }
+        return true;
+      })();
+      return Promise.race([wacht, new Promise((r) => setTimeout(() => r(false), 10_000))]);
+    });
+    if (!klaar) throw new Error(`Geen service worker op ${SITE} na 10 s: --offline werkt alleen met een productiebuild (next start)`);
+    await ctx.setOffline(true);
+    // Zonder verbinding is er geen networkidle te wachten: de pagina komt uit de worker
+    await page.goto(SITE + pad, { waitUntil: "load" });
+  } else {
+    await page.goto(SITE + pad, { waitUntil: "networkidle" });
+  }
   await page.waitForTimeout(800);
   const meting = await page.evaluate(meetInPagina);
   const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
-  const bestand = `${pad === "/" ? "start" : pad.replace(/^\//, "").replace(/[/?=&]/g, "-")}-${breedte.naam}-${thema}.jpg`;
+  const bestand = `${pad === "/" ? "start" : pad.replace(/^\//, "").replace(/[/?=&]/g, "-")}${offline ? "-offline" : ""}-${breedte.naam}-${thema}.jpg`;
   await page.screenshot({ path: join(UIT, bestand), fullPage: true, type: "jpeg", quality: 70 });
   await ctx.close();
   return {
     pad,
+    offline,
     breedte: breedte.naam,
     thema,
     bestand,
@@ -175,7 +237,7 @@ async function main() {
   for (const pad of paginas) {
     for (const breedte of BREEDTES) {
       for (const thema of THEMAS) {
-        const r = await ronde(browser, pad, breedte, thema, reis);
+        const r = await ronde(browser, pad, breedte, thema, reis, OFFLINE);
         uit.push(r);
         console.log(
           `${pad.padEnd(40)} ${breedte.naam.padStart(4)} ${thema.padEnd(6)} zijwaarts ${r.zijwaarts ? "JA" : "nee"}, <14px ${r.kleineTekst.length}, <44px ${r.kleinVlak.length}, stijl ${r.stijl.length}, fouten ${r.fouten.length}, bronfouten ${r.bronfouten.length}, axe ${r.axe.reduce((s, v) => s + v.aantal, 0)}`,
@@ -184,7 +246,10 @@ async function main() {
     }
   }
   await browser.close();
-  writeFileSync(join(UIT, "ronde.json"), JSON.stringify(uit, null, 2));
+  const json = jsonPad(UIT, OFFLINE, arg("json"));
+  mkdirSync(resolve(json, ".."), { recursive: true });
+  writeFileSync(json, JSON.stringify(uit, null, 2));
+  console.log(`\nRuwe cijfers (buiten git): ${json}\n\n${samenvatting(uit)}`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch((e) => {

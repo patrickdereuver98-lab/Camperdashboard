@@ -616,3 +616,92 @@ test("geen vertrektijd uit een veerboot of een betaalde optie 'i.p.v.'", () => {
   const volgende = page("<p>Uitchecken tot 11:00 uur. In plaats van 13:00 kun je ook later vertrekken tegen betaling.</p>");
   assert.equal(volgende.checkout_until, "11:00");
 });
+
+// Herlees-portie 3 (11 december 2026, backlog 63, parser 51): zinnen uit het verslag en uit private.page_texts
+test("twee tijden op één pagina: de tijd van de kampeerplaats, niet die van de huur", () => {
+  // "13.oo uur" met letters o: de zin met "Kampeerplaatsen" blijft één zin
+  const lantaarn = page(
+    "<p>Wat zijn de aankomst- en vertrektijden?</p><p>Kampeerplaatsen: vanaf 13.oo uur kun je inchecken, voor 11.00 graag uitchecken.</p>" +
+      "<p>Mag ik eerder aankomen en/of later vertrekken?</p><p>Heb je iets gehuurd bij ons? Dan kun je vanaf 15.00 uur inchecken, en voor 10.30 graag uitchecken.</p>",
+  );
+  assert.equal(lantaarn.departure, "vast");
+  assert.equal(lantaarn.checkout_until, "11:00");
+  // "vanaf 13.00 uur kun je inchecken": een paar woorden tussen tijd en werkwoord
+  assert.equal(lantaarn.checkin_from, "13:00");
+  const rollecate = page(
+    "<p>Aankomst en vertrek</p><p>U bent van harte welkom vanaf 13.30 uur.</p>" +
+      "<p>Op de dag van vertrek moet de kampeerplaats leeg en in goede orde worden achtergelaten. Vertrek voor 11.00 uur, na betaling van het resterende bedrag en het inleveren van de sleutel van de waterkraan.</p>" +
+      "<p>Bij huur van een caravan gelden andere tijden: aankomst na 14.00 uur en vertrek voor 10.00 uur.</p>",
+  );
+  assert.equal(rollecate.checkout_until, "11:00");
+  const hulsdonken = page(
+    "<p>Mini-camping</p><p>Ruime en verharde standplaatsen</p><p>Aankomst: na 13:00u</p><p>Vertrek: voor 11:00u</p>" +
+      "<p>Blokhuizen</p><p>Aankomst: na 15:00u</p><p>Vertrek: Voor 10:30u</p>",
+  );
+  assert.equal(hulsdonken.checkout_until, "11:00");
+  // De schaapskudde vertrekt ook: "Vertrek vanaf de kooi vindt rond 9.30 uur plaats" is geen vertrektijd
+  const diever = extract(
+    ["<p>U bent op de dag van aankomst vanaf 13.00 uur welkom. Vertrek op de laatste dag graag tussen 11.00 en 12.00 uur zodat we tijd hebben om de plaats weer klaar te maken voor de volgende gast.</p>",
+      "<p>Vertrek vanaf de kooi vindt rond 9.30 uur plaats.</p><p>Rond 16.30 uur komt de kudde terug naar de kooi.</p>"],
+    base,
+  ) as Record<string, unknown>;
+  assert.equal(diever.checkout_until, "12:00");
+  // Eén tijd voor kampeerplek én blokhut blijft gelden; een uitzondering "(muv blokhut)" maakt de tijd niet tot verhuur
+  const gedeeld = page("<p>Vertrek voor kampeerplek 12.00 uur uitchecken.</p><p>Aankomst voor kampeerplek of houten blokhut vanaf 13.30 uur.</p>");
+  assert.equal(gedeeld.checkin_from, "13:30");
+  const muv = page("<p>Zie onze pagina camperplaatsen.</p><p>Aankomst vanaf 13.00 uur – vertrek uiterlijk 12.00 uur (muv blokhut -&gt; zie pagina blokhut)</p>");
+  assert.equal(muv.checkout_until, "12:00");
+});
+
+test("een afgeronde zin over de receptie is geen kopje boven de vertrektijd", () => {
+  const heidehof = page(
+    "<p>Na 17:30 uur is de receptie gesloten.</p><p>Op zondag is de receptie gesloten.</p><p>Vertrek na 08.00 uur en voor 12:00 uur.</p><p>Wilt u later vertrekken of de dag volmaken, vraag het ons.</p>",
+  );
+  assert.equal(heidehof.departure, "vast");
+  assert.equal(heidehof.checkout_until, "12:00");
+  // Een accommodatie in de zin ervoor telt wel: dat is de tijd van de appartementen
+  const appartement = page("<p>Aankomst gasten appartementen vanaf 16.00 uur.</p><p>Vertrek 10.00 uur 's ochtends.</p>");
+  assert.equal(appartement.checkout_until, undefined);
+  // Een voorwaarde in de zin met de tijd na een kort kopje: "Geen vaste uitchecktijd. Bij drukte om 12.00 uur uitchecken."
+  const drukte = page("<p>Bij late aankomst de dag erna registreren bij de receptie.</p><p>- Geen vaste uitchecktijd. Bij drukte om 12.00 uur uitchecken. Vraag bij twijfel de beheerder.</p>");
+  assert.notEqual(drukte.departure, "vast");
+});
+
+test("laat vertrekken 'om 14u ipv 11u' is een betaalde optie, geen vertrektijd", () => {
+  const r = page(
+    "<p>Tarieven kamperen</p><p>Aankomst vanaf 15.00 uur en vertrek voor 11.00 uur.</p>" +
+      "<p>Lazy check out 2p (alleen zondagen, uitcheck 14u)</p><p>Lazy Sunday kun je alleen boeken op zondagen buiten de vakanties. Je kunt dan uitchecken om 14u ipv 11u.</p>",
+  );
+  assert.equal(r.checkout_until, "11:00");
+});
+
+test("seizoen: niet uit hoogseizoen, laagseizoen of winterseizoen, wel met de dag bij '01 - April'", () => {
+  const oase = page("<p>Uitchecken: tot 11:00 uur</p><p>In het hoogseizoen (juli t/m eind augustus) kun je op maandagen, vrijdagen &amp; zaterdagen aankomen en vertrekken.</p>");
+  assert.equal(oase.season, undefined);
+  const amsterdam = page(
+    "<p>Ook in de herfst en winter ben je welkom met je camper bij Camperpark Amsterdam. Vanaf 1 november t/m 22 maart 2027 is het camperpark volledig onbemand.</p>" +
+      "<p>Tijdens het winterseizoen (1 november t/m 22 maart 2027) check je zelf in bij de self-service kiosk.</p>",
+  );
+  assert.equal(amsterdam.season, undefined);
+  const laag = page("<p>LS = laagseizoen 16 april t/m 8 juli &amp; 23 augustus t/m 27 september 2027</p><p>HS = hoogseizoen -&gt; 9 juli t/m 23 augustus 2027</p>");
+  assert.equal(laag.season, undefined);
+  const midden = page("<p>Midden seizoen van 1 juni tot 30 juni €29,00 per nacht</p><p>Hoofdseizoen: 1 juli t/m 31 augustus</p>");
+  assert.equal(midden.season, undefined);
+  assert.equal(page("<p>Winter seizoen (1 november t/m 22 maart): de receptie is gesloten.</p>").season, undefined);
+  // Wel: het seizoen zelf, ook na "voor seizoen 2026" en met de dag vóór de maand
+  assert.equal(page("<p>Reserveer nu je plek voor seizoen 2026 1 april – 1 oktober.</p>").season, "1 april – 1 oktober");
+  assert.equal(page("<p>* Camping open: 01 - April t/m 02 Oktober. En in de kerstvakantie</p>").season, "1 april – 2 oktober");
+  assert.equal(page("<p>Camping Hoeve Rotterdam is geopend van15 maart t/m 10 oktober.</p>").season, "15 maart – 10 oktober");
+  assert.equal(page("<p>Seizoen (1 april - 30 september) | € 1.400,00</p>").season, "1 april – 30 september");
+});
+
+test("'het hele jaar geopend' alleen als het over de camping gaat", () => {
+  const sanitair = page("<p>Onze sanitairgebouwen zijn verwarmd en het hele jaar geopend. Er zijn douches, familiedouches en afwasplaatsen.</p>");
+  assert.equal(sanitair.open_all_year, undefined);
+  const groep = page("<p>Groepsaccommodaties zijn het hele jaar geopend.</p>");
+  assert.equal(groep.open_all_year, undefined);
+  assert.equal(page("<p>Onze camping is het hele jaar door geopend.</p>").open_all_year, true);
+  // Een zwembad of toiletgebouw met openingsperiode is niet het seizoen
+  assert.equal(page("<p>Het toiletgebouw is geopend van 29-03-2027 tot 15-10-2027.</p>").season, undefined);
+  assert.equal(page("<p>Spartelbad (geopend van 20 juni t/m 31 aug.)</p>").season, undefined);
+});

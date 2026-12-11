@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/icons";
 import { AutopilotZone } from "./autopilot";
+import { GithubZone } from "./github-zone";
 import { GroeiZone } from "./groei-zone";
 import { LanceringZone } from "./lancering";
 import { PlekkenZone } from "./plekken-zone";
@@ -330,6 +331,8 @@ export default function Overzicht() {
           <Zone id="updates">
             {/* A10: wat de autopilot nu doet */}
             <AutopilotZone />
+            {/* A5: open PR's, deploys en Dependabot als momentopname van de bewaker (admin_github_stand) */}
+            <GithubZone />
             <Panel title="Updates van pakketten">
               {d.updates.length ? (
                 <ul className="divide-y divide-line">
