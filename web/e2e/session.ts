@@ -40,7 +40,14 @@ export function sessionWith(o: { aal?: "aal1" | "aal2"; factors?: object[] } = {
 
 export async function signIn(page: Page, o: { aal?: "aal1" | "aal2"; factors?: object[] } = {}) {
   const s = o.aal || o.factors ? sessionWith(o) : SESSION;
-  await page.addInitScript((s) => localStorage.setItem("vrijstaan-auth", JSON.stringify(s)), s);
+  // In een iframe zonder allow-same-origin (voorbeeld in Marketing > Studio) gooit localStorage een fout
+  await page.addInitScript((s) => {
+    try {
+      localStorage.setItem("vrijstaan-auth", JSON.stringify(s));
+    } catch {
+      /* geen opslag in dit frame */
+    }
+  }, s);
   await page.route(`${SUPABASE}/auth/v1/user`, (r) => r.fulfill({ json: s.user }));
 }
 

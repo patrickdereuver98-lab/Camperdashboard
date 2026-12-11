@@ -68,8 +68,8 @@ export default function SettingsPage() {
             </label>
           </Card>
           <Card className="space-y-3">
-            <h2 className="font-display text-h3 font-semibold">Mededeling bovenaan de site</h2>
-            <textarea rows={2} maxLength={200} className={textarea} value={s.announcement.text} onChange={(e) => setS({ ...s, announcement: { ...s.announcement, text: e.target.value } })} />
+            <h2 id="mededeling" className="font-display text-h3 font-semibold">Mededeling bovenaan de site</h2>
+            <textarea aria-labelledby="mededeling" rows={2} maxLength={200} className={textarea} value={s.announcement.text} onChange={(e) => setS({ ...s, announcement: { ...s.announcement, text: e.target.value } })} />
             <label className="flex items-center gap-2">
               <input type="checkbox" className="h-5 w-5 accent-[var(--forest)]" checked={s.announcement.enabled} onChange={(e) => setS({ ...s, announcement: { ...s.announcement, enabled: e.target.checked } })} />
               Tonen
