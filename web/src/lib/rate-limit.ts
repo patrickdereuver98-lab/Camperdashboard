@@ -1,6 +1,9 @@
 // Eenvoudige limiet per bezoeker voor de API-routes die een externe dienst aanspreken of veel rekenen.
 // Het IP-adres staat alleen kort in het geheugen van deze serverinstantie en wordt nergens opgeslagen.
 // Elke instantie telt apart; dit remt een simpele lus af. Voor zwaarder misbruik: de firewall van Vercel.
+// `x-forwarded-for` is hier te vertrouwen: Vercel overschrijft die header met het echte adres en geeft een adres dat de
+// bezoeker zelf meestuurt niet door (https://vercel.com/docs/headers/request-headers, "to prevent IP spoofing";
+// backlog 2, 11 december 2026). Zet er nooit een eigen proxy voor zonder deze regel te herzien.
 
 const WINDOW_MS = 60_000;
 const hits = new Map<string, { n: number; reset: number }>();

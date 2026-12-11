@@ -1,36 +1,37 @@
 # To-do van vandaag
 
-**Datum:** donderdag 10 december 2026 · 22 dagen tot de livegang (bevriezing zaterdag 19 december, over 9 dagen) · gemaakt door de planner-run van 05:43 Amsterdam.
+**Datum:** vrijdag 11 december 2026 · 21 dagen tot de livegang (bevriezing zaterdag 19 december, over 8 dagen) · gemaakt door de planner-run van 11 december.
 
 Hoe dit bestand werkt:
-- De planner maakt elke ochtend de lijst uit [open-punten.md](open-punten.md) en [backlog.md](backlog.md): hoogstens 8 bouwtaken (er draaien ongeveer 16 bouwer-runs per dag, een taak per run) en de 3 hoogste punten voor Patrick. Doorgeschoven punten staan bovenaan met het aantal dagen.
-- De bouwers pakken de eerste open bouwtaak. Ze zetten het nummer (T1, T2, ...) én het backlognummer in de titel van hun PR, bijvoorbeeld "T3 (backlog 37): ...". Gisteren gebruikten #274, #276 en #279 "T25", "T26" en "T32" in de titel: dat zijn backlognummers, geen nummers van de to-do, en dat maakt het afvinken onzeker.
+- De planner maakt elke ochtend de lijst uit [open-punten.md](open-punten.md) en [backlog.md](backlog.md): hoogstens 8 bouwtaken (er draaien ongeveer 12 bouwer-runs per dag, om de twee uur, een taak per run) en de 3 hoogste punten voor Patrick. Doorgeschoven punten staan bovenaan met het aantal dagen.
+- De bouwers pakken de eerste open bouwtaak. Ze zetten het nummer (T1, T2, ...) én het backlognummer in de titel van hun PR, bijvoorbeeld "T3 (backlog 37): ...". Een backlognummer alleen in de titel ("T25") maakt het afvinken onzeker.
+- **Elke PR blijft onder 800 gewijzigde regels (toegevoegd plus verwijderd).** De bewaker merget daarboven niet; op 11 december wachten daarom #298 (810), #305 (1.138) en #303 (1.510, waarvan 1.284 regels in twee JSON-bestanden). Zet scriptuitvoer niet als JSON in git.
 - De kwaliteitscontrole van 21:29 (Amsterdam) zet af wat gemerged is op ✅ en meldt wat niet af is. De planner schuift dat de volgende ochtend door, vooraan en met een hogere voorrang. Een taak die drie dagen doorschuift krijgt een eigen reden in de lijst (te groot, geblokkeerd of fout ingeschat) en wordt opgesplitst of aan Patrick voorgelegd.
 - Een taak is af als de PR gemerged is, niet eerder. Niets staat hier zonder bron; onbekend blijft leeg.
 
-**Gisteren en vannacht afgerond (gemerged):** T1 (#264, #265), T3 (#268), T4 (#269), T5 (#271), T6 (#255) en daarbuiten Mijn reis deel 2 en 3 (#267, #275), zoeken (#263), A6 (#274), A7 (#276), D2 (#278) en bewaartermijnen (#279). **Niet af:** T2, zie hieronder.
+**Gisteren afgerond (gemerged, gecontroleerd met `gh api` op 11 december):** T1 (de doorzet van 10 december, #302 om 22:38 Amsterdam), T2 (#281), T3 (#282), T4 (#286), T5 (#288), T6 (#285), T7 (#287) en T8 (de PR's van T2 tot en met T7, de planner-PR #280 en het vinkje #301 zijn gemerged). Daarbuiten gemerged: backlog 50 (#292), 51 (#290), 53 (#296), 52 (#294), 44 (#289), 39 (#293, #295), 54 (#300), 34a (#299), 2 (#304) en de onderzoeken van 10 en 11 december (#277, #306). **Niet af, nu bovenaan:** 34b (#303), 30a (#298), 30b (#305) en 45 (#307): alle vier staan als PR open, drie ervan door de grens van 800 regels.
 
 ## Bouwtaken
 
-- [ ] **T1** (orchestrator) **doorgeschoven (1 dag, was T2).** Doorzet naar `main` om 22:23 Amsterdam. De doorzet van 9 december is gelukt (#272, Vercel-uitrol 21:48 UTC), maar de productie-controle en de meting van zoeken daarna staan nergens vastgelegd: de laatste meting op productie is van 9 december 14:40. De meting zelf is T2 (bouwer); hier alleen de doorzet van vanavond en daarna kijken of de productie-uitrol groen is en `app_logs` geen nieuwe `[server]`-fouten krijgt (zie T3).
-- [ ] **T2** (bouwer) Backlog 36: productie-controle en lab-meting op productie voor start, zoeken, Zonder vertrektijd, Dichtbij, Mijn reis en een plekpagina, naast de cijfers van 9 december; Next 16.5.0 controle 2 uit het advies. Omvang S.
-- [ ] **T3** (bouwer) Backlog 37: de server-renderfouten van 9 december op `/zoeken`, `/uitslapers`, `/plek/[slug]` en `/mijn-reis` uitzoeken (12 keer "Expected the resume to render" en 3 keer "Failed to load chunk", `app_logs`). Omvang S.
-- [ ] **T4** (bouwer) Backlog 40: herlees-portie 2, de 978 plekken met website maar zonder prijs (en 742 zonder vertrekregel), in portie van 200, met back-up en vóór/na-telling. Omvang M.
-- [ ] **T5** (bouwer) Backlog 38: start onder LCP 2,5 s (productie 3,9 s, lokaal 3,4 s, foto). Omvang M.
-- [ ] **T6** (bouwer) *(PR open, gemerged = af)* Backlog 42: `docs/LANCERING.md` op de stand van 10 december brengen (het bord staat op 3 december en de lanceerzone leest het). Omvang S.
-- [ ] **T7** (bouwer) *(PR open, gemerged = af)* Backlog 43: Dependabot #273 (maplibre-gl 6.21.0) via `acceptatie` beoordelen en afsluiten. Omvang S.
-- [ ] **T8** (bewaker) De draft-PR's van T2 tot en met T7 mergen als alles groen is en ze geen auth, RLS, beveiligingsfuncties, workflows of instellingen raken; de PR van deze planner-run (docs) ook. Wat die lijn raakt, blijft staan voor Patrick, met een regel waarom.
+- [ ] **T1** (bouwer) **doorgeschoven (1 dag, was "volgende in de rij").** Backlog 34b: #303 kleiner maken. Haal `docs/review/34b/ronde.json` (1.030 regels) en `ronde-offline.json` (254) uit de PR en zet het script `pagina-ronde.mjs` zo dat het die bestanden buiten git schrijft; het verslag noemt de uitkomst per pagina in tekst. Daarna blijft er ±230 regels over en kan de bewaker mergen. Omvang S.
+- [ ] **T2** (bouwer) **doorgeschoven (1 dag, was "volgende in de rij").** Backlog 30a: #298 onder 800 regels (nu 810: 450 toegevoegd, 360 verwijderd). Kies de kleinste knip, bijvoorbeeld `types.ts` en `onderdelen.tsx` als eerste PR en `editor.tsx` met `geschiedenis.tsx` als tweede; laat het staan als Patrick P27 met ja beantwoordt. Omvang S.
+- [ ] **T3** (bouwer) **doorgeschoven (1 dag, was "volgende in de rij").** Backlog 30b: #305 in twee PR's onder 800 regels (nu 660 toegevoegd en 478 verwijderd). PR 1 `inbox.tsx`, `kandidaten.tsx` en `tabel.ts`; PR 2 `logboeken.tsx`, `updates.tsx` en de e2e-spec met de `sr-only`-kop. Pas na 30a (T2). Omvang M.
+- [ ] **T4** (bewaker) Backlog 45: **#307** mergen (261 regels, CI groen, mergeable clean, geen auth of instellingen); daarna #303 en #298 zodra ze onder 800 regels zijn en groen, en de PR van deze planner-run (docs). Wat auth, RLS, beveiligingsfuncties, workflows of instellingen raakt, of boven 800 regels komt, blijft staan voor Patrick, met een regel waarom.
+- [ ] **T5** (bouwer) Backlog 56: de vier wissingen van 10 december 08:17 tot 08:57 UTC uitzoeken (`price_extras` bij Stamhoeve, Appelscha en Jagtveld Hoek van Holland, `times_note` bij Stadsparkeerterrein Haagweg Leiden): wie schreef ze, hadden het voorstellen moeten zijn, en zet terug waar het fout was. Bron: `private.field_log`, `health()` toont `core_wiped_24h` 4. Omvang S.
+- [ ] **T6** (bouwer) Backlog 55: herlees-portie 3 van 200 plekken met parser 50 en de stealth-pagina's (698 plekken met website zijn met parser 45 of ouder gelezen, 468 daarvan zonder prijs), met back-up en vóór/na-telling. Pas na T5. Omvang M.
+- [ ] **T7** (bouwer) Backlog 57: lab-meting op productie na de doorzet van 10 december (#302): start (T5 van gisteren en de #418-fix), Mijn reis deel 3 en de rest, naast de cijfers van 10 december; LANCERING 2.3 en 3.3 bijwerken. Omvang S.
+- [ ] **T8** (bouwer) Backlog 58: één neutrale zin dat staan buiten een kampeerplek in veel gemeenten niet mag (disclaimer en FAQ), vóór de bevriezing van 19 december. Onderzoek 11 december, 1.1 en 1.5; zonder bedragen of dagen. Omvang S.
 
-Volgende in de rij voor morgen: 34a en 34b (pagina's nalopen), 2 (R76 rest), 30a en 30b (beheerschermen opsplitsen).
+Volgende in de rij voor morgen: 41 (steekproef 4, na T6), 46 en 47 (prijzen gelijk aan een toeslag, goudtest), 59 (Google-voorwaarden vastleggen), 60 (advies voor 433 voorstellen), 61 (axe met inhoud, na 30a en 30b).
 
 ## Voor Patrick (de drie belangrijkste)
 
-Dezelfde drie als gisteren: ze staan sinds het statusbord van 3 december open ([LANCERING](LANCERING.md), blokkade 1, 3 en 4) en zijn op 10 december opnieuw gecontroleerd. De volledige vragen staan in [backlog.md, "Wacht op Patrick"](backlog.md).
+Dezelfde drie als gisteren: ze staan sinds het statusbord van 3 december open ([LANCERING](LANCERING.md), blokkade 1, 3 en 4) en zijn op 11 december opnieuw gecontroleerd. De volledige vragen staan in [backlog.md, "Wacht op Patrick"](backlog.md). Daarnaast nieuw en in één minuut te beantwoorden: **P27** (mag de bewaker opsplits-PR's tot 1.200 regels mergen, of merge jij #298 en #305 zelf).
 
-- [ ] **P1** Domein `vrijstaan.nl`: van jou, en DNS naar Vercel? Op 10 december geeft `vrijstaan.nl` nog steeds een 301 naar `www.vrijstaan.nl`, dat "Website niet bereikbaar | JouwWeb" (403) toont.
-- [ ] **P2** Geheimen `SUPABASE_DB_URL` en `BACKUP_PASSPHRASE` in GitHub Actions. De wekelijkse back-up faalde op 15, 22 en 29 november en 6 december; de volgende run is zondag 13 december.
-- [ ] **P3** Bedrijfsnaam, adres, KvK en btw voor de juridische pagina's (in `lib/company.ts` staat nog alles leeg, de pagina's tonen "[nog invullen]"). Nieuw erbij, hangt hieraan: **P23** (Vercel Hobby of Pro) staat in de backlog.
+- [ ] **P1** Domein `vrijstaan.nl`: van jou, en DNS naar Vercel? Op 11 december geeft `vrijstaan.nl` nog steeds een 301 naar `www.vrijstaan.nl`, dat "Website niet bereikbaar | JouwWeb" (403) toont; `camperdashboard.vercel.app` geeft 200.
+- [ ] **P2** Geheimen `SUPABASE_DB_URL` en `BACKUP_PASSPHRASE` in GitHub Actions. De wekelijkse back-up faalde op 15, 22 en 29 november en 6 december (`gh api`, 11 december); de volgende run is zondag 13 december.
+- [ ] **P3** Bedrijfsnaam, adres, KvK en btw voor de juridische pagina's (in `lib/company.ts` staat nog alles leeg, de pagina's tonen "[nog invullen]"). Hangt eraan: **P23** (Vercel Hobby of Pro).
 
 ## Onderzoek van vandaag
 
-- [x] **O1** Onderzoek van donderdag 10 december, "waar naartoe met de site": verslag gemerged (#277, [verslag](onderzoek/2026-12-10-waar-naartoe.md)). De planner nam de drie voorstellen over in de backlog ("Ideeën uit onderzoek"): het eerste is taak 44 geworden, de andere twee wachten op P23 en P25. Volgende onderzoek-run: vrijdag 11 december 03:17 Amsterdam, "Regels en risico's" (zie [onderzoek/README.md](onderzoek/README.md)).
+- [x] **O1** Onderzoek van vrijdag 11 december, "regels en risico's": verslag gemerged (#306, [verslag](onderzoek/2026-12-11-regels-en-risicos.md)). De planner nam de drie voorstellen over in de backlog ("Ideeën uit onderzoek"): de zin over staan buiten een kampeerplek is taak 58 (T8 van vandaag), het vastleggen van de Google-voorwaarden is taak 59, de campergeldverordeningen wachten als taak 62. De tegenstrijdigheid over de voorwaarden van Campercontact en park4night is verwerkt in `docs/onderzoek.md`. Volgende onderzoek-run: zaterdag 12 december 03:17 Amsterdam, de samenvatting van de week (zie [onderzoek/README.md](onderzoek/README.md)).

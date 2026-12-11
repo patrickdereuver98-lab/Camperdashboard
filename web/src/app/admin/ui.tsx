@@ -69,7 +69,8 @@ const TONES = {
   road: "bg-lake-tint text-lake",
   green: "bg-forest-tint text-forest",
   red: "bg-alert-tint text-alert",
-  yellow: "bg-ember-tint text-ember",
+  // Ember op ember-tint haalt 3,7:1, inkt wel 4,5:1 (axe, backlog 45)
+  yellow: "bg-ember-tint text-ink",
 } as const;
 
 export function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: keyof typeof TONES }) {
