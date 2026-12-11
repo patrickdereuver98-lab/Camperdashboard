@@ -567,7 +567,7 @@ export function extract(pages: string[], base: URL) {
   // we het veld leeg. Een deel van het jaar ("hoogseizoen (juli t/m eind augustus)", "winterseizoen (1 november t/m
   // 22 maart)", "laagseizoen 16 april t/m 8 juli", "midden seizoen", "zwemseizoen") is niet de openingsperiode
   // (herlees-portie 3). "Zomerseizoen" en "seizoenplaats" wel: dat is meestal het hele kampeerseizoen
-  const SEASON_WORD = String.raw`(?<!(?:hoog|hoofd|laag|voor|na|tussen|mid|midden|winter|piek|top|zwem)-?|(?:hoog|hoofd|laag|tussen|mid|midden|piek)\s)seizoen`;
+  const SEASON_WORD = String.raw`(?<!(?:hoog|hoofd|laag|voor|na|tussen|mid|midden|winter|piek|top|zwem)-?|(?:hoog|hoofd|laag|tussen|mid|midden|piek|winter|zwem)\s)seizoen`;
   const OTHER =
     /\b(chalets?|horeca|restaurant|\w*zwembad|spartelbad|pierenbad\w*|receptie|winkel|snackbar|kantine|vakantiehui(?:s|zen)|\w*accommodaties?|appartement(?:en)?|huisjes?|lodges?|b&b|bungalows?|stacaravans?|safaritent(?:en)?|glamping|hotel|kamers?|speeltuin|sauna|cafe|bar|sanitairgebouw\w*|toiletgebouw\w*|douchegebouw\w*|wasruimte\w*)\b/;
   const aboutCamping = (index: number, match: string) => {

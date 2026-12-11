@@ -687,6 +687,7 @@ test("seizoen: niet uit hoogseizoen, laagseizoen of winterseizoen, wel met de da
   assert.equal(laag.season, undefined);
   const midden = page("<p>Midden seizoen van 1 juni tot 30 juni €29,00 per nacht</p><p>Hoofdseizoen: 1 juli t/m 31 augustus</p>");
   assert.equal(midden.season, undefined);
+  assert.equal(page("<p>Winter seizoen (1 november t/m 22 maart): de receptie is gesloten.</p>").season, undefined);
   // Wel: het seizoen zelf, ook na "voor seizoen 2026" en met de dag vóór de maand
   assert.equal(page("<p>Reserveer nu je plek voor seizoen 2026 1 april – 1 oktober.</p>").season, "1 april – 1 oktober");
   assert.equal(page("<p>* Camping open: 01 - April t/m 02 Oktober. En in de kerstvakantie</p>").season, "1 april – 2 oktober");
