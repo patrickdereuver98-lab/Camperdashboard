@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/icons";
 import { errorMessage } from "@/lib/supabase-browser";
-import { Badge, Empty, ErrorNote, PageTitle, Segmented, db, input, primary, secondary, textarea, useQuery, when } from "../ui";
+import { Badge, Empty, ErrorNote, Loading, PageTitle, Segmented, db, input, primary, secondary, textarea, useQueueCounts, useQuery, when } from "../ui";
 
 type Ticket = {
   id: string;
@@ -46,7 +46,8 @@ const TEMPLATES = [
 export default function SupportAdmin() {
   const [filter, setFilter] = useState<"actief" | "alle" | "opgelost">("actief");
   const [openId, setOpenId] = useState<string | null>(null);
-  const { data, error, reload } = useQuery(() => {
+  const { counts, reload: reloadCounts } = useQueueCounts();
+  const { data, error, loading, reload } = useQuery(() => {
     let q = db().from("tickets").select("*").order("updated_at", { ascending: false }).limit(200);
     if (filter === "actief") q = q.in("status", ["open", "in-behandeling", "wacht-op-klant"]);
     if (filter === "opgelost") q = q.in("status", ["opgelost", "gesloten"]);
@@ -63,7 +64,7 @@ export default function SupportAdmin() {
         value={filter}
         onChange={(v) => (setFilter(v), setOpenId(null))}
         options={[
-          { value: "actief", label: "Actief" },
+          { value: "actief", label: "Actief", count: counts.support },
           { value: "opgelost", label: "Afgerond" },
           { value: "alle", label: "Alle" },
         ]}
@@ -71,8 +72,12 @@ export default function SupportAdmin() {
       <ErrorNote message={error} />
       <div className="grid gap-4 lg:grid-cols-[22rem_1fr]">
         <div className={current ? "hidden lg:block" : ""}>
-          {tickets.length === 0 ? (
-            <Empty>Geen berichten in deze lijst.</Empty>
+          {loading && tickets.length === 0 ? (
+            <Loading />
+          ) : tickets.length === 0 ? (
+            <Empty title={filter === "actief" ? "Niets te beantwoorden" : "Geen berichten"}>
+              {filter === "actief" ? "Alle vragen en meldingen zijn afgehandeld." : "Er staan geen berichten in deze lijst."}
+            </Empty>
           ) : (
             <ul className="divide-y divide-line overflow-hidden rounded-xl bg-surface outline-1 outline-line outline">
               {tickets.map((t) => (
@@ -99,10 +104,10 @@ export default function SupportAdmin() {
           )}
         </div>
         {current ? (
-          <TicketDetail key={current.id} ticket={current} onBack={() => setOpenId(null)} onChange={reload} />
+          <TicketDetail key={current.id} ticket={current} onBack={() => setOpenId(null)} onChange={() => (reload(), reloadCounts())} />
         ) : (
           <div className="hidden lg:block">
-            <Empty>Kies een bericht om te beantwoorden.</Empty>
+            <Empty title="Geen bericht gekozen">Kies links een bericht om te beantwoorden.</Empty>
           </div>
         )}
       </div>
@@ -163,12 +168,12 @@ function TicketDetail({ ticket, onBack, onChange }: { ticket: Ticket; onBack: ()
 
   return (
     <section className="space-y-4">
-      <button onClick={onBack} className="flex items-center gap-1 font-semibold text-forest lg:hidden">
+      <button onClick={onBack} className="flex min-h-11 items-center gap-1 font-semibold text-forest lg:hidden">
         <Icon name="chevronLeft" size={18} /> Alle berichten
       </button>
       <div className="rounded-xl bg-surface p-4 outline-1 outline-line outline">
         <p className="text-sm text-muted">#{ticket.number}, {CATEGORY[ticket.category]}, {when(ticket.created_at)}</p>
-        <h2 className="mt-1 font-display text-xl font-semibold">{ticket.subject}</h2>
+        <h2 className="mt-1 font-display text-h3 font-semibold">{ticket.subject}</h2>
         <p className="mt-1 text-sm">
           {ticket.name}, <a className="font-semibold text-forest underline" href={`mailto:${ticket.email}`}>{ticket.email}</a>
         </p>
@@ -189,6 +194,7 @@ function TicketDetail({ ticket, onBack, onChange }: { ticket: Ticket; onBack: ()
         </div>
       </div>
 
+      {messages === null && !err && <Loading>Berichten laden…</Loading>}
       <ol className="space-y-3">
         {(messages ?? []).map((m) => (
           <li
@@ -207,7 +213,7 @@ function TicketDetail({ ticket, onBack, onChange }: { ticket: Ticket; onBack: ()
       <form onSubmit={send} className="space-y-3 rounded-xl bg-surface p-4 outline-1 outline-line outline">
         <div className="flex flex-wrap gap-2">
           {TEMPLATES.map(([label, text]) => (
-            <button type="button" key={label} onClick={() => setBody(text)} className="h-9 rounded-full bg-sunken px-3 text-sm font-semibold hover:bg-forest-tint">
+            <button type="button" key={label} onClick={() => setBody(text)} className="h-11 rounded-full bg-sunken px-4 text-sm font-semibold hover:bg-forest-tint">
               {label}
             </button>
           ))}
