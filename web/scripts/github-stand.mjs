@@ -95,6 +95,9 @@ export function reden(e) {
   return "GitHub niet bereikbaar";
 }
 
+/** Kwam er niets door (GitHub weg, token verlopen), dan niets wegschrijven: de oude stand wordt vanzelf grijs */
+export const nietsOpgehaald = (d) => d.pulls === null && d.deploys === null && d.dependabot?.meldingen === null;
+
 export function buildSql(data) {
   return `select private.github_stand_schrijf(${literal(JSON.stringify(data))}::jsonb);`;
 }
@@ -117,6 +120,7 @@ export function haalStand(api, wacht = () => {}) {
 
   const pulls = probeer("pulls", () => {
     const lijst = api(`repos/${REPO}/pulls?state=open&per_page=${MAX_PRS}`);
+    if (lijst.length >= MAX_PRS) fouten.push({ bron: "pulls", reden: `${MAX_PRS} of meer open PR's: lijst afgekapt` });
     const details = lijst.map((p) => probeer(`pull ${p.number}`, () => api(`repos/${REPO}/pulls/${p.number}`)));
     // GitHub rekent de merge-stand pas uit na de eerste vraag: even wachten en die PR's één keer opnieuw vragen
     if (details.some((d) => d?.mergeable_state === "unknown")) wacht(3000);
@@ -161,7 +165,10 @@ function ghApi(pad) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const data = haalStand(ghApi, (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms));
   const kort = `${data.pulls?.length ?? "?"} open PR's, ${data.deploys?.length ?? "?"} deploys, ${data.fouten.length} fouten`;
-  if (process.env.GITHUB_STAND_DRY) {
+  if (nietsOpgehaald(data)) {
+    console.error(`github-stand: niets opgehaald, niet weggeschreven: ${data.fouten.map((f) => `${f.bron}: ${f.reden}`).join("; ")}`);
+    process.exit(1);
+  } else if (process.env.GITHUB_STAND_DRY) {
     console.log(JSON.stringify(data, null, 2));
     console.error(`github-stand (droog): ${kort}`);
   } else {

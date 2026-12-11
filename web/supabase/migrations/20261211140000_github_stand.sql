@@ -3,10 +3,8 @@
 -- Function: de bewaker-run draait web/scripts/github-stand.mjs (alleen lezen met `gh api`) en schrijft één rij via
 -- web/scripts/sql.sh (als postgres) met private.github_stand_schrijf. Beheer leest de laatste rij met
 -- public.admin_github_stand(); het moment van ophalen gaat mee, zodat de zone een oude stand grijs toont.
---
 -- Geen persoonsgegevens en geen geheimen: geen GitHub-namen, en een check weigert e-mailadressen en sleutelvormen
 -- (zelfde lijst als private.autopilot_log). Bewaartermijn 7 dagen: elke nieuwe rij ruimt de oude op, geen cron nodig.
---
 -- Achterwaarts compatibel: alleen een nieuwe tabel en nieuwe functies. Los van de site uit te rollen.
 
 create table if not exists private.github_stand (

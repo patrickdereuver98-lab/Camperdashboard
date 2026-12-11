@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Icon } from "@/components/icons";
 import { prUrl } from "@/lib/autopilot";
 import { CI_LABEL, GRENS_REGELS, MERGE_LABEL, regels, standLeeftijd, type GithubPull, type GithubStandData } from "@/lib/github-stand";
@@ -18,14 +18,16 @@ const VERVERS_MS = 60_000;
 
 export function GithubZone() {
   const { data, error, reload } = useQuery(() => db().rpc("admin_github_stand"), []);
+  const [klok, setKlok] = useState(0);
 
   useEffect(() => {
-    const t = setInterval(() => document.visibilityState === "visible" && reload(), VERVERS_MS);
+    const t = setInterval(() => (setKlok(Date.now()), document.visibilityState === "visible" && reload()), VERVERS_MS);
     return () => clearInterval(t);
   }, [reload]);
 
   const d = data as GithubStandData | null;
-  const now = d ? new Date(d.generated_at).getTime() : 0;
+  // Lukt het verversen niet, dan blijft de oude data staan: dan telt de klok van de browser, zodat "oud" toch komt
+  const now = d ? (error && klok ? klok : new Date(d.generated_at).getTime()) : 0;
   const leeftijd = d?.opgehaald_at ? standLeeftijd(d.opgehaald_at, now) : null;
   const s = d?.stand ?? null;
   const oud = leeftijd?.oud ?? false;

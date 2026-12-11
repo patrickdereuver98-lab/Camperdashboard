@@ -2,7 +2,7 @@
 // leeftijd in de zone (oud na drie uur, nooit een verzonnen waarde).
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { buildSql, ciStand, dependabotTelling, haalStand, reden, schoon } from "../scripts/github-stand.mjs";
+import { buildSql, ciStand, dependabotTelling, haalStand, nietsOpgehaald, reden, schoon } from "../scripts/github-stand.mjs";
 import { OUD_NA_MIN, regels, standLeeftijd } from "../src/lib/github-stand.ts";
 
 const klaar = (conclusion: string | null) => ({ status: "completed", conclusion });
@@ -24,7 +24,6 @@ test("schoon haalt e-mailadressen, sleutelvormen, stuur- en richtingstekens weg 
   assert.equal(schoon("a\u0000b\nc\u202Ed"), "a b c d");
   assert.equal([...(schoon("x".repeat(300)) ?? "")].length, 200);
   assert.equal(schoon(null), null);
-  // de gewone vormen blijven staan
   assert.equal(schoon("claude/bouwer-20261211-14-a5-updateszone"), "claude/bouwer-20261211-14-a5-updateszone");
   assert.equal(schoon("desk-research en risk-assessment"), "desk-research en risk-assessment");
 });
@@ -97,6 +96,12 @@ test("haalStand: wat mislukt blijft null met de reden, de rest gaat door", () =>
   assert.deepEqual(s.dependabot?.meldingen, { open: 0, kritiek: 0, hoog: 0, middel: 0, laag: 0 });
   assert.deepEqual(s.fouten.map((f) => f.bron), ["pull 5", "ci 5", "deploys"]);
   assert.ok(s.fouten.every((f) => f.reden === "Niet gevonden op GitHub (HTTP 404)"));
+  assert.equal(nietsOpgehaald(s), false);
+  // GitHub helemaal weg: niets wegschrijven
+  assert.equal(nietsOpgehaald(haalStand(nepApi({}).api)), true);
+  // 40 of meer open PR's: afgekapt, en dat staat erbij
+  const veel = Array.from({ length: 40 }, (_, i) => ({ number: i + 1, title: "p", head: { sha: "s" } }));
+  assert.ok(haalStand(nepApi({ "pulls?state=open": veel }).api).fouten.some((f) => f.reden.includes("afgekapt")));
 });
 
 test("standLeeftijd: leesbare leeftijd, oud na drie uur", () => {
