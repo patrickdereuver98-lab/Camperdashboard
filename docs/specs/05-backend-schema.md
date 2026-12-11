@@ -331,7 +331,10 @@ Opgeslagen wordt nooit het adres: alleen de eerste 24 tekens van een sha256 over
 (`private.rate_salt`, één rij per dag; het zout van gisteren wordt bij de eerste hash van de dag gewist) en het adres, in
 de emmernaam (`submit:uur:ip:<hash>`). Een hash van een eerdere dag is daarmee niet meer terug te rekenen of aan een
 andere dag te koppelen; de teller verdwijnt na 2 dagen met de rest van `rate_counter`. Ontbreekt de header, dan geldt
-alleen de globale grens. Een afzender die over zijn eigen grens is, verbruikt niets van de globale ruimte, en bij `track`
+alleen de globale grens. Live gecontroleerd op 11 december 2026 (backlog 2, `web/scripts/afzender-proef.mjs`): een
+vervalste `x-forwarded-for`, `x-real-ip`, `true-client-ip` of `forwarded` verandert de emmer niet, een vervalste
+`cf-connecting-ip` weigert Cloudflare met 403, en de emmer is de hash van het adres dat Cloudflare ziet
+([verslag](../beveiliging/afzenderlimiet-2026-12-11.md)). Een afzender die over zijn eigen grens is, verbruikt niets van de globale ruimte, en bij `track`
 maakt een aanroep geen rij per afzender aan als de globale emmer al vol is (`private.rate_full`). Een waarschuwing in
 `app_logs` (bron `limiet`, zonder hash) komt alleen bij `track`: bij `submit_place` en `create_ticket` draait de
 fout de schrijfactie terug.

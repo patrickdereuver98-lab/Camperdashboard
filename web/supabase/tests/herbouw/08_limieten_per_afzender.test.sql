@@ -46,6 +46,11 @@ begin
   -- een vervalste x-real-ip verandert de afzender niet
   perform set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7","x-real-ip":"198.51.100.9"}', true);
   assert private.client_hash() = a, 'cf-connecting-ip hoort te winnen';
+  -- backlog 2: ook een vervalste x-forwarded-for (los of als lijst) verandert de afzender niet
+  perform set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7","x-forwarded-for":"198.51.100.9, 203.0.113.8"}', true);
+  assert private.client_hash() = a, 'een vervalste x-forwarded-for verandert de afzender';
+  perform set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7","x-forwarded-for":"203.0.113.8","true-client-ip":"203.0.113.8","forwarded":"for=203.0.113.8"}', true);
+  assert private.client_hash() = a, 'andere adresheaders mogen de afzender niet veranderen';
   -- IPv4-adres als IPv4-mapped IPv6 geeft geen fout
   perform set_config('request.headers', '{"cf-connecting-ip":"::ffff:203.0.113.7"}', true);
   assert private.client_hash() is not null, 'IPv4-mapped adres hoort een hash te geven';
