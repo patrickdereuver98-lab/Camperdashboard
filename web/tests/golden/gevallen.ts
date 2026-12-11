@@ -56,6 +56,24 @@ export const GEVALLEN: Geval[] = [
     tijd: "12:00",
     aankomst: "13:15",
   },
+  // Herlees-portie 3 (11 december 2026, backlog 63): twee vertrektijden op één pagina, de kampeertijd staat er met
+  // naam. Parser 50 liet het veld leeg ("Twee vertrektijden"). Uitsnede uit private.page_texts (11 december 2026).
+  {
+    naam: "blauwe-lantaarn-faq",
+    url: "https://www.deblauwelantaarn.nl/veelgestelde-vragen",
+    // 10.30 en 15.00 uur zijn voor wie iets gehuurd heeft; "13.oo uur" (letters o) knipte de zin met "Kampeerplaatsen" door
+    vertrek: "vast",
+    tijd: "11:00",
+    aankomst: "13:00",
+  },
+  {
+    naam: "rollecate-huisregels",
+    url: "https://minicampingrollecate.nl/over-de-camping/huisregels/",
+    // 10.00 uur is "bij huur van een caravan"
+    vertrek: "vast",
+    tijd: "11:00",
+    aankomst: "14:00",
+  },
   // Tweede steekproef (8 december 2026, backlog 16): twee tijden op één site, de kampeer- of camperpagina wint van de
   // verhuurpagina (B&B, appartement, chalet). Opgehaald op 9 december 2026.
   {
