@@ -41,7 +41,12 @@ Bron filters op mobiel: [Baymard: mobile filtering options](https://baymard.com/
   `internet_access`, `dog`, `capacity`, `maxlength`, `fee`/`charge`, `opening_hours`, `website`, `phone`.
   Bron: [OSM wiki tourism=caravan_site](https://wiki.openstreetmap.org/wiki/Tag:tourism=caravan_site)
 - **Verrijking:** de website van de plek zelf (JSON-LD, meta-tags en tekst), met respect voor `robots.txt`.
-  We scrapen **niet** bij concurrenten zoals Park4Night of Campercontact; hun voorwaarden verbieden dat.
+  We scrapen **niet** bij concurrenten zoals Park4Night of Campercontact: we nemen geen lijsten in bulk over uit
+  directories (Databankenwet, [bronnenbeleid](bronnenbeleid.md) §1). Een letterlijk verbod op scrapen vond het
+  [onderzoek van 11 december 2026](onderzoek/2026-12-11-regels-en-risicos.md) (3.2 en 3.3) niet in de voorwaarden van
+  Campercontact (locatiebeheerders) en park4night (art. 5); daar staan auteursrecht, databankbescherming en
+  licentievermeldingen. De consumentenvoorwaarden van Campercontact zijn niet gelezen. Het besluit blijft, de reden "hun
+  voorwaarden verbieden dat" is niet bevestigd.
 - **Kwaliteitsdrempel:** een plek wordt alleen gepubliceerd als minstens **80% van de 15 kernvelden** expliciet bekend is.
   "Niet vermeld" telt niet als bekend.
 
