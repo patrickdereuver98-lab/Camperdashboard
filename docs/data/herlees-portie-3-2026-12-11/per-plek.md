@@ -1,6 +1,6 @@
 # Herlees-portie 3: bron en uitkomst per plek (11 december 2026)
 
-> Uitvoer van `node web/scripts/herlees-telling.mjs private.herlees_20261211 --per-plek` op 11 december 13:12 UTC, na de
+> Uitvoer van `node web/scripts/herlees-telling.mjs private.herlees_20261211 --per-plek` op 11 december 13:19 UTC, na de
 > correcties. Bron is het domein van de eigen website (staat ook op de plekpagina); de lezer was de stealth-lezer met
 > parser 50. Plekken met een wijziging staan bovenaan. Toeslagen staan als "toeslagen anders"; de waarden vooraf staan
 > in `private.herlees_20261211`. Verslag: [herlees-portie-3-2026-12-11.md](../herlees-portie-3-2026-12-11.md).
@@ -35,8 +35,10 @@
 | `camping-de-wateringe-abbekerk` | dewateringe.nl | toeslagen anders |
 | `camping-de-watertoren-landgraaf` | campingdewatertoren.nl | toeslagen anders; voorstel wijzigen: vertrek tot |
 | `camping-de-wulp-noordwijk` | dewulp.com | toeslagen anders |
+| `camping-en-zomerhuis-duinhoeve-den-helder` | campingduinhoeve.com | toeslagen anders |
 | `camping-gideonse-serooskerke` | minicamping-gideonse.nl | toeslagen anders; voorstel wijzigen: vertrekregel |
 | `camping-harminahoeve-sellingen` | campingharminahoeve.nl | toeslagen anders |
+| `camping-het-hazenpad-ruinerwold` | campinghethazenpad.nl | prijs erbij (15.5); seizoen erbij (1 april – 30 juni); open hele jaar erbij (false); toeslagen anders |
 | `camping-heumens-bos-heumen` | heumensbos.nl | voorstel wissen: vertrekregel |
 | `camping-ideaal-holten` | campingideaal.nl | prijs erbij (23); toeslagen anders |
 | `camping-la-dolce-vita-ransdaal` | campingladolcevita.nl | toeslagen anders |
@@ -45,6 +47,7 @@
 | `camping-otterlo-otterlo` | campingotterloendeveluwe.nl | toeslagen anders |
 | `camping-puur-natuurlijk-assen` | puurnatuurlijkcamping.nl | seizoen 27 maart – 5 oktober → 27 maart – 8 oktober; toeslagen anders |
 | `camping-ruimzicht-opperdoes` | camping-ruimzicht.nl | toeslagen anders |
+| `camping-van-kempenhof-melick` | campingvankempenhof.nl | prijs erbij (24); seizoen 11 maart – 25 oktober → 15 maart – 31 oktober; toeslagen anders |
 | `camping-willemshoeve-nietap` | camping-willemshoeve.nl | voorstel wijzigen: vertrek tot |
 | `de-betuwe-hoeve-ommeren` | debetuwehoeve.nl | toeslagen anders |
 | `de-gele-anemoon-wijlre` | degeleanemoon.nivon.nl | toeslagen anders |
@@ -82,10 +85,12 @@
 | `it-wiid-earnewald` | wiid.nl | toeslagen anders |
 | `janse-middelburg` | campingjanse.nl | seizoen erbij (19 maart – 1 november); open hele jaar erbij (false); toeslagen anders |
 | `kampeerboerderij-t-uilenest-geldrop` | het-uilenest.nl | toeslagen anders |
+| `krieghuusbelten-raalte` | krieghuusbelten.nl | toeslagen anders |
 | `kriekenboogerd-oud-beijerland` | kriekenboogerd.nl | prijs erbij (33); toeslagen anders |
 | `kustpark-egmond-aan-zee-egmond-aan-zee` | landal.nl | voorstel wissen: vertrekregel |
 | `lan-mar-heeg` | campingheeg.nl | voorstel wissen: vertrekregel |
 | `landal-rabbit-hill-uddel` | landal.nl | voorstel wissen: vertrekregel |
+| `landgoed-t-wildryck-diever` | landgoedwildryck.nl | toeslagen anders |
 | `midicamping-van-der-burgh-nieuw-helvoet` | midicamping.nl | toeslagen anders; voorstel wissen: seizoen |
 | `mini-camping-t-neuvertje-ansen` | tneuvertje.nl | toeslagen anders |
 | `minicamping-bokhoven-s-hertogenbosch` | minicampingbokhoven.nl | toeslagen anders |
@@ -140,6 +145,7 @@
 | `camping-eijckelenburg-maarn` | campingeijckelenburg.nl | gelezen, geen nieuw kernfeit |
 | `camping-hakehoeve-renesse` | campinghakehoeve.nl | gelezen, geen nieuw kernfeit |
 | `camping-hazenoord-schagen` | hazenoord.nl | gelezen, geen nieuw kernfeit |
+| `camping-midden-drenthe-zwiggelte` | campingmiddendrenthe.nl | gelezen, geen nieuw kernfeit |
 | `camping-pepinushof-maria-hoop` | pepinushof.nl | gelezen, geen nieuw kernfeit |
 | `camping-reitdiep-oldehove` | campingreitdiep.nl | gelezen, geen nieuw kernfeit |
 | `camping-rozenhof-vijlen` | campingrozenhof.nl | gelezen, geen nieuw kernfeit |
@@ -154,6 +160,7 @@
 | `de-beukenhof-wellerlooi` | kampeerboerderijdebeukenhof.nl | gelezen, geen nieuw kernfeit |
 | `de-blauwe-haan-uffelte` | blauwehaan.nl | gelezen, geen nieuw kernfeit |
 | `de-duinhoeve-haamstede` | deduinhoeve.nl | gelezen, geen nieuw kernfeit |
+| `de-gerrithoeve-oisterwijk` | gerrithoeve.nl | gelezen, geen nieuw kernfeit |
 | `de-hondsrug-eext` | hondsrug.nl | gelezen, geen nieuw kernfeit |
 | `de-kan-hoeve-oudega` | kanhoeve.nl | gelezen, geen nieuw kernfeit |
 | `de-knokkert-sluis` | deknokkert.nl | gelezen, geen nieuw kernfeit |
@@ -200,10 +207,3 @@
 | `zorgcamping-de-ruif-stoutenburg` | zorgcampingderuif.nl | gelezen, geen nieuw kernfeit |
 | `camping-de-betteld-zelhem` | betteld.nl | nog niet gelezen |
 | `camping-de-zandkreek-goes` | dezandkreek.nl | nog niet gelezen |
-| `camping-en-zomerhuis-duinhoeve-den-helder` | campingduinhoeve.com | nog niet gelezen |
-| `camping-het-hazenpad-ruinerwold` | campinghethazenpad.nl | nog niet gelezen |
-| `camping-midden-drenthe-zwiggelte` | campingmiddendrenthe.nl | nog niet gelezen |
-| `camping-van-kempenhof-melick` | campingvankempenhof.nl | nog niet gelezen |
-| `de-gerrithoeve-oisterwijk` | gerrithoeve.nl | nog niet gelezen |
-| `krieghuusbelten-raalte` | krieghuusbelten.nl | nog niet gelezen |
-| `landgoed-t-wildryck-diever` | landgoedwildryck.nl | nog niet gelezen |

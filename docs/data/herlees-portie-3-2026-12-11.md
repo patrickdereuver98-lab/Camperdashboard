@@ -32,17 +32,17 @@
 
 ## Uitkomst
 
-Telling op 11 december om 13:08 UTC: **188 van de 200 gelezen**, 0 met een fout afgesloten. Van de 12 open plekken
-hebben er 2 een fout bij de eerste poging (1 keer HTTP 546, 1 keer "Startpagina niet te lezen"); de rest leest run
-48786966219. Hetzelfde commando geeft daarna de eindstand.
+Telling op 11 december om 13:19 UTC: **198 van de 200 gelezen**, 0 met een fout afgesloten. De 2 open plekken hadden
+een fout bij de eerste poging (1 keer HTTP 546, 1 keer "Startpagina niet te lezen") en krijgen nog twee pogingen;
+hetzelfde commando geeft daarna de laatste stand.
 
-| Uitkomst | Aantal | Van 188 gelezen |
+| Uitkomst | Aantal | Van 198 gelezen |
 |---|---|---|
-| Plek met een nieuw kernfeit | 16 | 8,5% |
-| waarvan nieuwe prijs | 12 | onder andere Blijer Wadden € 37,50, Kriekenboogerd € 33, Wilgenhoek € 32, Ideaal € 23 |
-| waarvan seizoen of open hele jaar erbij | 4 | Buitengoed De Boomgaard, Aan de Wijde Aa, Janse, 't Haasje |
+| Plek met een nieuw kernfeit | 18 | 9,1% |
+| waarvan nieuwe prijs | 14 | onder andere Blijer Wadden € 37,50, Kriekenboogerd € 33, Wilgenhoek € 32, Van Kempenhof € 24 |
+| waarvan seizoen of open hele jaar erbij | 5 | Buitengoed De Boomgaard, Aan de Wijde Aa, Janse, 't Haasje, Het Hazenpad |
 | waarvan nieuwe vertrekregel | 0 | alle 200 hadden er al een |
-| Plek met een gewist kernfeit (of voorstel om te wissen) | **29** | **15,4%** (lat 3%: **niet gehaald**) |
+| Plek met een gewist kernfeit (of voorstel om te wissen) | **29** | **14,6%** (lat 3%: **niet gehaald**) |
 | waarvan door de lezer | 28 | 1 telt mee door mijn correctie hieronder (Camperpark Amsterdam: seizoen leeg, open hele jaar) |
 | Stil gewist kernfeit door de lezer | **0** | de herlees-rem maakte van elk wissen een voorstel |
 | Gepubliceerd → concept | **0** | geen plek viel uit de publicatie, ook niet door de correcties |
@@ -51,16 +51,16 @@ hebben er 2 een fout bij de eerste poging (1 keer HTTP 546, 1 keer "Startpagina 
 |---|---|---|---|---|---|
 | `departure` | 0 | 0 | 0 | 24 | 1 |
 | `checkout_until` | 0 | 0 | 0 | 0 | 8 |
-| `price_eur` | 12 | 0 | 0 | 0 | 1 |
-| `season` | 4 | 11 | 1 | 4 | 0 |
-| `open_all_year` | 4 | 1 | 0 | 4 | 0 |
-| `price_extras` (niet in de lat) | 11 | 72 | 0 | 8 | 0 |
+| `price_eur` | 14 | 0 | 0 | 0 | 1 |
+| `season` | 5 | 13 | 1 | 4 | 0 |
+| `open_all_year` | 5 | 1 | 0 | 4 | 0 |
+| `price_extras` (niet in de lat) | 13 | 77 | 0 | 8 | 0 |
 
-Live na de portie (13:08 UTC, inclusief wat de lezer in dezelfde runs voor de rest van de wachtrij las): gepubliceerd
-met website zonder prijs **948** (was 969), zonder vertrekregel **741** (gelijk). Met prijs 1.527 (was 1.506). Nog
-met parser 45 of ouder gelezen: 391 (was 698). De portie zette 53 voorstellen in de Triage Inbox (24 vertrekregel
+Live na de portie (13:19 UTC, inclusief wat de lezer in dezelfde runs voor de rest van de wachtrij las): gepubliceerd
+met website zonder prijs **945** (was 969), zonder vertrekregel **741** (gelijk). Met prijs 1.530 (was 1.506). Nog
+met parser 45 of ouder gelezen: 373 (was 698). De portie zette 53 voorstellen in de Triage Inbox (24 vertrekregel
 wissen, 8 toeslagen wissen, 8 vertrek-tot wijzigen bij een plek met slot, 4 seizoen en 4 open hele jaar wissen,
-3 tijdnotitie, 1 prijs, 1 vertrekregel); de inbox staat nu op 522 (433 + 53 uit de portie + 36 uit de lezingen van de
+3 tijdnotitie, 1 prijs, 1 vertrekregel); de inbox staat nu op 524 (433 + 53 uit de portie + 38 uit de lezingen van de
 rest van de wachtrij in dezelfde runs).
 
 ## Waarom de lat niet gehaald is
@@ -104,7 +104,7 @@ volledig naspeelde, gaf parser 50 dezelfde uitkomst als de lezer: het voorstel k
    nieuwe tekst gaat over bungalows), De Haeghehorst en De Paal (open hele jaar of seizoen: de nieuwe tekst noemt het
    niet), Midicamping van der Burgh (seizoen; zie hieronder) en Camperpark Amsterdam (mijn correctie).
 
-Telt alleen wat onterecht is (groep 1, 3 en 4: 11 plekken), dan is het aandeel 5,9%: nog steeds boven de lat. Alle
+Telt alleen wat onterecht is (groep 1, 3 en 4: 11 plekken), dan is het aandeel 5,6%: nog steeds boven de lat. Alle
 voorstellen staan `pending` en veranderen niets zolang niemand ze goedkeurt; ik heb ze niet beslist (R61).
 
 **Advies voor de inbox:**
@@ -134,19 +134,20 @@ citaat in de bewaarde tekst staat en dat de foute waarde er nog staat, elk veld 
 
 ## Wat verder opviel
 
-- **Toeslagen 72 keer anders** (buiten de lat). Bij 46 kwamen er regels bij (vaak "Bezoek" of "Extra persoon"); bij
-  34 verdween een label, waarvan 9 keer de persoonstoeslag zonder "Per persoon" of "Extra persoon" ervoor in de plaats
+- **Toeslagen 77 keer anders** (buiten de lat). Bij 48 kwamen er regels bij (vaak "Bezoek" of "Extra persoon"); bij
+  40 verdween een label, waarvan 10 keer de persoonstoeslag zonder "Per persoon" of "Extra persoon" ervoor in de plaats
   (bijvoorbeeld Alberthoeve: "Per persoon € 7" weg, alleen "Stroom € 0,55" over). Deze plekken hebben geen prijs, dus
   de persoonstoeslag staat niet bij een nachtprijs. Waarden vooraf in `private.herlees_20261211.price_extras`.
-- **Seizoen 11 keer gewijzigd** buiten de vijf hierboven; de meeste zijn een nieuw jaar (bijvoorbeeld
-  "27 maart – 5 oktober" → "27 maart – 8 oktober"). Niet nagekeken: De Finne (3 april – 30 juni → 2 april – 9 juli)
-  en Zeevangshoeve (6 maart – 25 oktober → 19 maart – 31 oktober). Die horen in steekproef 4 (backlog 41).
-- De opbrengst is vergelijkbaar met portie 2 (8,5% tegen 7,1% met een nieuw kernfeit), weer vooral door prijzen.
+- **Seizoen 13 keer gewijzigd** (na de correcties; De Maiskolf en Bij Ons tellen mee); de meeste zijn een nieuw jaar
+  (bijvoorbeeld "27 maart – 5 oktober" → "27 maart – 8 oktober"). Niet nagekeken: De Finne (3 april – 30 juni →
+  2 april – 9 juli), Zeevangshoeve (6 maart – 25 oktober → 19 maart – 31 oktober) en het nieuwe seizoen van Het
+  Hazenpad (1 april – 30 juni). Die horen in steekproef 4 (backlog 41).
+- De opbrengst is vergelijkbaar met portie 2 (9,1% tegen 7,1% met een nieuw kernfeit), weer vooral door prijzen.
 
 ## Besluit en vervolg
 
-- **Geen portie 4** tot de nieuwe taak hieronder af is. De 391 plekken die nog met parser 45 of ouder gelezen zijn,
-  zouden bij dezelfde verhouding ongeveer 23 onterechte wis-voorstellen en 12 directe leesfouten geven.
+- **Geen portie 4** tot de nieuwe taak hieronder af is. De 373 plekken die nog met parser 45 of ouder gelezen zijn,
+  zouden bij dezelfde verhouding ongeveer 21 onterechte wis-voorstellen en 11 directe leesfouten geven.
 - Nieuwe taak **63** (parser 51): (a) bij twee tijden op één pagina de tijd uit de zin met kampeerplaats, kampeerplek,
   camping of minicamping kiezen, met de vijf plekken van groep 1 als gouden test; (b) de drie zinnen van groep 3;
   (c) seizoen niet uit "juli t/m eind augustus", niet uit een winterperiode zonder receptie, en "01 - April"; (d) "het
