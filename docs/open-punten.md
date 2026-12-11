@@ -22,7 +22,7 @@ Bijgewerkt: 11 december 2026 (21 dagen tot de livegang op 1 januari 2027; de bev
 
 | Volgorde | Punt | Gevolg zonder antwoord |
 |---|---|---|
-| 1 | **P27 Grens van 800 regels voor opsplits-PR's** (nieuw 11 december) | #298 (810 regels) en #305 (1.138) wachten op jou of op een splitsing door de bouwer; de bouwer is er ±2 runs mee kwijt |
+| 1 | **P27 Grens van 800 regels voor opsplits-PR's** (nieuw 11 december) | #298 is op 11 december 06:35 UTC alsnog gemerged (door wijzigingen op `acceptatie` kwam hij op 790 regels). #305 (1.138 regels) en #303 (1.510, vooral bewijsdata) staan groen maar boven 800 regels en hebben nu ook een conflict met `acceptatie`; de bouwer splitst ze (T1 en T3 van 11 december) of jij zegt ja op 1.200 regels |
 | 2 | **P21 Release naar `main`** | De dagelijkse doorzet van 22:23 loopt al (laatste: #302, 10 december 22:38); de vraag is alleen of er ook een wekelijkse PR blijft. Op 11 december loopt `acceptatie` 3 commits voor |
 | 3 | **P13 Back-up en deploy melden in `admin_logs`** | Statusbalk blijft grijs "Geen gegevens" (raakt `.github/workflows`) |
 | 4 | **P19 Google-quotum en budget AI-lezer** | `google-cijfers` blijft leeg en er komen geen AI-voorstellen |
@@ -40,7 +40,7 @@ Bijgewerkt: 11 december 2026 (21 dagen tot de livegang op 1 januari 2027; de bev
 
 In deze volgorde (bouwer-run ongeveer elke twee uur, ±12 per dag; de bewaker merget; de volledige lijst met bewijs staat in [backlog.md](backlog.md), de dagplanning in [todo-vandaag.md](todo-vandaag.md)):
 
-1. **PR's weer mergebaar maken:** #303 (34b) verkleinen door twee JSON-bestanden uit git te halen, #298 (30a) onder 800 regels, #305 (30b) in twee PR's splitsen; #307 (axe op alle beheerschermen, 261 regels) merget de bewaker. Hangt voor #298 en #305 aan P27.
+1. **PR's weer mergebaar maken:** #303 (34b) verkleinen door twee JSON-bestanden uit git te halen, #305 (30b) in twee PR's splitsen (#298 is gemerged); #307 (axe op alle beheerschermen, 261 regels) merget de bewaker. Hangt voor #298 en #305 aan P27.
 2. **Data:** vier wissingen van 10 december uitzoeken (56), herlees-portie 3 met parser 50 en de stealth-pagina's (55), daarna steekproef 4 (41), de prijzen gelijk aan een toeslag (46) en de goudtest Keijser en De Horizon (47). Daarna een advies per wachtend voorstel (60). Nieuwe plekken (B3) wachten op P15.
 3. **Productie en snelheid:** meting op productie na de doorzet van 10 december (57); de plekpagina wacht op P26.
 4. **Tekst en voorwaarden:** één zin over staan buiten een kampeerplek (58), de voorwaarden van Google voor opslag vastleggen (59).
