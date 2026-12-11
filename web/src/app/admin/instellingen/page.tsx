@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { errorMessage } from "@/lib/supabase-browser";
-import { Card, ErrorNote, PageTitle, db, input, primary, secondary, textarea, useQuery } from "../ui";
+import { Card, ErrorNote, Loading, PageTitle, db, input, primary, secondary, textarea, useQuery } from "../ui";
 
 type Settings = {
   contact: { email: string; response_days: number };
@@ -54,6 +54,7 @@ export default function SettingsPage() {
       <PageTitle title="Instellingen" intro="Contactgegevens, mededeling, publicatiedrempel en foto-instellingen." />
       <ErrorNote message={error ?? err} />
       {msg && <p role="status" className="rounded-lg bg-forest-tint px-4 py-3 font-semibold text-forest">{msg}</p>}
+      {!s && !error && <Loading />}
       {s && (
         <form onSubmit={save} className="space-y-6">
           <Card className="space-y-3">

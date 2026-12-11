@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Badge, Empty, ErrorNote, db, secondary, useQuery, when } from "../ui";
+import { Badge, Empty, ErrorNote, Loading, db, secondary, useQuery, when } from "../ui";
 import { table, td, th, wrap } from "./tabel";
 
 // Mission Control, tabblad Logboeken: admin_logs (API-checks, cron, synchronisaties, scrapers, deploys).
@@ -22,7 +22,7 @@ const STATUS_LABEL = { ok: "OK", failed: "Mislukt", warn: "Let op", pending: "Be
 export function SystemLogs() {
   const [kind, setKind] = useState("");
   const [onlyFailed, setOnlyFailed] = useState(false);
-  const { data, error, reload } = useQuery(() => {
+  const { data, error, loading, reload } = useQuery(() => {
     let q = db().from("admin_logs").select("id, ts, kind, source, status, message, http_status, duration_ms").order("ts", { ascending: false }).limit(300);
     if (kind) q = q.eq("kind", kind);
     if (onlyFailed) q = q.eq("status", "failed");
@@ -62,8 +62,10 @@ export function SystemLogs() {
         <button className={`${secondary} ml-auto`} onClick={reload}>Vernieuwen</button>
       </div>
       <ErrorNote message={error} />
-      {!rows.length ? (
-        <Empty>Geen regels. De API-checks draaien elke 10 minuten.</Empty>
+      {loading && !rows.length ? (
+        <Loading />
+      ) : !rows.length ? (
+        <Empty title="Geen regels">{kind || onlyFailed ? "Niets gevonden met dit filter." : "De API-checks draaien elke 10 minuten."}</Empty>
       ) : (
         <div className={wrap} role="region" aria-label="Logregels" tabIndex={0}>
           <table className={table}>

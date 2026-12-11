@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge, Empty, ErrorNote, db, secondary, useQuery, when } from "../ui";
+import { Badge, Empty, ErrorNote, Loading, db, secondary, useQuery, when } from "../ui";
 import { table, td, th, wrap } from "./tabel";
 
 // Mission Control, tabblad Updates: de dependency-radar uit dependency_updates (Dependabot).
@@ -22,7 +22,7 @@ const CAT_TONE = { kritiek: "red", aanbevolen: "road", uitstellen: "neutral" } a
 const DEP_STATUS = { "auto-merged": ["Automatisch samengevoegd", "green"], pending_review: ["Klik nodig", "yellow"], rejected: ["Afgewezen", "neutral"] } as const;
 
 export function SystemUpdates() {
-  const { data, error, reload } = useQuery(
+  const { data, error, loading, reload } = useQuery(
     () => db().from("dependency_updates").select("*").order("updated_at", { ascending: false }).limit(200),
     [],
   );
@@ -37,8 +37,10 @@ export function SystemUpdates() {
         <button className={secondary} onClick={reload}>Vernieuwen</button>
       </div>
       <ErrorNote message={error} />
-      {!rows.length ? (
-        <Empty>Nog geen updates gemeld. Ze verschijnen zodra Dependabot een PR opent.</Empty>
+      {loading && !rows.length ? (
+        <Loading />
+      ) : !rows.length ? (
+        <Empty title="Geen updates">Nog geen updates gemeld. Ze verschijnen zodra Dependabot een PR opent.</Empty>
       ) : (
         <div className={wrap} role="region" aria-label="Updates van pakketten" tabIndex={0}>
           <table className={table}>

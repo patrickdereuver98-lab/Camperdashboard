@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { errorMessage } from "@/lib/supabase-browser";
-import { Empty, ErrorNote, Segmented, db, primary, secondary, useQuery } from "../ui";
+import { Empty, ErrorNote, Loading, Segmented, db, primary, secondary, useQueueCounts, useQuery } from "../ui";
 import { table, td, th, wrap } from "./tabel";
 
 type Candidate = {
@@ -47,6 +47,7 @@ export function Candidates() {
     [filter],
   );
   const rows = (data ?? []) as unknown as Candidate[];
+  const { counts, reload: reloadCounts } = useQueueCounts();
   const [busy, setBusy] = useState<number | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -57,6 +58,7 @@ export function Candidates() {
     if (error) setErr(errorMessage(error));
     setBusy(null);
     reload();
+    reloadCounts();
   }
 
   return (
@@ -71,7 +73,7 @@ export function Candidates() {
           value={filter}
           onChange={setFilter}
           options={[
-            { value: "nieuw", label: "Nieuw" },
+            { value: "nieuw", label: "Nieuw", count: counts.kandidaten },
             { value: "bekend", label: "Bij bekende plek" },
           ]}
         />
@@ -79,9 +81,9 @@ export function Candidates() {
       </div>
       <ErrorNote message={error ?? err} />
       {loading && !rows.length ? (
-        <p className="text-muted">Laden…</p>
+        <Loading />
       ) : !rows.length ? (
-        <Empty>{filter === "nieuw" ? "Geen nieuwe kandidaten." : "Geen kandidaten bij bekende plekken."}</Empty>
+        <Empty title={filter === "nieuw" ? "Niets te bekijken" : "Geen kandidaten"}>{filter === "nieuw" ? "Er zijn geen nieuwe kandidaten." : "Er zijn geen kandidaten bij bekende plekken."}</Empty>
       ) : (
         <div className={wrap}>
           <table className={table}>

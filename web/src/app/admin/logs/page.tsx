@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, Empty, ErrorNote, PageTitle, Segmented, db, input, secondary, useQuery, when } from "../ui";
+import { Badge, Empty, ErrorNote, Loading, PageTitle, Segmented, db, input, secondary, useQuery, when } from "../ui";
 
 type Log = { id: number; ts: string; level: string; source: string; message: string; context: unknown };
 type Audit = { id: number; ts: string; actor_email: string | null; action: string; entity: string; entity_id: string; details: unknown };
@@ -9,6 +9,14 @@ type Consent = { id: number; ts: string; consent_id: string; analytics: boolean;
 type Run = { id: number; kind: string; started_at: string; finished_at: string | null; status: string; stats: unknown };
 
 const TONE = { error: "red", warn: "yellow", info: "road", debug: "neutral" } as const;
+
+/** Wat een lege lijst per soort log betekent (zonder filter) */
+const LEEG = {
+  app: "Er zijn nog geen fouten of gebeurtenissen gelogd.",
+  audit: "Er zijn nog geen wijzigingen door beheer vastgelegd.",
+  runs: "Er zijn nog geen data-imports gedraaid.",
+  consent: "Er is nog geen cookietoestemming gegeven of geweigerd.",
+} as const;
 
 export default function Logs() {
   const [tab, setTab] = useState<"app" | "audit" | "runs" | "consent">("app");
@@ -21,7 +29,7 @@ export default function Logs() {
     return () => clearTimeout(t);
   }, [term]);
 
-  const { data, error, reload } = useQuery<unknown[]>(() => {
+  const { data, error, loading, reload } = useQuery<unknown[]>(() => {
     if (tab === "audit") return db().from("audit_log").select("*").order("ts", { ascending: false }).limit(150);
     if (tab === "runs") return db().from("ingest_runs").select("*").order("started_at", { ascending: false }).limit(100);
     if (tab === "consent") return db().from("consent_log").select("*").order("ts", { ascending: false }).limit(150);
@@ -56,12 +64,14 @@ export default function Logs() {
             <option value="warn">Waarschuwingen</option>
             <option value="info">Info</option>
           </select>
-          <input className={input} placeholder="Zoek in berichten" value={term} onChange={(e) => setTerm(e.target.value)} />
+          <input className={input} aria-label="Zoek in berichten" placeholder="Zoek in berichten" value={term} onChange={(e) => setTerm(e.target.value)} />
         </div>
       )}
       <ErrorNote message={error} />
-      {rows.length === 0 ? (
-        <Empty>Geen regels.</Empty>
+      {loading && rows.length === 0 ? (
+        <Loading />
+      ) : rows.length === 0 ? (
+        <Empty title="Geen regels">{tab === "app" && (level || search) ? "Niets gevonden met dit filter." : LEEG[tab]}</Empty>
       ) : (
         <ul className="divide-y divide-line overflow-hidden rounded-xl bg-surface text-sm outline-1 outline-line outline">
           {tab === "app" &&

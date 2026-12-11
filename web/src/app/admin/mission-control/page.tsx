@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ErrorNote, PageTitle, Segmented, db, useQuery } from "../ui";
+import { ErrorNote, PageTitle, Segmented, db, useQueueCounts, useQuery } from "../ui";
 import { TriageInbox } from "./inbox";
 import { Candidates } from "./kandidaten";
 import { SystemLogs } from "./logboeken";
@@ -16,9 +16,13 @@ type Tab = "inbox" | "kandidaten" | "logs" | "updates";
 export default function MissionControl() {
   const [tab, setTab] = useState<Tab>("inbox");
   const role = useQuery(() => db().rpc("has_admin_role"), []);
+  const { counts } = useQueueCounts();
   return (
     <div className="mx-auto max-w-7xl space-y-4">
-      <PageTitle title="Mission Control" />
+      <PageTitle
+        title="Mission Control"
+        intro="Voorstellen van bezoekers en de lezer, mogelijke nieuwe plekken uit bekendmakingen, de logboeken van API's en taken, en updates van pakketten. Alleen voor de rol admin."
+      />
       {role.data === false && (
         <ErrorNote message="Alleen accounts met de rol admin zien Mission Control. Je rol is support of gebruiker." />
       )}
@@ -27,8 +31,8 @@ export default function MissionControl() {
         value={tab}
         onChange={setTab}
         options={[
-          { value: "inbox", label: "Triage Inbox" },
-          { value: "kandidaten", label: "Kandidaten" },
+          { value: "inbox", label: "Triage Inbox", count: counts.triage },
+          { value: "kandidaten", label: "Kandidaten", count: counts.kandidaten },
           { value: "logs", label: "Logboeken" },
           { value: "updates", label: "Updates" },
         ]}

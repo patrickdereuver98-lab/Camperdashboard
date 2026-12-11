@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { errorMessage } from "@/lib/supabase-browser";
 import { groupUpdates } from "@/lib/update-triage";
-import { Badge, Empty, ErrorNote, danger, db, primary, secondary, useQuery, when } from "../ui";
+import { Badge, Empty, ErrorNote, Loading, danger, db, primary, secondary, useQueueCounts, useQuery, when } from "../ui";
 import { show, table, td, th, wrap } from "./tabel";
 
 // Mission Control, tabblad Triage Inbox: open voorstellen uit updates_queue met AI-advies, accepteren of afwijzen.
@@ -45,6 +45,7 @@ export function TriageInbox() {
   );
   const updates = (data ?? []) as unknown as Update[];
   const rows = groupUpdates(updates);
+  const { reload: reloadCounts } = useQueueCounts();
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -69,6 +70,7 @@ export function TriageInbox() {
     }
     setBusy(null);
     reload();
+    reloadCounts();
   }
 
   async function evaluateAll() {
@@ -105,9 +107,9 @@ export function TriageInbox() {
       </div>
       <ErrorNote message={error ?? err} />
       {loading && !rows.length ? (
-        <p className="text-muted">Laden…</p>
+        <Loading />
       ) : !rows.length ? (
-        <Empty>Geen openstaande updates.</Empty>
+        <Empty title="Niets te beoordelen">Er staan geen voorstellen open.</Empty>
       ) : (
         <div className={wrap}>
           <table className={table}>

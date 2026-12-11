@@ -63,7 +63,9 @@ const DEPS = [
   },
 ];
 
-const tabblad = (page: Page, naam: string) => page.getByRole("group", { name: "Onderdeel" }).getByRole("button", { name: naam, exact: true });
+// A9: Triage Inbox en Kandidaten tonen het aantal uit admin_dashboard() achter de naam
+const tabblad = (page: Page, naam: string) =>
+  page.getByRole("group", { name: "Onderdeel" }).getByRole("button", { name: new RegExp(`^${naam}( \\d+)?$`) });
 
 async function mock(page: Page) {
   await signInAdmin(page);
@@ -118,7 +120,7 @@ test.describe("beheer: Mission Control", () => {
     expect(JSON.parse(patches[0])).toMatchObject({ status: "bekend" });
 
     await page.getByRole("group", { name: "Toon" }).getByRole("button", { name: "Bij bekende plek" }).click();
-    await expect(page.getByText("Geen kandidaten bij bekende plekken.")).toBeVisible();
+    await expect(page.getByText("Er zijn geen kandidaten bij bekende plekken.")).toBeVisible();
   });
 
   test("Logboeken: stand per API bovenaan en een mislukte regel in de tabel", async ({ page }) => {
