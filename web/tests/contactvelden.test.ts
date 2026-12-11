@@ -32,7 +32,8 @@ test("plekpagina haalt contact per plek via place_contact", () => {
 });
 
 test("beheer leest contactvelden via places_beheer, niet uit de tabel", () => {
-  const plekken = read("../src/app/admin/plekken/page.tsx");
+  // Sinds 30a (10 december) staat de lees-aanroep van de editor in editor.tsx; lijst en editor samen mogen nergens select(*) op places doen
+  const plekken = read("../src/app/admin/plekken/page.tsx") + read("../src/app/admin/plekken/editor.tsx");
   const tijden = read("../src/app/admin/vertrektijden/page.tsx");
   assert.ok(plekken.includes('from("places_beheer").select("*")'));
   assert.ok(tijden.includes('from("places_beheer").select(COLUMNS)'));
