@@ -17,7 +17,10 @@ export default function TermsPage() {
         <ul>
           {COMPANY.kvk && <li>KvK-nummer: {company("kvk")}</li>}
           {COMPANY.vat && <li>Btw-nummer: {company("vat")}</li>}
-          <li>E-mail: {mail}</li>
+          {/* Een link in een lijst krijgt een tikvlak van 44 px (stijlgids §5, pagina-ronde 34b) */}
+          <li>
+            E-mail: <a href={`mailto:${COMPANY.email}`} className="inline-flex min-h-11 items-center">{COMPANY.email}</a>
+          </li>
           {COMPANY.phone && <li>Telefoon: {company("phone")}</li>}
         </ul>
         <p>

@@ -147,6 +147,9 @@ test("pagina: zonder verbinding en niet bewaard geeft de offline-pagina, niet st
   assert.match(html, /Geen verbinding/);
   assert.match(html, /href="\/plek\/onbekend\?x=1"/);
   assert.doesNotMatch(html, /mijn reis$/);
+  // Woordenboek (stijlgids 11a): de pagina heet Route, "Mijn reis" alleen als standaardnaam (pagina-ronde 34b)
+  assert.match(html, /Naar je route/);
+  assert.doesNotMatch(html, /Mijn reis/);
 });
 
 test("pagina: traag netwerk zonder bewaarde versie blijft wachten op het netwerk", async () => {

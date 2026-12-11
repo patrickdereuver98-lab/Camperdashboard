@@ -161,7 +161,7 @@ export function ReportForm() {
         je naam niet te geven. Vul dan &quot;Anoniem&quot; in. Je e-mailadres hebben we nodig om je te kunnen antwoorden. Zie de{" "}
         <Link href="/privacy" className="underline">privacyverklaring</Link>.
       </p>
-      <label className="flex items-start gap-3">
+      <label className="flex min-h-11 items-start gap-3">
         <input type="checkbox" name="good_faith" required className="mt-1 h-5 w-5 shrink-0 accent-[var(--forest)]" />
         <span>Ik verklaar te goeder trouw dat de informatie en beweringen in deze melding juist en volledig zijn.</span>
       </label>
