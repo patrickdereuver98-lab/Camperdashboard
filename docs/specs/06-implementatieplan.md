@@ -413,6 +413,13 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   `20261209110000_toeslagen_niet_stil_wissen.sql`: vindt een lezing nog een prijs maar geen enkele toeslag meer, dan
   blijven de toeslagen en wordt het wissen een voorstel in de Triage Inbox (herbouwtest `14_toeslagen_niet_stil_wissen`).
   Migratie live na samenvoegen. 🟡
+- Vier wissingen van 10 december (backlog 56, T5, 11 december): alle vier van `apply_scrape` (stealth-lezer, parser
+  49). De tijdnotitie van Haagweg Leiden was fout gewist (de zin staat nog in de bron) en is live teruggezet met slot
+  (back-up `private.wissingen_20261211`); de drie toeslagen zonder nachtprijs staan niet meer op de sites
+  ([verslag](../data/wissingen-2026-12-10.md)). Migratie `20261211060000_notitie_en_toeslagen_niet_stil_wissen.sql`:
+  toeslagen ook zonder prijs en de tijdnotitie worden bij het wissen een voorstel; goedkeuren van een
+  `times_note`-voorstel werkt (herbouwtest `17_notitie_niet_stil_wissen`, `14` geval 4 aangepast). Migratie live na
+  samenvoegen. 🟡
 - Serverfouten van 9 december (T3, backlog 37, 10 december): de 12 resume-meldingen en 3 chunkfouten in `app_logs`
   kwamen van lab-metingen van bouwers op een lokale server met live data, niet van productie (tijden naast uitrollen en
   sessies in het [verslag](../advies-server-fouten-2026-12.md)). `onRequestError` meldt nu alleen op een uitrol van

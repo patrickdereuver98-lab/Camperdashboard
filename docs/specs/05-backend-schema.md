@@ -367,6 +367,11 @@ staan) maar geen enkele toeslag meer, dan blijft `price_extras` staan met een vo
 `20261209110000`, backlog 35). `private.apply_queue_row` accepteert `price_extras` alleen voor dat voorstel; het staat
 bewust niet in `private.queue_fields()`. Goedkeuren zet een slot op `price_extras` (latere toeslagen van de site worden
 genegeerd); na afwijzen komt het voorstel bij een nieuwe parserversie terug, net als bij prijs, seizoen en vertrekregel.
+Sinds migratie `20261211060000` (backlog 56) geldt dat ook voor toeslagen zonder nachtprijs (alleen een lezing die de
+prijs zelf wist, neemt de toeslagen mee) en voor de tijdnotitie `times_note` (behalve als de lezing een bestaande
+vertrekregel verandert: dan gaat de oude notitie mee weg). `private.apply_queue_row`
+aanvaardt daarom ook `times_note` (wis-voorstellen en R61-voorstellen bij een slot); ook dat veld staat niet in
+`private.queue_fields()`.
 Staat de scraper stil, dan zegt `health()` waarom: `scrape_paused` (taken `scrape` en `scrape-refresh` uit) en
 `rem_paused_at` (laatste pauze door de herlees-rem in `app_logs`), migratie `20261203200000`, README 155.
 Per leeskanaal (migratie `20261210040000_leeskanalen`, sprintplan D2): `private.leeskanalen()` geeft `web_last` (laatste
