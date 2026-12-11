@@ -1,0 +1,165 @@
+// 30b (backlog): admin/mission-control is opgesplitst in Triage Inbox, Kandidaten, Logboeken en Updates. Deze spec legt
+// vast dat het scherm hetzelfde werkt: elk tabblad leest zijn tabel, de knoppen roepen dezelfde database-aanroep, axe 0 en
+// op 390 px geen zijwaarts scrollen van de pagina (de tabellen scrollen binnen hun eigen kader).
+import AxeBuilder from "@axe-core/playwright";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+import { signInAdmin, SUPABASE } from "./session";
+
+const PLEK = { name: "Camperplaats De Proef", slug: "de-proef" };
+const UPDATES = [
+  {
+    id: "u1",
+    field_changed: "departure",
+    old_value: null,
+    new_value: "12:00",
+    source: "ai-lezer",
+    submission_id: null,
+    owner_reply_id: null,
+    reading_id: "r1",
+    quote: "Vertrek voor 12.00 uur",
+    source_url: "https://example.com/faq",
+    ai_score: 82,
+    ai_advice: "Citaat gaat over campers.",
+    created_at: "2026-12-10T08:00:00Z",
+    places: PLEK,
+  },
+];
+const KANDIDATEN = [
+  {
+    id: 7,
+    title: "Omgevingsvergunning camperplaats Dorpsstraat",
+    url: "https://example.com/bekendmaking",
+    authority: "Zeist",
+    doc_type: "omgevingsvergunning",
+    street: "Dorpsstraat 1",
+    postcode: "3701 AA",
+    town: "Zeist",
+    published_on: "2026-12-01",
+    lat: 52.09,
+    lng: 5.23,
+    nearest_m: 1500,
+    status: "nieuw",
+    places: PLEK,
+  },
+];
+const LOGS = [
+  { id: 2, ts: "2026-12-10T08:10:00Z", kind: "api", source: "site", status: "ok", message: null, http_status: 200, duration_ms: 312 },
+  { id: 1, ts: "2026-12-10T08:00:00Z", kind: "cron", source: "ops-probe", status: "failed", message: "time-out", http_status: null, duration_ms: null },
+];
+const DEPS = [
+  {
+    id: "d1",
+    package_name: "maplibre-gl",
+    version_from: "6.20.0",
+    version_to: "6.21.0",
+    update_type: "minor",
+    category: "aanbevolen",
+    ai_advice: "Veilig om samen te voegen.",
+    ai_model: null,
+    status: "pending_review",
+    pr_url: "https://github.com/example/repo/pull/1",
+    updated_at: "2026-12-10T07:00:00Z",
+  },
+];
+
+const tabblad = (page: Page, naam: string) => page.getByRole("group", { name: "Onderdeel" }).getByRole("button", { name: naam, exact: true });
+
+async function mock(page: Page) {
+  await signInAdmin(page);
+  await page.route(`${SUPABASE}/rest/v1/rpc/is_admin**`, (r) => r.fulfill({ json: true }));
+  await page.route(`${SUPABASE}/rest/v1/rpc/has_admin_role**`, (r) => r.fulfill({ json: true }));
+  await page.route(`${SUPABASE}/rest/v1/updates_queue**`, (r) => r.fulfill({ json: UPDATES }));
+  await page.route(`${SUPABASE}/rest/v1/discovery_candidates**`, (r) =>
+    r.request().method() === "PATCH" ? r.fulfill({ status: 204 }) : r.fulfill({ json: r.request().url().includes("status=eq.nieuw") ? KANDIDATEN : [] }),
+  );
+  await page.route(`${SUPABASE}/rest/v1/admin_logs**`, (r) => r.fulfill({ json: LOGS }));
+  await page.route(`${SUPABASE}/rest/v1/dependency_updates**`, (r) => r.fulfill({ json: DEPS }));
+}
+
+// Bekend en buiten deze taak: de gele Badge (`bg-ember-tint text-ember` in admin/ui.tsx) haalt 3,7:1 in plaats van 4,5:1.
+// Hij staat in 17 beheerschermen; herstel hoort bij backlog 45 (axe op alle beheerroutes), niet in 30b (niet in ui.tsx).
+const BEKEND = ["Updates color-contrast: .text-ember"];
+
+test.describe("beheer: Mission Control", () => {
+  test.beforeEach(async ({ page }) => mock(page));
+
+  test("Triage Inbox toont het voorstel met citaat en bron, en Accepteer roept admin_apply_update", async ({ page }) => {
+    const calls: string[] = [];
+    await page.route(`${SUPABASE}/rest/v1/rpc/admin_apply_update**`, (r) => {
+      calls.push(r.request().postData() ?? "");
+      return r.fulfill({ json: null });
+    });
+    await page.goto("/admin/mission-control");
+    await expect(page.getByRole("heading", { name: "Mission Control" })).toBeVisible();
+    await expect(page.getByText("1 open.", { exact: false })).toBeVisible();
+    const row = page.getByRole("row", { name: /Camperplaats De Proef/ });
+    await expect(row.getByText("ai-lezer")).toBeVisible();
+    await expect(row.getByText("12:00")).toBeVisible();
+    await expect(row.getByText("“Vertrek voor 12.00 uur”")).toBeVisible();
+    await expect(row.getByRole("link", { name: "bron" })).toHaveAttribute("href", "https://example.com/faq");
+    await expect(row.getByText("82")).toBeVisible();
+    await row.getByRole("button", { name: "Accepteer" }).click();
+    await expect.poll(() => calls).toEqual([JSON.stringify({ p_id: "u1" })]);
+  });
+
+  test("Kandidaten: nieuw toont de publicatie met kaart en afstand, en een besluit zet de status", async ({ page }) => {
+    const patches: string[] = [];
+    page.on("request", (req) => {
+      if (req.method() === "PATCH" && req.url().includes("discovery_candidates")) patches.push(req.postData() ?? "");
+    });
+    await page.goto("/admin/mission-control");
+    await tabblad(page, "Kandidaten").click();
+    const row = page.getByRole("row", { name: /Omgevingsvergunning camperplaats Dorpsstraat/ });
+    await expect(row.getByRole("link", { name: "kaart" })).toBeVisible();
+    await expect(row.getByText("(1.5 km)")).toBeVisible();
+    await row.getByRole("button", { name: "Al bekend" }).click();
+    await expect.poll(() => patches.length).toBe(1);
+    expect(JSON.parse(patches[0])).toMatchObject({ status: "bekend" });
+
+    await page.getByRole("group", { name: "Toon" }).getByRole("button", { name: "Bij bekende plek" }).click();
+    await expect(page.getByText("Geen kandidaten bij bekende plekken.")).toBeVisible();
+  });
+
+  test("Logboeken: stand per API bovenaan en een mislukte regel in de tabel", async ({ page }) => {
+    await page.goto("/admin/mission-control");
+    await tabblad(page, "Logboeken").click();
+    await expect(page.getByRole("list", { name: "Stand van de API's" }).getByText("site 312 ms")).toBeVisible();
+    const row = page.getByRole("row", { name: /ops-probe/ });
+    await expect(row.getByText("Mislukt")).toBeVisible();
+    await expect(row.getByText("time-out")).toBeVisible();
+  });
+
+  test("Updates: telt wat op een klik wacht en linkt naar de PR", async ({ page }) => {
+    await page.goto("/admin/mission-control");
+    await tabblad(page, "Updates").click();
+    await expect(page.getByText("1 wacht op een handmatige klik.", { exact: false })).toBeVisible();
+    const row = page.getByRole("row", { name: /maplibre-gl/ });
+    await expect(row.getByText("Klik nodig")).toBeVisible();
+    await expect(row.getByRole("link", { name: "Beoordelen" })).toHaveAttribute("href", "https://github.com/example/repo/pull/1");
+  });
+
+  test("geen axe-meldingen op de vier tabbladen, en op 390 px geen zijwaarts scrollen", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/admin/mission-control");
+    await expect(page.getByRole("row", { name: /Camperplaats De Proef/ })).toBeVisible();
+    for (const tab of ["Triage Inbox", "Kandidaten", "Logboeken", "Updates"]) {
+      await tabblad(page, tab).click();
+      await expect(page.getByRole("table")).toBeVisible();
+      const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+      const gevonden = violations.map((v) => `${tab} ${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
+      expect(gevonden.filter((v) => !BEKEND.includes(v))).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    }
+  });
+
+  test("Logboeken en Updates: het tabelkader krijgt de focus, zodat het toetsenbord kan scrollen", async ({ page }) => {
+    await page.goto("/admin/mission-control");
+    for (const [tab, naam] of [["Logboeken", "Logregels"], ["Updates", "Updates van pakketten"]]) {
+      await tabblad(page, tab).click();
+      const kader = page.getByRole("region", { name: naam });
+      await kader.focus();
+      await expect(kader).toBeFocused();
+    }
+  });
+});
