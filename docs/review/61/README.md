@@ -30,3 +30,14 @@ Support, Inzendingen, Reviews, inloggen) worden nu in donker gemeten.
   2 breedtes × 2 thema's).
 - Tegenproef: met tijdelijk lichtgrijze tekst (`text-line`) op een logregel faalt de Logs-test op `color-contrast`
   (2 van 2 rood); daarna teruggezet. De test meet dus echt de rijen.
+
+## Review (code-reviewer, één ronde)
+
+| Bevinding | Status |
+|---|---|
+| Blokkerend: Dubbelen toont een kaart die tegels, lettertypes en reliëf van `tiles.openfreemap.org` ophaalt; de test ging zo naar een externe dienst en kon de foutstaat of een halve kaart meten | Hersteld: die host krijgt in de test een 404 en de test wacht tot "Kaart laden…" weg is en de kaart er staat |
+| Advies: Marketing wachtte alleen op content en budget; Google, bronnen en feitenbank konden stil leeg vallen | Hersteld: ook wachten op "Klikken", de bron "nieuwsbrief" en een feitenregel |
+| Advies: Datakwaliteit en Statistieken wachtten op één element | Hersteld: ook een cel uit de bezoektabel en uit de zoeklijst |
+| Nep-data-vormen, Logs-loop per tab, geen echte gegevens, foto's niet naar de echte opslag | Akkoord |
+
+Na de review opnieuw: 128 van 128 groen; `npm run check`, `npm test` (942 van 942) en de offline build groen.

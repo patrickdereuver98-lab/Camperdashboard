@@ -211,6 +211,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       });
       await page.goto("/admin/datakwaliteit");
       await expect(page.getByText("OpenStreetMap-import per provincie")).toBeVisible();
+      await expect(page.getByRole("cell", { name: "120" })).toBeVisible();
       await controleer(page, "/admin/datakwaliteit");
     });
 
@@ -222,8 +223,13 @@ for (const colorScheme of ["light", "dark"] as const) {
       await nepDatabase(page, {
         admin_duplicate_candidates: [{ ...kant("a", "Camperplaats De Wei", 52.1), ...kant("b", "Camperplaats de Wei", 52.1003), distance_m: 35, name_similarity: 0.95 }],
       });
+      // De kaartstijl staat lokaal; tegels, lettertypes en reliëf van openfreemap niet ophalen (geen extern netwerk)
+      await page.route("https://tiles.openfreemap.org/**", (r) => r.fulfill({ status: 404, body: "" }));
       await page.goto("/admin/dubbelen");
       await expect(page.getByText("Camperplaats de Wei").first()).toBeVisible();
+      // Een vaste kaartstaat: geladen (met lege tegels), niet halverwege
+      await expect(page.getByText("Kaart laden…")).toHaveCount(0);
+      await expect(page.locator(".maplibregl-canvas")).toBeVisible();
       await controleer(page, "/admin/dubbelen");
     });
 
@@ -295,6 +301,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       });
       await page.goto("/admin/statistieken");
       await expect(page.getByRole("link", { name: "Camperplaats De Wei" })).toBeVisible();
+      await expect(page.getByRole("cell", { name: "Giethoorn" })).toBeVisible();
       await controleer(page, "/admin/statistieken");
     });
 
@@ -319,6 +326,9 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.goto("/admin/marketing");
       await expect(page.getByText("Vijf plekken zonder vertrektijd")).toBeVisible();
       await expect(page.getByRole("progressbar", { name: "Budget" })).toBeVisible();
+      await expect(page.getByText("Klikken", { exact: true })).toBeVisible();
+      await expect(page.getByText("nieuwsbrief", { exact: true })).toBeVisible();
+      await expect(page.getByText("Met bekende vertrektijd", { exact: true })).toBeVisible();
       await controleer(page, "/admin/marketing");
     });
 
