@@ -66,7 +66,7 @@ export default function AccessibilityPage() {
         <p>
           VrijStaan is een klein, gratis project zonder personeel. De Toegankelijkheidswet geldt daardoor niet verplicht voor
           ons. We houden ons toch aan WCAG 2.1 op niveau AA, omdat veel camperaars wat ouder zijn en onderweg op een telefoon
-          kijken. Deze verklaring zegt eerlijk wat we doen en wat nog niet werkt.
+          kijken. Deze verklaring zegt wat we doen en wat nog niet werkt.
         </p>
       </Section>
       <Section title="Werkt iets niet goed voor je">

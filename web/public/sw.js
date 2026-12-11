@@ -125,9 +125,9 @@ a{display:flex;align-items:center;justify-content:center;min-height:48px;border-
 <body>
 <main>
 <h1>Geen verbinding</h1>
-<p>Deze pagina staat nog niet op je toestel. Pagina's die je eerder hebt bekeken en de plekken in Mijn reis werken wel zonder bereik.</p>
+<p>Deze pagina staat nog niet op je toestel. Pagina's die je eerder hebt bekeken en de plekken in je route werken wel zonder bereik.</p>
 <a class="main" href="${again}">Opnieuw proberen</a>
-<a class="second" href="/mijn-reis">Naar Mijn reis</a>
+<a class="second" href="/mijn-reis">Naar je route</a>
 </main>
 </body>
 </html>`;

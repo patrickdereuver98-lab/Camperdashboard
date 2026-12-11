@@ -7,11 +7,11 @@ import { HelpList } from "./help-list";
 
 export const metadata: Metadata = {
   title: "Doe mee",
-  description: "Weet jij hoe laat je ergens weg moet, of ken je een camperplaats die nog ontbreekt? Vul het in, dan klopt de gids voor iedereen.",
+  description: "Geef de vertrektijd door van een plek waar je bent geweest, of meld een camperplaats aan die nog ontbreekt. Dan klopt de gids voor iedereen.",
   alternates: { canonical: "/doe-mee" },
   openGraph: {
     ...OPEN_GRAPH,
-    title: "Weet jij hoe laat je hier weg moet?",
+    title: "Vertrektijd doorgeven of een plek aanmelden",
     description: "Help andere camperaars: vul de vertrektijd in van plekken waar je bent geweest, of meld een plek die nog ontbreekt.",
   },
 };

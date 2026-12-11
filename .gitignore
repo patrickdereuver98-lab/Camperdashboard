@@ -15,3 +15,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 brag-output/
+
+# Ruwe cijfers van de pagina-ronde horen niet in git (taak T1, 11 december 2026; 34a staat er al in)
+docs/review/*/ronde*.json
+!docs/review/34a/ronde.json
