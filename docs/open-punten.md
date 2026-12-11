@@ -27,11 +27,9 @@ Bijgewerkt: 11 december 2026 (21 dagen tot de livegang op 1 januari 2027; de bev
 | 3 | **P13 Back-up en deploy melden in `admin_logs`** | Statusbalk blijft grijs "Geen gegevens" (raakt `.github/workflows`) |
 | 4 | **P19 Google-quotum en budget AI-lezer** | `google-cijfers` blijft leeg en er komen geen AI-voorstellen |
 | 5 | **P22 Triage Inbox (433 wachtende voorstellen, +24 sinds gisteren)** | Handmatig nakijken blijft nodig; een regel voor automatisch doorzetten bespaart dat (taak 60 maakt een advies per voorstel) |
-| 6 | **P18 GitHub-token alleen lezen** | Updates-zone toont alleen de momentopname uit het logboek |
 | 7 | **P17 Reactietermijn** | Dashboard toont alleen de oudste, nooit een verzonnen termijn |
 | 8 | **P4 Dependabot-meldingen aan** | Geen directe beveiligingsupdates |
 | 9 | **P15 Oude draft-PR's #225, #223, #212, #213 en Dependabot #226 (setup-node, raakt een workflow)** | Blijven open en lopen verder achter |
-| 10 | **P7 Rol support** | Pas nodig na 19 december |
 | 11 | **P24 Alarmmail** (nieuw 10 december) | De bewaking meldt alleen via een mislukte workflow (±2 tot 3 keer per dag); het dashboard ziet een stil kanaal, maar niemand krijgt een bericht |
 | 12 | **P25 Gemeenten en ondernemers** (nieuw 10 december) | Geen pagina en geen contact met gemeenten of de NKC; pas na 1 januari |
 | 13 | **P26 Lat van 2,5 s voor de plekpagina** (nieuw 10 december) | LANCERING 3.3 blijft zonder besluit op 🔄: lokaal 2.588 ms, productie 2,7 en 2,8 s; de rest is `react-dom` en de Next-runtime ([per bestand](lab-meting-2026-12-10-plekpagina.md#taak-54-per-bestand-10-december-2015-utc)) |
@@ -44,7 +42,7 @@ In deze volgorde (bouwer-run ongeveer elke twee uur, ±12 per dag; de bewaker me
 2. **Data:** vier wissingen van 10 december uitzoeken (56), herlees-portie 3 met parser 50 en de stealth-pagina's (55), daarna steekproef 4 (41), de prijzen gelijk aan een toeslag (46) en de goudtest Keijser en De Horizon (47). Daarna een advies per wachtend voorstel (60). Nieuwe plekken (B3) wachten op P15.
 3. **Productie en snelheid:** meting op productie na de doorzet van 10 december (57); de plekpagina wacht op P26.
 4. **Tekst en voorwaarden:** één zin over staan buiten een kampeerplek (58), de voorwaarden van Google voor opslag vastleggen (59).
-5. **Beheerdashboard:** A1 tot en met A4, A6, A7, A8 en A10 zijn klaar; 30a, 30b en 45 staan als PR open; daarna axe met inhoud op de zeven schermen die leeg gemeten zijn (61). A5 wacht op P18, fase 7 en A9 op P7.
+5. **Beheerdashboard:** A1 tot en met A4, A6, A7, A8 en A10 zijn klaar; 30a, 30b en 45 staan als PR open; daarna axe met inhoud op de zeven schermen die leeg gemeten zijn (61). A5 (momentopname door de bewaker, besluit 11 december) en A9 zijn bouwbaar; fase 7 vervalt tot na 1 januari (support is voorlopig Patrick).
 6. **Vanaf 19 december alleen fixes:** volledige e2e en `sweep` op `main` (14).
 
 **Gisteren en vannacht afgerond (gemerged):** T2 tot en met T7 van de to-do van 10 december (#281, #282, #286, #288, #285, #287), de doorzet naar `main` (#302, 10 december 22:38), start zonder React-fout #418 (#292), lezer met parser 50 en stealth-pagina's (#290, #296; pipeline 83 en 84 live), dunne plaatspagina's op `noindex` (#294), de doorway-meting (#289), de plekpagina gemeten (#293, #295, #300), de vijf drukste pagina's nagelopen (#299), de afzenderlimiet live gemeten (#304) en de onderzoeken van 10 en 11 december (#277, #306). Alle migraties tot en met `20261210050000` staan live (gecontroleerd 11 december).
