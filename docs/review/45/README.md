@@ -45,3 +45,11 @@ breedtes), in 1,1 minuut. Samen met `admin-overzicht`, `admin-statusbalk`, `admi
   scrollkader die Mission Control met inhoud op 390 px liet scrollen; dat herstel zit in #305.
 - Schermen met inhoud buiten de vijf hierboven (Datakwaliteit, Dubbelen, Foto's, Vertrektijden, Logs, Statistieken,
   Marketing) zijn alleen leeg gemeten. Een volgende ronde kan per scherm een rij nep-data toevoegen in dezelfde spec.
+
+## Vervolg: de zeven schermen met inhoud (backlog 61, 11 december 2026)
+
+Dezelfde spec, onderaan: Datakwaliteit, Dubbelen, Foto's, Vertrektijden, Logs (alle vier de tabbladen), Statistieken en
+Marketing, elk met een rij nep-data (verzonnen namen en getallen in de test, niets uit de database), op 390 en 1440 px,
+in licht en donker: **28 tests, 28 groen, 0 meldingen en geen zijwaarts scrollen, geen uitzonderingen.** Er is geen
+code van een scherm veranderd. Elke test wacht eerst op een zichtbare tekst uit de nep-data, zodat een leeg scherm niet
+als schoon telt.
