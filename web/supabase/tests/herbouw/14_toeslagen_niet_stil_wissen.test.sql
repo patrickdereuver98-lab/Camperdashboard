@@ -1,5 +1,6 @@
 -- Taak 35 (20261209110000_toeslagen_niet_stil_wissen): noemt de site nog een prijs maar geen enkele toeslag meer, dan
--- blijven de toeslagen staan en wordt het wissen een voorstel in de Triage Inbox. Zonder prijs gaan ze gewoon weg.
+-- blijven de toeslagen staan en wordt het wissen een voorstel in de Triage Inbox. Sinds 20261211060000 (taak 56) ook
+-- zonder prijs (geval 4); alleen als de lezing de prijs zelf expliciet wist, gaan ze mee (geval 8a).
 -- Testplekken met status_locked = true, zodat de publicatieregel hun status niet verandert. Eén transactie.
 \set ON_ERROR_STOP 1
 begin;
@@ -50,13 +51,15 @@ do $$ declare p public.places; n int; begin
   assert n = 0, format('voorstel om te wissen nog open na nieuwe toeslagen (%s)', n);
 end $$;
 
--- 4. Zonder prijs: toeslagen gaan bij een nieuwe parser gewoon weg, zonder voorstel (zoals voorheen)
+-- 4. Zonder prijs (taak 56, 11 december): de toeslagen blijven en het wissen wordt een voorstel, zoals met prijs
 select public.apply_scrape('00000000-0000-4000-8000-0000000000e2', '{"_parser": "49"}'::jsonb);
 do $$ declare p public.places; n int; begin
   select * into p from public.places where slug = 'toeslag-zonder-prijs';
-  assert p.price_extras is null, format('toeslagen zonder prijs niet gewist (%s)', p.price_extras);
-  select count(*) into n from public.updates_queue where place_id = p.id;
-  assert n = 0, format('voorstel zonder prijs (%s)', n);
+  assert p.price_extras = '[{"label": "Stroom", "amount": 0.35, "unit": "per kWh"}]'::jsonb,
+    format('toeslagen zonder prijs stil gewist (%s)', p.price_extras);
+  select count(*) into n from public.updates_queue
+   where place_id = p.id and field_changed = 'price_extras' and status = 'pending' and new_value = 'null'::jsonb;
+  assert n = 1, format('verwacht 1 voorstel zonder prijs, kreeg %s', n);
 end $$;
 
 -- 5. Prijs op slot bij beheer: de prijs blijft, dus ook hier een voorstel in plaats van stil wissen
@@ -67,6 +70,21 @@ do $$ declare p public.places; n int; begin
   select count(*) into n from public.updates_queue
    where place_id = p.id and field_changed = 'price_extras' and status = 'pending' and new_value = 'null'::jsonb;
   assert n = 1, format('verwacht 1 voorstel bij prijs op slot, kreeg %s', n);
+end $$;
+
+-- 4b. Review: geen prijs, maar price_eur stond wel in website_fields (en de lezing meldt "price_eur": null): de
+-- toeslagen blijven en er komt een voorstel (alleen het wissen van een bestaande prijs neemt ze mee)
+insert into public.places (id, slug, name, kind, lat, lng, website, status, status_locked, price_eur, price_extras, sources) values
+  ('00000000-0000-4000-8000-0000000000e4', 'toeslag-prijs-al-leeg', 'Camping Al leeg', 'camping', 52.65, 5.65,
+   'https://voorbeeld4.nl', 'draft', true, null, '[{"label": "Hond", "amount": 3.5}]',
+   '{"website_fields": ["price_eur", "price_extras"], "website_parser": "45"}');
+select public.apply_scrape('00000000-0000-4000-8000-0000000000e4', '{"_parser": "49", "price_eur": null}'::jsonb);
+do $$ declare p public.places; n int; begin
+  select * into p from public.places where slug = 'toeslag-prijs-al-leeg';
+  assert p.price_extras = '[{"label": "Hond", "amount": 3.5}]'::jsonb, format('toeslagen stil gewist bij lege prijs (%s)', p.price_extras);
+  select count(*) into n from public.updates_queue
+   where place_id = p.id and field_changed = 'price_extras' and status = 'pending' and new_value = 'null'::jsonb;
+  assert n = 1, format('verwacht 1 voorstel bij lege prijs, kreeg %s', n);
 end $$;
 
 -- 6. Goedkeuren in de inbox wist de toeslagen en zet ze op slot
