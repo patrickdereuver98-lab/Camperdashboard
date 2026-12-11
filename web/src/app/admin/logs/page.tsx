@@ -71,7 +71,7 @@ export default function Logs() {
       {loading && rows.length === 0 ? (
         <Loading />
       ) : rows.length === 0 ? (
-        <Empty title="Geen regels">{tab === "app" && (level || search) ? "Niets gevonden met dit filter." : LEEG[tab]}</Empty>
+        <Empty title="Geen regels">{tab === "app" && (level || term.trim()) ? "Niets gevonden met dit filter." : LEEG[tab]}</Empty>
       ) : (
         <ul className="divide-y divide-line overflow-hidden rounded-xl bg-surface text-sm outline-1 outline-line outline">
           {tab === "app" &&

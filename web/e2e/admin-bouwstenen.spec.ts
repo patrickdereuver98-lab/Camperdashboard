@@ -39,7 +39,7 @@ test.describe("beheer: dezelfde bouwstenen op Support, Instellingen, Logs en Mis
     const los = await nepDatabase(page, ["tickets"]);
     await page.goto("/admin/support");
     await expect(page.getByRole("heading", { name: "Support", level: 1 })).toBeVisible();
-    await expect(page.getByRole("status").filter({ hasText: "Laden…" })).toBeVisible();
+    await expect(page.getByRole("main").getByText("Laden…", { exact: true })).toBeVisible();
     await expect(page.getByText("Niets te beantwoorden")).toHaveCount(0);
     los();
     await expect(page.getByText("Niets te beantwoorden")).toBeVisible();
@@ -50,17 +50,17 @@ test.describe("beheer: dezelfde bouwstenen op Support, Instellingen, Logs en Mis
     const los = await nepDatabase(page, ["site_settings"]);
     await page.goto("/admin/instellingen");
     await expect(page.getByRole("heading", { name: "Instellingen", level: 1 })).toBeVisible();
-    await expect(page.getByRole("status").filter({ hasText: "Laden…" })).toBeVisible();
+    await expect(page.getByRole("main").getByText("Laden…", { exact: true })).toBeVisible();
     los();
     await expect(page.getByRole("button", { name: "Instellingen opslaan" })).toBeVisible();
-    await expect(page.getByRole("status").filter({ hasText: "Laden…" })).toHaveCount(0);
+    await expect(page.getByRole("main").getByText("Laden…", { exact: true })).toHaveCount(0);
   });
 
   test("Logs: Laden… en daarna per soort log een lege staat die zegt wat leeg betekent", async ({ page }) => {
     const los = await nepDatabase(page, ["app_logs"]);
     await page.goto("/admin/logs");
     await expect(page.getByRole("heading", { name: "Logs", level: 1 })).toBeVisible();
-    await expect(page.getByRole("status").filter({ hasText: "Laden…" })).toBeVisible();
+    await expect(page.getByRole("main").getByText("Laden…", { exact: true })).toBeVisible();
     await expect(page.getByText("Geen regels")).toHaveCount(0);
     los();
     await expect(page.getByText("Er zijn nog geen fouten of gebeurtenissen gelogd.")).toBeVisible();
@@ -71,15 +71,15 @@ test.describe("beheer: dezelfde bouwstenen op Support, Instellingen, Logs en Mis
     await expect(page.getByText("Niets gevonden met dit filter.")).toBeVisible();
   });
 
-  test("Mission Control: uitleg in de kop, aantallen op de tabbladen en lege staten met titel", async ({ page }) => {
+  test("Mission Control: uitleg in de kop, het aantal op Kandidaten en lege staten met titel", async ({ page }) => {
     const los = await nepDatabase(page, ["updates_queue"]);
     await page.goto("/admin/mission-control");
     await expect(page.getByRole("heading", { name: "Mission Control", level: 1 })).toBeVisible();
     await expect(page.getByText("Alleen voor de rol admin.", { exact: false })).toBeVisible();
     const tabs = page.getByRole("group", { name: "Onderdeel" });
-    await expect(tabs.getByRole("button", { name: "Triage Inbox 7" })).toBeVisible();
+    await expect(tabs.getByRole("button", { name: "Triage Inbox", exact: true })).toBeVisible();
     await expect(tabs.getByRole("button", { name: "Kandidaten 2" })).toBeVisible();
-    await expect(page.getByRole("status").filter({ hasText: "Laden…" })).toBeVisible();
+    await expect(page.getByRole("main").getByText("Laden…", { exact: true })).toBeVisible();
     los();
     await expect(page.getByText("Niets te beoordelen")).toBeVisible();
     await tabs.getByRole("button", { name: "Kandidaten 2" }).click();

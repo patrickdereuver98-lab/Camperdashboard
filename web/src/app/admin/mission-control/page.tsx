@@ -16,6 +16,7 @@ type Tab = "inbox" | "kandidaten" | "logs" | "updates";
 export default function MissionControl() {
   const [tab, setTab] = useState<Tab>("inbox");
   const role = useQuery(() => db().rpc("has_admin_role"), []);
+  // Alleen Kandidaten: de Triage Inbox groepeert voorstellen per inzending, dus het aantal uit admin_dashboard() wijkt af
   const { counts } = useQueueCounts();
   return (
     <div className="mx-auto max-w-7xl space-y-4">
@@ -31,7 +32,7 @@ export default function MissionControl() {
         value={tab}
         onChange={setTab}
         options={[
-          { value: "inbox", label: "Triage Inbox", count: counts.triage },
+          { value: "inbox", label: "Triage Inbox" },
           { value: "kandidaten", label: "Kandidaten", count: counts.kandidaten },
           { value: "logs", label: "Logboeken" },
           { value: "updates", label: "Updates" },
