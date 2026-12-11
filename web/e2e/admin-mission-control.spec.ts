@@ -152,4 +152,14 @@ test.describe("beheer: Mission Control", () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     }
   });
+
+  test("Logboeken en Updates: het tabelkader krijgt de focus, zodat het toetsenbord kan scrollen", async ({ page }) => {
+    await page.goto("/admin/mission-control");
+    for (const [tab, naam] of [["Logboeken", "Logregels"], ["Updates", "Updates van pakketten"]]) {
+      await tabblad(page, tab).click();
+      const kader = page.getByRole("region", { name: naam });
+      await kader.focus();
+      await expect(kader).toBeFocused();
+    }
+  });
 });
