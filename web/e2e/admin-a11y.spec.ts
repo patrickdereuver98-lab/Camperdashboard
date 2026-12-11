@@ -132,66 +132,202 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
-test.describe("beheer: axe op schermen met inhoud", () => {
-  // Lege lijsten laten formulieren en rijen niet zien; deze vier schermen ook met inhoud (licht)
-  const dag = "2026-12-10T09:00:00Z";
+for (const colorScheme of ["light", "dark"] as const) {
+  test.describe(`beheer: axe op schermen met inhoud (${colorScheme === "light" ? "licht" : "donker"})`, () => {
+    test.use({ colorScheme });
+    // Lege lijsten laten formulieren en rijen niet zien; deze schermen ook met inhoud, in licht en donker
+    const dag = "2026-12-10T09:00:00Z";
 
-  test("FAQ: formulier voor een nieuwe vraag", async ({ page }) => {
-    await nepDatabase(page, {
-      faq: [{ id: "f1", category: "Algemeen", question: "Wat is vrijstaan?", answer: "Overnachten met de camper.", position: 1, published: true }],
+    test("FAQ: formulier voor een nieuwe vraag", async ({ page }) => {
+      await nepDatabase(page, {
+        faq: [{ id: "f1", category: "Algemeen", question: "Wat is vrijstaan?", answer: "Overnachten met de camper.", position: 1, published: true }],
+      });
+      await page.goto("/admin/faq");
+      await page.getByRole("button", { name: "Nieuwe vraag" }).click();
+      await expect(page.getByRole("textbox").first()).toBeVisible();
+      await controleer(page, "/admin/faq");
     });
-    await page.goto("/admin/faq");
-    await page.getByRole("button", { name: "Nieuwe vraag" }).click();
-    await expect(page.getByRole("textbox").first()).toBeVisible();
-    await controleer(page, "/admin/faq");
-  });
 
-  test("Support: een geopend bericht met antwoordvak", async ({ page }) => {
-    const ticket = {
-      id: "t1", number: 12, access_token: "x", name: "Kees", email: "kees@example.com", subject: "Vraag over een plek",
-      category: "vraag", status: "open", priority: "normaal", place_id: null, created_at: dag, updated_at: dag,
-    };
-    await nepDatabase(page, {
-      tickets: [ticket],
-      ticket_messages: [{ id: "m1", ticket_id: "t1", author: "klant", body: "Mag ik daar met een hond staan?", internal: false, created_at: dag }],
+    test("Support: een geopend bericht met antwoordvak", async ({ page }) => {
+      const ticket = {
+        id: "t1", number: 12, access_token: "x", name: "Kees", email: "kees@example.com", subject: "Vraag over een plek",
+        category: "vraag", status: "open", priority: "normaal", place_id: null, created_at: dag, updated_at: dag,
+      };
+      await nepDatabase(page, {
+        tickets: [ticket],
+        ticket_messages: [{ id: "m1", ticket_id: "t1", author: "klant", body: "Mag ik daar met een hond staan?", internal: false, created_at: dag }],
+      });
+      await page.goto("/admin/support");
+      await page.getByRole("button", { name: /Vraag over een plek/ }).click();
+      await expect(page.getByPlaceholder("Je antwoord aan de klant")).toBeVisible();
+      await controleer(page, "/admin/support");
     });
-    await page.goto("/admin/support");
-    await page.getByRole("button", { name: /Vraag over een plek/ }).click();
-    await expect(page.getByPlaceholder("Je antwoord aan de klant")).toBeVisible();
-    await controleer(page, "/admin/support");
-  });
 
-  test("Inzendingen: een correctie met de huidige waarden", async ({ page }) => {
-    await nepDatabase(page, {
-      submissions: [{
-        id: "s1", kind: "correctie", place_id: "p1", payload: { departure: "11:00", note: "Bord bij de ingang" },
-        contact_name: null, contact_email: null, status: "nieuw", admin_note: null, created_at: dag,
-        places: { name: "Camperplaats De Wei", slug: "camperplaats-de-wei", departure: "10:00", checkout_until: null },
-      }],
+    test("Inzendingen: een correctie met de huidige waarden", async ({ page }) => {
+      await nepDatabase(page, {
+        submissions: [{
+          id: "s1", kind: "correctie", place_id: "p1", payload: { departure: "11:00", note: "Bord bij de ingang" },
+          contact_name: null, contact_email: null, status: "nieuw", admin_note: null, created_at: dag,
+          places: { name: "Camperplaats De Wei", slug: "camperplaats-de-wei", departure: "10:00", checkout_until: null },
+        }],
+      });
+      await page.goto("/admin/inzendingen");
+      await expect(page.getByText("Camperplaats De Wei").first()).toBeVisible();
+      await controleer(page, "/admin/inzendingen");
     });
-    await page.goto("/admin/inzendingen");
-    await expect(page.getByText("Camperplaats De Wei").first()).toBeVisible();
-    await controleer(page, "/admin/inzendingen");
-  });
 
-  test("Reviews: een review die wacht", async ({ page }) => {
-    await nepDatabase(page, {
-      admin_reviews: [{
-        id: "r1", author_name: "Anna", author_email: null, rating: 4, title: "Rustig", body: "Mooie plek aan het water.",
-        vehicle: "camper", visited_month: "2026-11", status: "pending", created_at: dag, place_name: "Camperplaats De Wei",
-        place_slug: "camperplaats-de-wei",
-      }],
+    test("Reviews: een review die wacht", async ({ page }) => {
+      await nepDatabase(page, {
+        admin_reviews: [{
+          id: "r1", author_name: "Anna", author_email: null, rating: 4, title: "Rustig", body: "Mooie plek aan het water.",
+          vehicle: "camper", visited_month: "2026-11", status: "pending", created_at: dag, place_name: "Camperplaats De Wei",
+          place_slug: "camperplaats-de-wei",
+        }],
+      });
+      await page.goto("/admin/reviews");
+      await expect(page.getByText("Mooie plek aan het water.")).toBeVisible();
+      await controleer(page, "/admin/reviews");
     });
-    await page.goto("/admin/reviews");
-    await expect(page.getByText("Mooie plek aan het water.")).toBeVisible();
-    await controleer(page, "/admin/reviews");
-  });
 
-  test("Inloggen: het scherm zonder sessie", async ({ page }) => {
-    // Geen sessie, en niets naar de echte database
-    await page.route(`${SUPABASE}/**`, (r) => r.fulfill({ status: 401, json: { message: "geen sessie" } }));
-    await page.goto("/admin");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Inloggen");
-    await controleer(page, "/admin (inloggen)");
+    // Backlog 61: de zeven schermen die tot nu toe alleen leeg gemeten waren. Alles is nep-data (example.com, verzonnen
+    // namen), geen echte gegevens. Elk scherm wacht op een stukje inhoud, zodat axe de rijen, knoppen en tabellen meet.
+    const dagGeleden = (n: number) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+
+    test("Datakwaliteit: cijfers, balken, bezoek en provincies", async ({ page }) => {
+      await nepDatabase(page, {
+        admin_overview: {
+          places: { total: 2400, published: 1800, draft: 500, hidden: 100, locked: 3, near: 120, with_website: 1500, blocked_contact: 40, blocked_facts: 90, blocked_score: 200 },
+          buckets: [{ from: 0.5, count: 300 }, { from: 0.6, count: 500 }, { from: 0.7, count: 1300 }],
+          coverage: { total: 2400, price: 1200, power: 1500, water: 1400, dump_station: 900, toilet: 700, shower: 500, wifi: 300, dogs: 1100, capacity: 1000, season: 800, photos: 1600, description: 2000, phone: 1300 },
+          kinds: { camperplaats: 1800 },
+          provinces: { Gelderland: 300, Friesland: 250 },
+          scrape: { queued: 12, done: 1400, failed: 30, last: dag },
+          osm: [{ code: "GE", name: "Gelderland", last_run_at: dag, busy: false }, { code: "FR", name: "Friesland", last_run_at: null, busy: true }],
+          support: { open_tickets: 2, pending_reviews: 1, new_submissions: 3, errors_24h: 0 },
+          traffic: [{ day: dagGeleden(1), views: 120, sessions: 40, searches: 15, outbound: 8 }],
+          top_pages: [{ path: "/zoeken", views: 300 }],
+          consent: { total: 90, analytics: 60, marketing: 20, last_30d: 30 },
+        },
+      });
+      await page.goto("/admin/datakwaliteit");
+      await expect(page.getByText("OpenStreetMap-import per provincie")).toBeVisible();
+      await controleer(page, "/admin/datakwaliteit");
+    });
+
+    test("Dubbelen: een mogelijk dubbel paar met kaart", async ({ page }) => {
+      const kant = (s: "a" | "b", naam: string, lat: number) => ({
+        [`${s}_id`]: `d-${s}`, [`${s}_slug`]: `camperplaats-${s}`, [`${s}_name`]: naam, [`${s}_status`]: "published",
+        [`${s}_lat`]: lat, [`${s}_lng`]: 5.9, [`${s}_osm`]: s === "b", [`${s}_completeness`]: s === "a" ? 0.8 : 0.5,
+      });
+      await nepDatabase(page, {
+        admin_duplicate_candidates: [{ ...kant("a", "Camperplaats De Wei", 52.1), ...kant("b", "Camperplaats de Wei", 52.1003), distance_m: 35, name_similarity: 0.95 }],
+      });
+      await page.goto("/admin/dubbelen");
+      await expect(page.getByText("Camperplaats de Wei").first()).toBeVisible();
+      await controleer(page, "/admin/dubbelen");
+    });
+
+    test("Foto's: een foto die wacht, met de score van de inzender", async ({ page }) => {
+      // Een pixel als foto, zodat er niets naar de echte opslag gaat
+      await page.route(`${SUPABASE}/storage/v1/**`, (r) =>
+        r.fulfill({ contentType: "image/gif", body: Buffer.from("R0lGODlhAQABAAAAACw=", "base64") }),
+      );
+      await nepDatabase(page, {
+        place_photos: [{
+          id: "f1", storage_path: "nep/foto.jpg", width: 1600, height: 1200, caption: "Uitzicht over het water", credit: "Anna",
+          status: "pending", created_at: dag, user_id: "u1", places: { name: "Camperplaats De Wei", slug: "camperplaats-de-wei" },
+        }],
+        user_trust_many: { u1: { approved: 3, rejected: 0, pending: 1, score: 1, trusted: true } },
+      });
+      await page.goto("/admin/fotos");
+      await expect(page.getByText("3 goedgekeurd, 0 afgewezen, vertrouwd")).toBeVisible();
+      await controleer(page, "/admin/fotos");
+    });
+
+    test("Vertrektijden: een plek om te controleren", async ({ page }) => {
+      await nepDatabase(page, {
+        places_beheer: [{
+          id: "v1", slug: "camperplaats-de-wei", name: "Camperplaats De Wei", town: "Ergens", kind: "camperplaats", status: "published",
+          departure: "vrij", times_note: "Geen vaste vertrektijd", website: "https://example.com", phone: "0123 456 789",
+          email: "info@example.com", departure_check: null, departure_checked_at: null, departure_checked_by: null,
+        }],
+        places: [{ departure_check: null }, { departure_check: "bevestigd" }],
+      });
+      await page.goto("/admin/vertrektijden");
+      await expect(page.getByText("Camperplaats De Wei")).toBeVisible();
+      await controleer(page, "/admin/vertrektijden");
+    });
+
+    test("Logs: elke soort log met een regel", async ({ page }) => {
+      await nepDatabase(page, {
+        app_logs: [{ id: 1, ts: dag, level: "error", source: "api/places", message: "Time-out bij het laden", context: { pad: "/zoeken" } }],
+        audit_log: [{ id: 2, ts: dag, actor_email: "beheer@example.com", action: "update", entity: "places", entity_id: "p1", details: { veld: "price" } }],
+        ingest_runs: [{ id: 3, kind: "osm", started_at: dag, finished_at: dag, status: "ok", stats: { nieuw: 2 } }],
+        consent_log: [{ id: 4, ts: dag, consent_id: "abcdef1234567890", analytics: true, marketing: false, version: "2" }],
+      });
+      await page.goto("/admin/logs");
+      const tabs: [string, string][] = [
+        ["Systeem en fouten", "Time-out bij het laden"],
+        ["Wijzigingen door beheer", "beheer@example.com"],
+        ["Data-imports", "osm"],
+        ["Cookietoestemming", "versie 2"],
+      ];
+      for (const [tab, tekst] of tabs) {
+        await page.getByRole("group", { name: "Soort log" }).getByRole("button", { name: tab }).click();
+        await expect(page.getByText(tekst, { exact: true })).toBeVisible();
+        // Het uitklapblok met de context open, zodat axe ook het <pre>-blok meet (toestemming heeft er geen)
+        if (tab !== "Cookietoestemming") await page.getByText("Details", { exact: true }).click();
+        await controleer(page, `/admin/logs (${tab})`);
+      }
+    });
+
+    test("Statistieken: tegels, grafiek en de lijsten", async ({ page }) => {
+      await nepDatabase(page, {
+        admin_stats: {
+          days: 30,
+          totals: { page_views: 900, sessions: 300, searches: 120, place_views: 400, outbound: 50, websites: 30, phones: 5, routes: 40, saves: 25 },
+          per_day: [{ day: dagGeleden(2), page_views: 40, sessions: 12 }, { day: dagGeleden(1), page_views: 55, sessions: 20 }],
+          top_pages: [{ path: "/zoeken", n: 200 }],
+          top_searches: [{ q: "Giethoorn", n: 14 }],
+          top_places: [{ slug: "camperplaats-de-wei", name: "Camperplaats De Wei", views: 80, routes: 9, outbound: 6, websites: 4, phones: 1 }],
+          consent: { total: 90, analytics: 60 },
+        },
+      });
+      await page.goto("/admin/statistieken");
+      await expect(page.getByRole("link", { name: "Camperplaats De Wei" })).toBeVisible();
+      await controleer(page, "/admin/statistieken");
+    });
+
+    test("Marketing: Google, bronnen, content, budget en feitenbank", async ({ page }) => {
+      await nepDatabase(page, {
+        seo_totals: [
+          { date: dagGeleden(40), device: "alle", clicks: 10, impressions: 400, position: 14.2 },
+          { date: dagGeleden(2), device: "alle", clicks: 25, impressions: 700, position: 11.5 },
+        ],
+        marketing_traffic: { sessions: 300, per_bron: [{ bron: "app", sessions: 40 }, { bron: "nieuwsbrief", sessions: 20 }] },
+        content_items: [{
+          id: "c1", pillar: "tips", channel: "instagram", title: "Vijf plekken zonder vertrektijd", body: "", hashtags: [], link: null,
+          status: "klaar", planned_on: dagGeleden(-2), posted_url: null, posted_at: null, facts_snapshot: null, created_by: null, created_at: dag,
+        }],
+        campaigns: [{ id: "k1", name: "Flyer", channel: "flyer", bron: "flyer", campagne: "winter", budget_eur: 100, spent_eur: 30, starts_on: null, ends_on: null, notes: null, created_at: dag }],
+        marketing_facts: {
+          measured_at: dag, places: 1800, provinces: [{ province: "Gelderland", places: 300 }],
+          departure: { known: 1200, vrij: 40, uitslapers: 300, ruim: 500, vroeg: 100 }, price: { known: 1000, free: 200, median: 15 },
+          facilities: { power: 1500, water: 1400, dump: 900, dogs: 1100 }, new_7d: 5, new_30d: 30, checked_30d: 400, reviews: { count: 20, avg: 4.2 },
+        },
+      });
+      await page.goto("/admin/marketing");
+      await expect(page.getByText("Vijf plekken zonder vertrektijd")).toBeVisible();
+      await expect(page.getByRole("progressbar", { name: "Budget" })).toBeVisible();
+      await controleer(page, "/admin/marketing");
+    });
+
+    test("Inloggen: het scherm zonder sessie", async ({ page }) => {
+      // Geen sessie, en niets naar de echte database
+      await page.route(`${SUPABASE}/**`, (r) => r.fulfill({ status: 401, json: { message: "geen sessie" } }));
+      await page.goto("/admin");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Inloggen");
+      await controleer(page, "/admin (inloggen)");
+    });
   });
-});
+}
