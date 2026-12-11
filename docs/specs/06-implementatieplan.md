@@ -352,6 +352,13 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   Tabel `private.autopilot_log`, `private.autopilot_meld` en RPC `admin_autopilot()` (migratie
   `20261208200000_autopilot_log.sql`, herbouwtest `09_autopilot_log`); melden met `web/scripts/autopilot-log.mjs`.
   Live toepassen na samenvoegen. 🟡
+- A5 Updates-zone met GitHub (backlog 28, besluit Patrick 11 december: geen token in een Edge Function): paneel
+  "GitHub" met open PR's (CI-stand, merge-stand, toegevoegd en verwijderd met de grens van 800), de laatste 5 deploys
+  naar productie en Dependabot (meldingen staan uit in de repo: de zone toont de reden, geen 0). Bron: tabel
+  `private.github_stand` en RPC `admin_github_stand()` (migratie `20261211140000_github_stand.sql`, herbouwtest
+  `18_github_stand`), gevuld door `web/scripts/github-stand.mjs` (alleen `gh api`-GET, schrijft via `sql.sh`). De
+  leeftijd staat erbij ("bijgewerkt 12 minuten geleden"); ouder dan 3 uur is grijs. De bewaker-run roept het script
+  elk uur aan zodra het op `acceptatie` staat; migratie live na merge. 🟡
 - A3 Plekken-zone, deel 1 (sprintplan, 9 december): historie voor de trend. Er werd nergens een dagstand bewaard, dus
   een trend van 14 dagen kon niet uit echte gegevens komen. Nieuw: `private.plekken_dagstand` (één rij per Nederlandse
   dag), `private.plekken_tellen()` (gepubliceerd, concept, met vertrekregel, zonder prijs, verdachte prijzen met de regel

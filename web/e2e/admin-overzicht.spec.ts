@@ -75,6 +75,23 @@ const GROEI = {
   },
 } as const;
 
+// A5: vorm van admin_github_stand (droge proef van web/scripts/github-stand.mjs op 11 december, ingekort)
+const pull = { branch: "claude/bouwer-x", basis: "acceptatie", concept: false, dependabot: false, aangemaakt: iso(120), checks: { groen: 9, rood: 0, bezig: 0 } };
+const GITHUB = (minOud: number) => ({
+  generated_at: iso(0),
+  opgehaald_at: iso(minOud),
+  stand: {
+    pulls: [
+      { ...pull, nummer: 317, titel: "T6 (backlog 55): herlees-portie 3", concept: true, ci: "groen", mergeable: "clean", toegevoegd: 484, verwijderd: 4 },
+      { ...pull, nummer: 305, titel: "T3: opsplitsen", ci: "rood", mergeable: "dirty", toegevoegd: 660, verwijderd: 478 },
+      { ...pull, nummer: 226, titel: "Bump actions/setup-node", dependabot: true, ci: "bezig", mergeable: null, toegevoegd: null, verwijderd: null },
+    ],
+    deploys: [{ omgeving: "Production", sha: "2094b38", at: iso(400), stand: "success" }],
+    dependabot: { meldingen: null, reden: "Dependabot-meldingen staan uit in de repo" },
+    fouten: [],
+  },
+});
+
 const ZONES = ["Vandaag te doen", "Gezondheid", "Plekken", "Support", "Groei", "Updates", "Lancering"];
 
 test.describe("beheer: kop en zones", () => {
@@ -84,6 +101,7 @@ test.describe("beheer: kop en zones", () => {
     await page.route(`${SUPABASE}/rest/v1/user_trips**`, (r) => r.fulfill({ json: null }));
     await page.route(`${SUPABASE}/rest/v1/rpc/admin_dashboard**`, (r) => r.fulfill({ json: DASHBOARD }));
     await page.route(`${SUPABASE}/rest/v1/rpc/admin_autopilot**`, (r) => r.fulfill({ json: { generated_at: iso(0), runs: [] } }));
+    await page.route(`${SUPABASE}/rest/v1/rpc/admin_github_stand**`, (r) => r.fulfill({ json: GITHUB(12) }));
     await page.route(`${SUPABASE}/rest/v1/rpc/admin_plekken_zone**`, (r) => r.fulfill({ json: PLEKKEN }));
     await page.route(`${SUPABASE}/rest/v1/tickets**`, (r) => r.fulfill({ json: TICKETS }));
     await page.route(`${SUPABASE}/rest/v1/rpc/admin_groei**`, (r) => r.fulfill({ json: GROEI[(r.request().postDataJSON()?.p_days ?? 7) as 7 | 30] }));
@@ -281,5 +299,33 @@ test.describe("beheer: kop en zones", () => {
     await expect(zone).toContainText(`${lancering.besluiten.length} open`);
     for (const id of lancering.eerst) await expect(zone.getByText(id, { exact: true })).toBeVisible();
     await expect(zone.getByRole("link", { name: /Besluiten en taken/ })).toHaveAttribute("href", /docs\/backlog\.md$/);
+  });
+
+  test("Updates-zone: GitHub-stand met leeftijd, CI, merge-stand en regels; oud is grijs; zonder stand leeg", async ({ page }) => {
+    await page.goto("/admin");
+    const gh = page.getByRole("region", { name: "Updates" }).locator("section").filter({ has: page.getByRole("heading", { name: "GitHub" }) });
+    await expect(gh).toContainText("bijgewerkt 12 minuten geleden");
+    await expect(gh.getByRole("heading", { name: "Open PR's (3)" })).toBeVisible();
+    await expect(gh.getByRole("link", { name: "#317" })).toHaveAttribute("href", /\/pull\/317$/);
+    await expect(gh).toContainText("kan gemerged worden");
+    await expect(gh).toContainText("(488 regels)");
+    await expect(gh).toContainText("conflict met de basis");
+    await expect(gh).toContainText("1.138 regels, boven 800");
+    // Wat GitHub niet gaf, blijft leeg met een woord, nooit een getal
+    await expect(gh).toContainText("regels onbekend");
+    await expect(gh).toContainText("merge-stand onbekend");
+    await expect(gh).toContainText("Meldingen: Dependabot-meldingen staan uit in de repo. Open PR's van Dependabot: 1.");
+    await expect(gh).toContainText("2094b38");
+    await expect(gh.locator("[data-oud]")).toHaveCount(0);
+
+    await page.route(`${SUPABASE}/rest/v1/rpc/admin_github_stand**`, (r) => r.fulfill({ json: GITHUB(60 * 5) }));
+    await page.reload();
+    await expect(gh).toContainText("bijgewerkt 5 uur geleden (oud)");
+    await expect(gh.locator("[data-oud]")).toHaveClass(/grayscale/);
+
+    await page.route(`${SUPABASE}/rest/v1/rpc/admin_github_stand**`, (r) => r.fulfill({ json: { generated_at: iso(0), opgehaald_at: null, stand: null } }));
+    await page.reload();
+    await expect(gh).toContainText("Nog geen momentopname");
+    await expect(gh).not.toContainText("bijgewerkt");
   });
 });
