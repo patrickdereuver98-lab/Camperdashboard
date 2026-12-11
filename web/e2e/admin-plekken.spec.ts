@@ -5,18 +5,9 @@ import { expect, test } from "./fixtures";
 import { signInAdmin, SUPABASE } from "./session";
 
 const PLEK = {
-  id: "aaaaaaaa-0000-4000-8000-000000000001",
-  slug: "de-proef",
-  name: "Camperplaats De Proef",
-  town: "Zeist",
-  province: "Utrecht",
-  kind: "camperplaats",
-  completeness: 0.82,
-  status: "published",
-  status_locked: false,
-  website: "https://example.com",
-  departure: "vrij",
-  updated_at: "2026-12-09T10:00:00Z",
+  id: "aaaaaaaa-0000-4000-8000-000000000001", slug: "de-proef", name: "Camperplaats De Proef", town: "Zeist", province: "Utrecht",
+  kind: "camperplaats", completeness: 0.82, status: "published", status_locked: false, website: "https://example.com",
+  departure: "vrij", updated_at: "2026-12-09T10:00:00Z",
 };
 const CONCEPT = { ...PLEK, id: "aaaaaaaa-0000-4000-8000-000000000002", slug: "het-concept", name: "Camping Het Concept", town: "Soest", status: "draft", completeness: 0.3, departure: null };
 const VERDACHT = { id: PLEK.id, name: PLEK.name, town: PLEK.town, kind: "camping", price_eur: 5, price_note: null, beheer: null };
