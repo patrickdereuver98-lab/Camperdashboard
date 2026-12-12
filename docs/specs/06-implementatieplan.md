@@ -432,6 +432,13 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   toeslagen ook zonder prijs en de tijdnotitie worden bij het wissen een voorstel; goedkeuren van een
   `times_note`-voorstel werkt (herbouwtest `17_notitie_niet_stil_wissen`, `14` geval 4 aangepast). Migratie live na
   samenvoegen. 🟡
+- Tijdnotitie en vertrekcontrole (backlog 75, T1, 12 december): een goedgekeurd `times_note`-voorstel maakte de
+  vertrekcontrole leeg (trigger `places_before_write`; `admin_apply_update` zette hem alleen terug bij `departure` en
+  `checkout_until`). Van de 33 wachtende notitie-voorstellen stonden er 24 bij een plek met controle. De controle gaat
+  over regel en tijd (PRD: de vertrekregel is het kernfeit, de bronzin staat alleen in beheer), dus blijft ze nu staan
+  met haar oude oordeel, datum en wie; buiten de inbox blijft de trigger streng. Migratie
+  `20261212060000_notitie_laat_vertrekcontrole_staan.sql` (alleen `admin_apply_update`, geen data), herbouwtest
+  `20_notitie_laat_controle_staan`. Live toepassen na samenvoegen, vóór Patrick de notitie-voorstellen doorloopt. 🟡
 - Serverfouten van 9 december (T3, backlog 37, 10 december): de 12 resume-meldingen en 3 chunkfouten in `app_logs`
   kwamen van lab-metingen van bouwers op een lokale server met live data, niet van productie (tijden naast uitrollen en
   sessies in het [verslag](../advies-server-fouten-2026-12.md)). `onRequestError` meldt nu alleen op een uitrol van
