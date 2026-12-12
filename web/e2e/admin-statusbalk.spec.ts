@@ -1,4 +1,4 @@
-// A2: statusbalk op de beheer-startpagina. Vijf lampjes met kleur en reden uit admin_dashboard(); zonder bron grijs
+// A2: statusbalk op de beheer-startpagina. Zes lampjes met kleur en reden uit admin_dashboard(); zonder bron grijs
 // met "Geen gegevens". Ook op 390 px zonder zijwaarts scrollen.
 import { expect, test } from "./fixtures";
 import { signInAdmin, SUPABASE } from "./session";
@@ -33,6 +33,7 @@ const DASHBOARD = {
     rem_paused_at: "2026-12-06T22:19:00Z",
     backup: null,
     deploy: { at: iso(120), status: "ok", message: "Productie bijgewerkt" },
+    alarm: { adres_ingesteld: false, laatste_run: { at: iso(30), mail: "geen_adres", nieuw: 1, opgelost: 0 }, laatste_mail: null },
   },
 };
 
@@ -46,13 +47,13 @@ test.describe("beheer: statusbalk", () => {
     await page.route(`${SUPABASE}/rest/v1/rpc/admin_github_stand**`, (r) => r.fulfill({ json: { generated_at: iso(0), opgehaald_at: null, stand: null } }));
   });
 
-  test("vijf lampjes met kleur en reden uit de database", async ({ page }) => {
+  test("zes lampjes met kleur en reden uit de database", async ({ page }) => {
     await page.goto("/admin");
     const balk = page.getByRole("region", { name: /^Status:/ });
     await expect(balk).toBeVisible();
     await expect(balk.getByRole("heading")).toHaveText("Status: 1 storing");
     const lampen = balk.getByRole("listitem");
-    await expect(lampen).toHaveCount(5);
+    await expect(lampen).toHaveCount(6);
     // De kop zegt niet "Alles draait" terwijl de scraper uit staat
     await expect(page.getByRole("status").filter({ hasText: "storing" })).toHaveText("1 storing");
     await expect(lampen.nth(0)).toContainText("Site: in orde");
@@ -64,6 +65,8 @@ test.describe("beheer: statusbalk", () => {
     await expect(lampen.nth(3)).toContainText("Productie bijgewerkt");
     await expect(lampen.nth(4)).toContainText("3 fouten");
     await expect(lampen.nth(4).getByRole("link")).toHaveAttribute("href", "/admin/logs");
+    await expect(lampen.nth(5)).toContainText("Alarmmail: let op");
+    await expect(lampen.nth(5)).toContainText("Geen adres ingesteld: er gaat geen alarmmail uit");
     // De verouderde pauze-reden van 20 november is weg; de reden komt nu uit de herlees-rem
     await expect(page.getByText("parser 47")).toHaveCount(0);
     await expect(page.getByText(/Mogelijk uitgezet door de herlees-rem/)).toBeVisible();

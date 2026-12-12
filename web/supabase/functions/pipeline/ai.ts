@@ -281,6 +281,36 @@ export function rentalPart(q: string, checkout: string | null): string {
   const hit = parts.filter((x) => t.test(x));
   return hit.length === 1 ? hit[0] : q;
 }
+// Onderwerpen waar een tijd bij hoort die geen vertrektijd is: nachtrust, poort of slagboom, openingstijden, een plek
+// die "tot 13.00 gereserveerd" blijft, een kort verblijf tegen een voordelig tarief (backlog 46b, 12 december 2026)
+const NOT_DEPARTURE = /stilte|nachtrust|\brust\b|slagboom|\bpoort\b|geopend|\bopen\b|gesloten|\bsluit|bereikbaar|gereserveerd|voordelig|kort verblijf|receptie/;
+// Een bijzondere plaats met eigen tijden ("camperplek met hottub", "Kampeerplaats met Privé sanitair (Luxe)"); niet
+// "kampeerplaatsen (ook met privé sanitair)", want dan geldt de tijd voor alle plaatsen
+const SPECIAL_PITCH = /(?<!ook )met (?:een )?(?:eigen )?(?:hottub|jacuzzi|priv[eé] ?sanitair)|\(luxe\)/;
+
+/**
+ * Waarom de vertrektijd in dit citaat geen vertrektijd van een gewone plaats is, of null. Backlog 46b: de AI-lezer
+ * stelde op 21 november 08:00 uit een stilte-regel voor, 13:15 uit "vanaf 13.15 uur", 10:00 uit een kort verblijf
+ * "van 19:00 tot 10:00 uur tegen een voordelig tarief" en 12:00 uit "Vertrektijd op zondag".
+ */
+export function departureTimeProblem(q: string, checkout: string): string | null {
+  const [h, m] = checkout.split(":").map(Number);
+  const mm = String(m).padStart(2, "0");
+  const t = new RegExp(String.raw`(?<![\d:.,])0?${h}\s?[:.]\s?${mm}(?!\d)` + (m === 0 ? String.raw`|(?<![\d:.,])0?${h}\s*(?:uur|u\b)` : ""), "g");
+  // De laatste keer dat de tijd in het citaat staat: "vanaf 12 uur ... tot de volgende dag 12 uur"
+  const hit = [...q.matchAll(t)].at(-1);
+  if (!hit || hit.index === undefined) return null;
+  const before = q.slice(0, hit.index);
+  const after = q.slice(hit.index + hit[0].length);
+  if (/\b(vanaf|na|after|ab)\s*$/.test(before)) return "tijd is een aankomsttijd (vanaf of na)";
+  // Alleen als er een tweede tijd volgt: "om 11 uur tot 1 oktober" is geen tijdvak
+  if (/^\s*(uur|u\b)?\s*(-|tot|t\/m)\s*\d{1,2}\s?(?:[:.]\s?\d{2}|uur|u\b)/.test(after)) return "tijd is het begin van een tijdvak";
+  if (/\bop (maan|dins|woens|donder|vrij|zater|zon)dag(en)?\b[^.]{0,40}$/.test(before)) return "tijd geldt alleen op één dag van de week";
+  if (SPECIAL_PITCH.test(before)) return "citaat gaat over een bijzondere plaats";
+  if (!DEPARTURE_WORD.test(q) && NOT_DEPARTURE.test(q)) return "citaat gaat niet over vertrekken";
+  return null;
+}
+
 // Woorden vlak vóór een bedrag die het bedrag tot een toeslag maken
 const EXTRA = /(toeristen\s?belasting|toeristenbijdrage|hond(en)?|huisdier(en)?|stroom|elektra|kwh|douche|extra (persoon|personen|volwassene|kind)|per persoon|p\.?p\.?|kind(eren)?|bezoek(ers)?|auto|aanhanger|boot|wasmachine|borg)\W{0,12}(?:[a-z.]+\W{0,4}){0,3}$/;
 
@@ -318,6 +348,7 @@ export function verifyAnswer(a: AiAnswer, text: string): Verdict {
     const url = quoteSource(a.vertrek_citaat, text);
     const checkout = rule === "vast" ? hhmm(a.vertrektijd) : null;
     const q = String(a.vertrek_citaat ?? "");
+    const timeProblem = checkout ? departureTimeProblem(norm(q), checkout) : null;
     if (url === undefined) fail("vertrek", "citaat niet letterlijk in de tekst");
     else if (rule === "vast" && !checkout) fail("vertrek", "vaste regel zonder geldige tijd");
     else if (RENTAL.test(rentalPart(norm(q), checkout)) && !PITCH.test(rentalPart(norm(q), checkout))) fail("vertrek", "citaat gaat over verhuur of een voorziening");
@@ -327,6 +358,7 @@ export function verifyAnswer(a: AiAnswer, text: string): Verdict {
     // "Vertrek vóór 17:00 uur i.p.v. 11:00 uur" is een betaalde late vertrektijd, geen regel
     else if (/i\.\s?p\.\s?v\.?|in plaats van|laat vertrek|later vertrek|late check-?out/.test(norm(q))) fail("vertrek", "citaat gaat over later vertrekken");
     else if (HIKERS.test(norm(q)) && !PITCH.test(norm(q))) fail("vertrek", "citaat gaat over trekkers");
+    else if (timeProblem) fail("vertrek", timeProblem);
     else {
       const check = checkQuote({ departure: rule as QuoteAnswer["departure"], checkout, quote: q }, forCheck(text));
       if (!check) fail("vertrek", "citaat onderbouwt de regel of tijd niet");

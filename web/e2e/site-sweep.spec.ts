@@ -106,10 +106,24 @@ test.describe("site-sweep", { tag: "@sweep" }, () => {
       const links = new Map<string, string>(); // doel -> eerste pagina waar de link staat
       // Vier tegelijk: snel genoeg, en de andere tests in dezelfde run houden lucht
       const batched = async (list: string[], fn: (item: string) => Promise<unknown>) => {
-        for (let i = 0; i < list.length; i += 4) await Promise.all(list.slice(i, i + 4).map(fn));
+        // Tegen een echte site rustiger (twee tegelijk, korte pauze): Vercel zet een IP na een paar duizend snelle verzoeken
+        // achter een controle (403 met x-vercel-mitigated: challenge), zie docs/lab-meting-2026-12-12-sweep-productie.md
+        const size = process.env.E2E_BASE_URL ? 2 : 4;
+        for (let i = 0; i < list.length; i += size) {
+          await Promise.all(list.slice(i, i + size).map(fn));
+          if (process.env.E2E_BASE_URL) await new Promise((r) => setTimeout(r, 250));
+        }
       };
       await batched(paths, async (path) => {
-        const res = await request.get(path, { maxRedirects: 0 });
+        let res = await request.get(path, { maxRedirects: 0 });
+        // Tegen een echte site (E2E_BASE_URL) één herhaling na een korte pauze: een tijdelijke fout van de databron mag niet
+        // rood geven, een blijvende wel. Lokaal (offline build) is een fout altijd een echte fout.
+        // Ook een pagina zonder <h1> telt mee: "Plek niet gevonden" komt door streaming als status 200 binnen (zachte 404, backlog 33).
+        if (process.env.E2E_BASE_URL && (res.status() !== 200 || !/<h1[\s>]/.test(await res.text()))) {
+          await new Promise((r) => setTimeout(r, 3000));
+          res = await request.get(path, { maxRedirects: 0 });
+        }
+        if (res.headers()["x-vercel-mitigated"]) return problems.push(`${path}: geblokkeerd door Vercel (x-vercel-mitigated: ${res.headers()["x-vercel-mitigated"]}), draai rustiger of vanaf een toegestaan adres`);
         if (res.status() !== 200) return problems.push(`${path}: status ${res.status()}`);
         const html = await res.text();
         problems.push(...checkHtml(path, html));

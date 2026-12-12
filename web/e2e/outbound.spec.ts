@@ -17,7 +17,12 @@ test.beforeEach(async ({ page, context }) => {
     }
   });
   // Externe websites en navigatie-apps niet echt openen
-  await context.route(/^https?:\/\/(?!localhost)(?![^/]*supabase\.co)/, (route) => route.abort());
+  // Tegen een echte site (E2E_BASE_URL) hoort die site zelf ook bij "intern"
+  const own = process.env.E2E_BASE_URL ? new URL(process.env.E2E_BASE_URL).host : "localhost";
+  await context.route(/^https?:\/\//, (route) => {
+    const u = new URL(route.request().url());
+    return u.hostname === "localhost" || u.host === own || u.hostname.endsWith("supabase.co") ? route.fallback() : route.abort();
+  });
 });
 
 test("website en route tellen elk apart, met de slug van de plek", async ({ page }) => {

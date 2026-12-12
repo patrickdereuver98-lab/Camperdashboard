@@ -46,11 +46,17 @@ Productieversie lokaal testen: `npm run build` en daarna `npm start`.
 | Productiebuild zonder netwerk (snapshot) | `VRIJSTAAN_OFFLINE=1 npm run build` |
 | End-to-end (Playwright, telefoon en computer) | eerst de offline build, dan `npx playwright test` |
 | Alleen de volledige sweep over de site | `npx playwright test e2e/site-sweep.spec.ts` |
+| Dezelfde tests tegen een echte site (alleen lezen) | `E2E_BASE_URL=https://camperdashboard.vercel.app npx playwright test` |
 
 De sweep (`e2e/site-sweep.spec.ts`, 1 december 2026) haalt elke pagina uit de sitemap op en controleert status, titel,
 beschrijving, één h1, canonical en elke interne link; daarnaast in de browser per soort pagina consolefouten, zijwaarts
 schuiven, alt-teksten, huisstijl, cookiekeuze vóór meting, de leeftijdsgrens en axe in licht en donker. In een
 cloudsessie waar Playwright zijn eigen browser niet vindt: `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npx playwright test`.
+Met `E2E_BASE_URL` start `playwright.config.ts` geen eigen server (12 december 2026, backlog 65): alle specs met een nagemaakte
+inlogsessie of schrijfacties (lijst in `web/e2e/remote.ts`, bewaakt door `tests/e2e-remote-guard.test.ts`) slaan zich dan over met
+reden "E2E_BASE_URL: schrijft of logt in", en de HTTP-sweep herhaalt een mislukte pagina één keer na drie seconden. De sweep op
+productie duurt ongeveer 6 minuten (2.013 pagina's); een tweede run met alleen de HTTP-test haalde zijn limiet van 25 minuten
+niet, dus draai hem met `--workers=3` samen met de rest.
 In CI draait de sweep (tag `@sweep`) in een eigen job `sweep` naast `web`, zodat de gewone e2e-job binnen 20 minuten blijft:
 lokaal alleen de sweep is `npx playwright test --grep @sweep`, alles behalve de sweep `--grep-invert @sweep`.
 

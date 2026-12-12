@@ -1,6 +1,7 @@
 import { test as base, expect, type Page } from "@playwright/test";
 import snapshot from "../src/data/snapshot.json";
 import { rankForPrerender } from "../src/lib/prerender";
+import { SKIP_ON_REMOTE } from "./remote";
 
 type SnapPlace = { slug: string; name: string; town: string; lat: number; lng: number; completeness: number; ratingCount?: number; ratingAvg?: number; imageUrl?: string };
 export const PLACES = (snapshot as unknown as { places: SnapPlace[] }).places;
@@ -9,7 +10,14 @@ export const PRERENDERED = PLACES.filter((p) => top.has(p.slug));
 export const ON_DEMAND = PLACES.filter((p) => !top.has(p.slug));
 
 /** Faalt de test bij onafgevangen JavaScript-fouten in de pagina */
-export const test = base.extend<{ pageErrors: Error[]; welcomeSeen: boolean; welcome: void }>({
+export const test = base.extend<{ pageErrors: Error[]; welcomeSeen: boolean; welcome: void; remoteGuard: void }>({
+  remoteGuard: [
+    async ({}, use, testInfo) => {
+      testInfo.skip(!!process.env.E2E_BASE_URL && SKIP_ON_REMOTE.test(testInfo.file), "E2E_BASE_URL: schrijft of logt in (nagemaakte sessie), niet tegen een echte site");
+      await use();
+    },
+    { auto: true },
+  ],
   // De welkomstuitleg op de startpagina staat standaard als gezien, zodat hij andere tests niet in de weg zit.
   // e2e/onboarding.spec.ts zet dit uit met test.use({ welcomeSeen: false }).
   welcomeSeen: [true, { option: true }],

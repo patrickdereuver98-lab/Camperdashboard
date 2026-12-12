@@ -25,3 +25,4 @@ Een onderzoek-run (dagelijks, 03:17 Amsterdam) zoekt op het web en schrijft éé
 
 - [10 december 2026: waar naartoe met de site](2026-12-10-waar-naartoe.md) (donderdag): markt, vindbaarheid zonder tracking, samenwerking met gemeenten, verdienmodel
 - [11 december 2026: regels en risico's](2026-12-11-regels-en-risicos.md) (vrijdag): camperregels per gemeente, AVG en scrapen, voorwaarden van Google, Campercontact en park4night
+- [12 december 2026: samenvatting van de week](2026-12-12-samenvatting-van-de-week.md) (zaterdag): geen nieuwe concurrentfunctie deze week; toeristenbelasting stijgt per 1 januari 2027 in een deel van de gemeenten; KampeerHub als vergelijking voor de wildkamperen-zin

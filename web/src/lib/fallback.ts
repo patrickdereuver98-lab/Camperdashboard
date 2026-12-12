@@ -51,6 +51,34 @@ export async function withFallbackSource<T>(live: () => Promise<T>, offline: () 
   }
 }
 
+/**
+ * Een rij die bij een storing niet in de snapshot staat. De snapshot is ouder en kleiner dan de live data (12
+ * december: 2.186 van 2.507 gepubliceerde plekken), dus "niet in de snapshot" bewijst niet dat de rij niet bestaat.
+ */
+export class NietInSnapshotError extends Error {
+  constructor(what: string) {
+    super(`Supabase niet bereikbaar en ${what} staat niet in de snapshot: liever een fout dan "niet gevonden"`);
+    this.name = "NietInSnapshotError";
+  }
+}
+
+/**
+ * Eén rij: live, of bij een storing uit de snapshot. Ontbreekt hij in de snapshot, dan een fout in plaats van
+ * `undefined` (backlog 81). Een `undefined` werd een 404 met `noindex` voor een plek die gewoon bestaat, en die bleef
+ * 30 seconden in de cache; een fout komt niet in de cache, gaat via `onRequestError` naar `app_logs` en de volgende
+ * bezoeker probeert het live opnieuw. Live `undefined` blijft `undefined` (echt onbekend), net als de offline build.
+ */
+export async function withFallbackRow<T>(
+  live: () => Promise<T | undefined>,
+  offline: () => T | undefined,
+  what: string,
+  offlineBuild = false,
+): Promise<Sourced<T | undefined>> {
+  const r = await withFallbackSource(live, offline, offlineBuild);
+  if (r.fromSnapshot && !offlineBuild && r.value === undefined) throw new NietInSnapshotError(what);
+  return r;
+}
+
 export async function withFallback<T>(live: () => Promise<T>, offline: () => T, offlineBuild = false): Promise<T> {
   return (await withFallbackSource(live, offline, offlineBuild)).value;
 }

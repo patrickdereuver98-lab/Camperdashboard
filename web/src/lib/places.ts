@@ -8,7 +8,7 @@ import { inBbox, type Bbox } from "./bbox";
 import { cleanDescription } from "./description";
 import { rankPhotos } from "./photos";
 import { fetchAllPages } from "./paging";
-import { fetchWithRetry, SNAPSHOT_LIFE, SupabaseError, withFallbackSource, type Sourced } from "./fallback";
+import { fetchWithRetry, SNAPSHOT_LIFE, SupabaseError, withFallbackRow, withFallbackSource, type Sourced } from "./fallback";
 import { isFromPriceNote } from "./price-check";
 import { isFresh, type GoogleRating } from "./google-rating";
 import { assessGoogle } from "./google-quality";
@@ -291,7 +291,8 @@ export async function getPlace(slug: string): Promise<Place | undefined> {
     return undefined;
   }
   const { website_photos } = await getSettings();
-  const r = await withFallback(
+  // Bij een storing en een plek die niet in de snapshot staat: een fout, geen 404 (backlog 81, lib/fallback.ts)
+  const r = await withFallbackRow(
     async () => {
       const [row] = await rest<Record<string, unknown>>(
         `places?select=${PLACE_COLUMNS}&status=eq.published&slug=eq.${encodeURIComponent(slug)}`,
@@ -303,6 +304,8 @@ export async function getPlace(slug: string): Promise<Place | undefined> {
       const p = SNAP.places.find((x) => x.slug === slug);
       return p ? normalize(p, website_photos) : undefined;
     },
+    `plek ${slug}`,
+    OFFLINE_BUILD,
   );
   setLife(r, "plekken");
   return r.value;

@@ -25,6 +25,9 @@ export const KERN = ["departure", "checkout_until", "price_eur", "season", "open
 /** Alle getelde velden: de kernfeiten plus de toeslagen die bij een prijs horen (apart in de tabel, niet in de lat). */
 export const VELDEN = [...KERN, "price_extras"];
 export const LAT = 0.03;
+/** Backlog 66: komen er uit een portie meer dan zoveel voorstellen in de Triage Inbox, dan geen volgende portie zolang
+ * P22 (mag de bewaker wis-voorstellen met advies "afwijzen" afwijzen) open staat. */
+export const STOP_VOORSTELLEN = 60;
 const TABEL = /^private\.herlees_\d{8}$/;
 
 /** @param {string} tabel */
@@ -48,7 +51,10 @@ export function tellingSql(tabel) {
        coalesce((select jsonb_agg(distinct u.field_changed) from public.updates_queue u
                   where u.place_id = b.place_id and u.created_at < b.snap_at and u.source = 'pipeline'
                     and u.new_value = 'null'::jsonb
-                    and (u.status = 'pending' or u.decided_at >= b.snap_at)), '[]'::jsonb) as wis_vooraf
+                    and (u.status = 'pending' or u.decided_at >= b.snap_at)), '[]'::jsonb) as wis_vooraf,
+       (select count(*)::int from public.updates_queue u
+         where u.place_id = b.place_id and u.created_at >= b.snap_at and u.source = 'pipeline'
+           and u.status <> 'rejected') as voorstellen
   from ${tabel} b
   join public.places p on p.id = b.place_id
   left join private.stealth_queue q on q.place_id = b.place_id
@@ -61,7 +67,7 @@ const leeg = (v) => v === null || v === undefined;
 /**
  * @typedef {{ place_id: string, slug?: string, bron?: string, reason: string, status_voor: string, status_na: string,
  *   voor: Record<string, unknown>, na: Record<string, unknown>, gelezen: boolean, fout: string | null,
- *   voorstel_wissen: string[], voorstel_wijzigen: string[], wis_vooraf?: string[] }} Rij
+ *   voorstel_wissen: string[], voorstel_wijzigen: string[], wis_vooraf?: string[], voorstellen?: number }} Rij
  */
 
 /**
@@ -86,6 +92,8 @@ export function telling(rijen) {
     met_open_wisvoorstel_vooraf: 0,
     nieuwe_vertrekregel: 0,
     nieuwe_prijs: 0,
+    /** Voorstellen van de lezer in de Triage Inbox sinds de back-up (alle velden, ook toeslagen en notitie) */
+    nieuwe_voorstellen: 0,
     concept_naar_gepubliceerd: 0,
     gepubliceerd_naar_concept: 0,
     /** @type {string[]} */
@@ -93,6 +101,7 @@ export function telling(rijen) {
     per_veld: perVeld,
   };
   for (const r of rijen) {
+    uit.nieuwe_voorstellen += Number(r.voorstellen ?? 0);
     if (r.status_voor === "published") uit.gepubliceerd_voor++;
     if (r.status_voor !== "published" && r.status_na === "published") uit.concept_naar_gepubliceerd++;
     if (r.status_voor === "published" && r.status_na !== "published") {
@@ -133,7 +142,13 @@ export function telling(rijen) {
     if (gewist) uit.met_gewist_kernfeit++;
   }
   const aandeel = uit.gelezen_zonder_fout ? uit.met_gewist_kernfeit / uit.gelezen_zonder_fout : null;
-  return { ...uit, aandeel_gewist: aandeel, binnen_lat: aandeel === null ? null : aandeel <= LAT };
+  return {
+    ...uit,
+    aandeel_gewist: aandeel,
+    binnen_lat: aandeel === null ? null : aandeel <= LAT,
+    /** null zolang de portie niet uitgelezen is: er kunnen dan nog voorstellen bijkomen */
+    volgende_portie: uit.open > 0 ? null : uit.nieuwe_voorstellen <= STOP_VOORSTELLEN,
+  };
 }
 
 /** @param {ReturnType<typeof telling>} t */
@@ -144,6 +159,7 @@ export function verslag(t) {
     `Nieuw kernfeit: ${t.met_nieuw_kernfeit} plekken (${pct(t.met_nieuw_kernfeit, t.gelezen_zonder_fout)}); nieuwe vertrekregel ${t.nieuwe_vertrekregel}, nieuwe prijs ${t.nieuwe_prijs}.`,
     `Gewist kernfeit (gewist of voorstel om te wissen; toeslagen tellen niet mee): ${t.met_gewist_kernfeit} plekken (${pct(t.met_gewist_kernfeit, t.gelezen_zonder_fout)}); lat 3%: ${t.binnen_lat === null ? "nog niets gelezen" : t.binnen_lat ? "gehaald" : "NIET gehaald"}.`,
     `Bovengrens: nog ${t.met_open_wisvoorstel_vooraf} gelezen plekken hadden vooraf al een open wis-voorstel voor een kernveld (een tweede voorstel komt er dan niet bij).`,
+    `Nieuwe voorstellen in de Triage Inbox voor de plekken van deze portie (bron pipeline, niet afgewezen): ${t.nieuwe_voorstellen}; grens ${STOP_VOORSTELLEN} zolang P22 open staat: ${t.volgende_portie === null ? (t.nieuwe_voorstellen > STOP_VOORSTELLEN ? "al erboven, geen volgende portie" : "portie nog niet uitgelezen") : t.volgende_portie ? "eronder, een volgende portie mag" : "erboven, geen volgende portie"}.`,
     `Status: concept → gepubliceerd ${t.concept_naar_gepubliceerd}, gepubliceerd → concept ${t.gepubliceerd_naar_concept}.`,
     "",
     "| Veld | Gevuld | Gewijzigd | Gewist | Voorstel wissen | Voorstel wijzigen |",
