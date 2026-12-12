@@ -490,7 +490,7 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   `backup`; herbouwtest `11_statusbalk`, droog geslaagd op live), e2e `admin-statusbalk.spec.ts`. Live toepassen na
   samenvoegen. Back-up en deploy blijven grijs tot `backup.yml` en een deploy-stap zich in `admin_logs` melden
   (workflow, P13 in de backlog). 🟡
-- Backlog 72 (12 december): zesde lampje "Alarmmail" in de statusbalk (`status.alarm` uit `admin_dashboard()`, migratie `20261212120000_alarm_lampje.sql`, `private.alarm_status()`): oranje "Geen adres ingesteld: er gaat geen alarmmail uit" zolang `private.alarm_instelling.adres` leeg is (P24), rood bij een mislukte mail of 12 uur zonder run, grijs zonder gegevens; het adres zelf komt nergens in de uitkomst. Tests `admin-status.test.ts` en `admin-statusbalk.spec.ts`. Live na het samenvoegen.
+- Backlog 72 (12 december): zesde lampje "Alarmmail" in de statusbalk (`status.alarm` uit `admin_dashboard()`, migratie `20261212125000_alarm_lampje.sql`, `private.alarm_status()`): oranje "Geen adres ingesteld: er gaat geen alarmmail uit" zolang `private.alarm_instelling.adres` leeg is (P24), rood bij een mislukte mail of 12 uur zonder run, grijs zonder gegevens; het adres zelf komt nergens in de uitkomst. Tests `admin-status.test.ts` en `admin-statusbalk.spec.ts`. Live na het samenvoegen.
 - A1 Kop en zones (sprintplan, 9 december): één kop met begroeting en datum in Nederlandse tijd ("Goedenacht",
   "Woensdag 9 december 2026, bijgewerkt om 04:04") en de stand ("Alles in orde", "1 storing" of "2 aandachtspunten");
   daaronder de statusbalk (A2), een zonenavigatie met ankers en zeven zones met een h2 en een regel uitleg: Vandaag te

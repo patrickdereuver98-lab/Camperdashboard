@@ -28,7 +28,7 @@ export type StatusBron = {
     rem_paused_at: string | null;
     backup: Melding;
     deploy: Melding;
-    /** Backlog 72 (migratie 20261212120000_alarm_lampje): de alarmmail van de bewaking; ontbreekt bij de oude RPC. Nooit het adres zelf. */
+    /** Backlog 72 (migratie 20261212125000_alarm_lampje): de alarmmail van de bewaking; ontbreekt bij de oude RPC. Nooit het adres zelf. */
     alarm?: {
       adres_ingesteld: boolean;
       laatste_run: { at: string; mail: "verstuurd" | "niets_nieuw" | "geen_adres" | "mislukt"; nieuw: number; opgelost: number } | null;
@@ -188,7 +188,7 @@ function foutenLamp(d: StatusBron): StatusLamp {
 function alarmLamp(d: StatusBron, now: number): StatusLamp {
   const base = { key: "alarm", label: "Alarmmail" } as const;
   const a = d.status?.alarm;
-  if (!a) return { ...base, toon: "off", waarde: "Geen gegevens", reden: "Statusgegevens van de alarmmail ontbreken (migratie 20261212120000 nog niet live)" };
+  if (!a) return { ...base, toon: "off", waarde: "Geen gegevens", reden: "Statusgegevens van de alarmmail ontbreken (migratie 20261212125000 nog niet live)" };
   if (!a.adres_ingesteld) return { ...base, toon: "warn", waarde: "Geen adres", reden: "Geen adres ingesteld: er gaat geen alarmmail uit" };
   const run = a.laatste_run;
   if (!run || Number.isNaN(Date.parse(run.at))) return { ...base, toon: "off", waarde: "Geen run", reden: "De bewaking heeft nog niet gedraaid" };
