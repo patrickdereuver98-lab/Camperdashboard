@@ -1,7 +1,7 @@
 // Terugval op de snapshot (R25/TS-01 en DATA-11): drukte en time-outs zijn een storing, andere 4xx niet.
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { fetchWithRetry, isOutageStatus, SupabaseError, withFallback, withFallbackSource } from "../src/lib/fallback.ts";
+import { fetchWithRetry, isOutageStatus, NietInSnapshotError, SupabaseError, withFallback, withFallbackRow, withFallbackSource } from "../src/lib/fallback.ts";
 
 const quiet = <T>(fn: () => Promise<T>) => {
   const orig = console.error;
@@ -78,4 +78,61 @@ test("fetchWithRetry: één keer opnieuw bij 429 en 408, niet bij 404", async ()
     assert.equal(res.status, status);
     assert.equal(n, calls, `status ${status}`);
   }
+});
+
+// Backlog 81: sweep op productie 12 december, `/plek/tt-camping-stadsbroek-assen` gaf "Plek niet gevonden" met noindex
+// terwijl de plek gepubliceerd is; hij staat niet in de snapshot (2.186 van 2.507 plekken).
+const storing = async (): Promise<string | undefined> => {
+  throw new SupabaseError(503, "storing");
+};
+
+test("withFallbackRow: storing en de rij staat niet in de snapshot: een fout, geen undefined (geen 404)", async () => {
+  await quiet(() =>
+    assert.rejects(
+      withFallbackRow(storing, () => undefined, "plek tt-camping-stadsbroek-assen"),
+      (err: unknown) => err instanceof NietInSnapshotError && /plek tt-camping-stadsbroek-assen/.test((err as Error).message),
+    ),
+  );
+  await quiet(() =>
+    assert.rejects(
+      withFallbackRow(
+        async () => {
+          throw new TypeError("fetch failed");
+        },
+        () => undefined,
+        "plek x",
+      ),
+      NietInSnapshotError,
+    ),
+  );
+});
+
+test("withFallbackRow: storing en de rij staat wel in de snapshot: de snapshot, met fromSnapshot", async () => {
+  const r = await quiet(() => withFallbackRow(storing, () => "uit snapshot", "plek x"));
+  assert.deepEqual(r, { value: "uit snapshot", fromSnapshot: true });
+});
+
+test("withFallbackRow: live niets gevonden blijft undefined (echt onbekend, dus wel een 404)", async () => {
+  const r = await withFallbackRow(async () => undefined, () => "niet gebruikt", "plek x");
+  assert.deepEqual(r, { value: undefined, fromSnapshot: false });
+});
+
+test("withFallbackRow: de offline build met een onbekende slug blijft undefined (de sweep test de 404)", async () => {
+  const r = await withFallbackRow(storing, () => undefined, "plek x", true);
+  assert.deepEqual(r, { value: undefined, fromSnapshot: true });
+});
+
+test("withFallbackRow: een geweigerde query (4xx) gaat door als die fout, niet als NietInSnapshotError", async () => {
+  await quiet(() =>
+    assert.rejects(
+      withFallbackRow(
+        async () => {
+          throw new SupabaseError(400, "kolom bestaat niet");
+        },
+        () => undefined,
+        "plek x",
+      ),
+      (err: unknown) => err instanceof SupabaseError && err.status === 400,
+    ),
+  );
 });
