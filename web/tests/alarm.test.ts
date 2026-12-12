@@ -2,7 +2,7 @@
 // controles, elke mislukte back-up één keer, zonder adres geen mail (en later alsnog), Resend-fouten zonder adres.
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { backupAlarm, buildSql, controleer, eenmalig, maakMail, siteAlarm, sleutelVan, verschil, verstuur } from "../scripts/alarm.mjs";
+import { backupAlarm, buildSql, controleer, eenmalig, maakMail, schoonAlarm, siteAlarm, sleutelVan, verschil, verstuur } from "../scripts/alarm.mjs";
 
 type Alarm = { sleutel: string; bericht: string };
 const nu = new Date("2026-12-12T05:00:00Z");
@@ -19,6 +19,7 @@ const gezond = {
 const stil = { ...gezond, stealth_ready: 4, stealth_ready_since: "2026-12-10T05:00:00Z", stealth_last: "2026-12-10T04:00:00Z", stealth_open: 4 };
 const ok = (min: number) => ({ at: `2026-12-12T04:${min}:00Z`, status: "ok", bericht: "HTTP 200" });
 const fout = (min: number, bericht = "HTTP 500") => ({ at: `2026-12-12T04:${min}:00Z`, status: "failed", bericht });
+const run = (id: number, conclusion: string) => ({ id, conclusion, created_at: "2026-12-06T10:50:56Z" });
 
 test("sleutelVan: getallen tellen niet, zodat hetzelfde alarm hetzelfde blijft", () => {
   assert.equal(sleutelVan("Stealth-lezer pakt werk niet op: 4 plekken staan al 47 uur klaar"), sleutelVan("Stealth-lezer pakt werk niet op: 5 plekken staan al 48 uur klaar"));
@@ -26,22 +27,32 @@ test("sleutelVan: getallen tellen niet, zodat hetzelfde alarm hetzelfde blijft",
   assert.equal(sleutelVan("Maar 900 plekken (minimaal 1.000 verwacht)"), "Maar # plekken (minimaal # verwacht)");
 });
 
-test("siteAlarm: pas bij drie mislukte controles op rij, met de reden zonder adressen", () => {
-  assert.equal(siteAlarm([fout(50), fout(40), ok(30)]), null);
-  assert.equal(siteAlarm([fout(50), fout(40)]), null);
-  assert.equal(siteAlarm([]), null);
-  const a = siteAlarm([fout(50, "time-out bij iemand@voorbeeld.nl"), fout(40), fout(30)]);
+test("een lange sleutel blijft na het bewaren gelijk (code-review: anders elk uur een mail)", () => {
+  const lang = "Gewone lezer pakt werk niet op: 12 plekken staan al 5 uur klaar (meer dan 3 uur; cron scrape, edge function pipeline). De taken scrape en scrape-refresh staan uit zonder melding van de herlees-rem";
+  const a = { sleutel: `health:${sleutelVan(lang)}`, bericht: lang };
+  assert.ok(a.sleutel.length <= 200);
+  assert.equal(schoonAlarm(a).sleutel, a.sleutel);
+  assert.equal(schoonAlarm({ sleutel: "x", bericht: "sleutel re_AbCdEfGh1234567890abcdefXYZ en score_location" }).bericht, "sleutel [weggelaten] en score_location");
+});
+
+test("siteAlarm: pas bij drie mislukte controles op rij, met de reden zonder adressen; een stille controle is ook een alarm", () => {
+  assert.equal(siteAlarm([fout(50), fout(40), ok(30)], nu), null);
+  assert.equal(siteAlarm([fout(50), fout(40)], nu), null);
+  assert.equal(siteAlarm([], nu)?.sleutel, "site:controle");
+  assert.equal(siteAlarm([ok(50), ok(40), ok(30)], new Date("2026-12-12T06:00:00Z"))?.sleutel, "site:controle");
+  const a = siteAlarm([fout(50, "time-out bij iemand@voorbeeld.nl"), fout(40), fout(30)], nu);
   assert.equal(a?.sleutel, "site");
   assert.match(a?.bericht ?? "", /laatste 3 controles/);
   assert.match(a?.bericht ?? "", /\[e-mailadres\]/);
 });
 
-test("backupAlarm: elke mislukte run een eigen alarm; geslaagd of onbekend geeft niets", () => {
-  assert.deepEqual(backupAlarm({ id: 42, conclusion: "failure", created_at: "2026-12-06T10:50:56Z" }), {
+test("backupAlarm: elke mislukte run een eigen alarm; geannuleerd telt niet; geslaagd of onbekend geeft niets", () => {
+  assert.deepEqual(backupAlarm([run(44, "cancelled"), run(42, "failure")]), {
     sleutel: "backup:42",
     bericht: "De wekelijkse back-up van 2026-12-06 is mislukt (GitHub Actions, workflow backup)",
   });
-  assert.equal(backupAlarm({ id: 43, conclusion: "success", created_at: "2026-12-13T10:50:00Z" }), null);
+  assert.equal(backupAlarm([run(43, "success"), run(42, "failure")]), null);
+  assert.equal(backupAlarm([run(44, "skipped")]), null);
   assert.equal(backupAlarm(null), null);
 });
 
@@ -110,7 +121,7 @@ function wereld(o: { gemeld?: Alarm[] | null; health?: object | Error; site?: Re
     },
     backup: async () => {
       if (o.backup instanceof Error) throw o.backup;
-      return (o.backup ?? null) as { id: number; conclusion: string | null; created_at: string } | null;
+      return (o.backup ?? null) as { id: number; conclusion: string | null; created_at: string }[] | null;
     },
     stuur: async (to: string, mail: { subject: string; text: string }, key: string) => {
       gestuurd.push({ to, ...mail, key });
@@ -150,7 +161,7 @@ test("controleer: een stil kanaal mailt één keer; de volgende run met hetzelfd
 });
 
 test("controleer: site, back-up en health() onbereikbaar worden alarmen; een back-up die niet na te kijken is niet", async () => {
-  const w = wereld({ health: new Error("health() antwoordde met HTTP 503"), site: [fout(50), fout(40), fout(30)], backup: { id: 7, conclusion: "failure", created_at: "2026-12-06T10:50:56Z" } });
+  const w = wereld({ health: new Error("health() antwoordde met HTTP 503"), site: [fout(50), fout(40), fout(30)], backup: [run(7, "failure")] });
   const uit = await controleer(w.deps);
   assert.deepEqual(uit.alarmen.map((a: Alarm) => a.sleutel), ["health:onbereikbaar", "site", "backup:7"]);
   assert.match(w.gestuurd[0].subject, /3 nieuwe alarmen/);
@@ -159,6 +170,20 @@ test("controleer: site, back-up en health() onbereikbaar worden alarmen; een bac
   const r = await controleer(x.deps);
   assert.equal(r.alarmen.length, 0);
   assert.equal(r.notities.length, 1);
+});
+
+test("controleer: een controle die niet lukt is geen 'opgelost' (code-review): de vorige alarmen van die bron blijven", async () => {
+  const eerst = await controleer(wereld({ health: stil, backup: [run(7, "failure")] }).deps);
+  const w = wereld({ health: new Error("health() antwoordde met HTTP 503"), backup: new Error("gh: Server Error (HTTP 502)"), gemeld: eerst.alarmen });
+  const uit = await controleer(w.deps);
+  assert.equal(uit.opgelost, 0);
+  assert.deepEqual(uit.verschil.nieuw.map((a: Alarm) => a.sleutel), ["health:onbereikbaar"]);
+  assert.ok(uit.alarmen.some((a: Alarm) => a.sleutel === "backup:7"));
+  assert.ok(uit.alarmen.some((a: Alarm) => a.sleutel.startsWith("health:Stealth-lezer")));
+  // Daarna weer gezond met hetzelfde stille kanaal: alleen "health() onbereikbaar" is opgelost, geen nieuwe mail over het kanaal
+  const terug = await controleer(wereld({ health: stil, backup: [run(7, "failure")], gemeld: uit.alarmen }).deps);
+  assert.equal(terug.nieuw, 0);
+  assert.equal(terug.opgelost, 1);
 });
 
 test("controleer: zonder adres geen mail, en na het zetten van het adres alsnog gemeld; een mislukte mail ook", async () => {
@@ -178,8 +203,9 @@ test("controleer: zonder adres geen mail, en na het zetten van het adres alsnog 
 
 test("controleer: droog mailt en schrijft niets; ALARM_TO wint van het adres in de database", async () => {
   const droog = wereld({ health: stil });
-  await controleer({ ...droog.deps, droog: true });
+  const d = await controleer({ ...droog.deps, droog: true });
   assert.equal(droog.gestuurd.length + droog.geschreven.length, 0);
+  assert.equal(d.zouMailen, true);
   const anders = wereld({ health: stil });
   await controleer({ ...anders.deps, adres: "ander@example.nl" });
   assert.equal(anders.gestuurd[0].to, "ander@example.nl");

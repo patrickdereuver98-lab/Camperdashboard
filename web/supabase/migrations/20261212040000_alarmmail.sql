@@ -41,17 +41,18 @@ create table if not exists private.alarm_run (
   constraint alarm_run_geen_geheimen check (
     (alarmen::text || coalesce(reden, '')) !~* '[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}'
     and (alarmen::text || coalesce(reden, ''))
-        !~ '(sbp_|sb_secret_|sb_publishable_|re_[A-Za-z0-9]{8}|ghp_|gho_|ghs_|ghu_|ghr_|github_pat_|glpat-|AKIA[0-9A-Z]{16}|(^|[^A-Za-z0-9])sk-[A-Za-z0-9_-]{16,}|eyJ[A-Za-z0-9_-]{16})')
+        !~ '(sbp_|sb_secret_|sb_publishable_|(^|[^A-Za-z0-9_])re_[A-Za-z0-9]{20,}|ghp_|gho_|ghs_|ghu_|ghr_|github_pat_|glpat-|AKIA[0-9A-Z]{16}|(^|[^A-Za-z0-9])sk-[A-Za-z0-9_-]{16,}|eyJ[A-Za-z0-9_-]{16})')
 );
 create index if not exists alarm_run_gedraaid on private.alarm_run (gedraaid_at desc, id desc);
 alter table private.alarm_run enable row level security;
 revoke all on table private.alarm_run from public, anon, authenticated, service_role;
 
 -- Wat het script nodig heeft, in één aanroep:
---   vorige_health  health() van de laatste run (voor de daling ten opzichte van de vorige run), of null;
+--   vorige_health  health() van de laatste run die health() kon lezen (voor de daling ten opzichte van de vorige run),
+--                  of null;
 --   gemeld         de alarmen van de laatste run waarvan de mail goed afliep (verstuurd of niets nieuws), of null als
 --                  er nog nooit een is gemeld: wat sindsdien niet gemaild kon worden (geen adres, Resend weigerde)
---                  telt bij de volgende run opnieuw als nieuw;
+--                  telt bij de volgende run opnieuw als nieuw (ook als de laatste goede run na 30 dagen is opgeruimd);
 --   site           de laatste drie afgeronde controles van de site door private.ops_probe (elke 10 minuten);
 --   adres          het adres voor alarmmails, of null.
 create or replace function private.alarm_lees()
@@ -61,7 +62,7 @@ stable
 set search_path to ''
 as $$
   select jsonb_build_object(
-    'vorige_health', (select r.health from private.alarm_run r order by r.gedraaid_at desc, r.id desc limit 1),
+    'vorige_health', (select r.health from private.alarm_run r where r.health is not null order by r.gedraaid_at desc, r.id desc limit 1),
     'gemeld', (select r.alarmen from private.alarm_run r where r.mail in ('verstuurd', 'niets_nieuw')
                 order by r.gedraaid_at desc, r.id desc limit 1),
     'site', coalesce((select jsonb_agg(jsonb_build_object('at', l.ts, 'status', l.status, 'bericht', l.message) order by l.ts desc)

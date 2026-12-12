@@ -27,6 +27,7 @@ const PUBLIEKE_SLEUTEL = "sb_publishable_EGEUx5L3Df4w18_DgmtbHw_6RUoglht";
 export const AFZENDER = "VrijStaan bewaking <onboarding@resend.dev>";
 export const BEHEER_URL = "https://camperdashboard.vercel.app/admin/mission-control";
 const SITE_TELT = 3;
+const SITE_MAX_LEEFTIJD_MS = 60 * 60_000;
 
 /** @typedef {{ sleutel: string, bericht: string }} Alarm */
 
@@ -35,7 +36,7 @@ const SITE_TELT = 3;
  * @param {string} bericht
  */
 export function sleutelVan(bericht) {
-  return bericht.replace(/\d+([.,]\d+)?/g, "#").replace(/\s+/g, " ").trim().slice(0, 200);
+  return bericht.replace(/\d+([.,]\d+)?/g, "#").replace(/\s+/g, " ").trim().slice(0, 150);
 }
 
 /** Een daling ten opzichte van de vorige run is één moment: de volgende run vergelijkt met de nieuwe stand */
@@ -44,23 +45,32 @@ export function eenmalig(a) {
 }
 
 /**
- * Site onbereikbaar als de laatste drie afgeronde controles alle drie mislukten (±30 minuten).
+ * Site onbereikbaar als de laatste drie afgeronde controles alle drie mislukten (±30 minuten). Is de nieuwste controle
+ * ouder dan een uur (of is er geen), dan draait de controle zelf niet: ook een alarm, want dan ziet niemand de site.
  * @param {{ at: string, status: string, bericht: string | null }[]} site nieuwste eerst
+ * @param {Date} [nu]
  * @returns {Alarm | null}
  */
-export function siteAlarm(site) {
-  if (!Array.isArray(site) || site.length < SITE_TELT || !site.slice(0, SITE_TELT).every((s) => s.status === "failed")) return null;
+export function siteAlarm(site, nu = new Date()) {
+  const nieuwste = Array.isArray(site) && site[0] ? Date.parse(site[0].at) : NaN;
+  if (!Number.isFinite(nieuwste) || nu.getTime() - nieuwste > SITE_MAX_LEEFTIJD_MS)
+    return { sleutel: "site:controle", bericht: "De sitecontrole (ops_probe, elke 10 minuten) gaf al meer dan een uur geen uitkomst" };
+  if (site.length < SITE_TELT || !site.slice(0, SITE_TELT).every((s) => s.status === "failed")) return null;
   const reden = schoon(site[0].bericht, 120);
   return { sleutel: "site", bericht: `De site antwoordt niet: de laatste ${SITE_TELT} controles (elke 10 minuten) mislukten${reden ? ` (${reden})` : ""}` };
 }
 
+const BACKUP_MIS = ["failure", "timed_out", "startup_failure"];
+
 /**
- * Laatste afgeronde run van de wekelijkse back-up; mislukt = alarm, per run één keer.
- * @param {{ id: number, conclusion: string | null, created_at: string } | null} run
+ * Laatste run van de wekelijkse back-up met een echte uitkomst (geslaagd of mislukt); een geannuleerde of overgeslagen
+ * run zegt niets en wordt overgeslagen. Mislukt = alarm, per run één keer.
+ * @param {{ id: number, conclusion: string | null, created_at: string }[] | null} runs nieuwste eerst
  * @returns {Alarm | null}
  */
-export function backupAlarm(run) {
-  if (!run || !["failure", "timed_out", "startup_failure"].includes(run.conclusion ?? "")) return null;
+export function backupAlarm(runs) {
+  const run = (runs ?? []).find((x) => x.conclusion === "success" || BACKUP_MIS.includes(x.conclusion ?? ""));
+  if (!run || run.conclusion === "success") return null;
   return { sleutel: `backup:${run.id}`, bericht: `De wekelijkse back-up van ${run.created_at.slice(0, 10)} is mislukt (GitHub Actions, workflow backup)` };
 }
 
@@ -137,11 +147,14 @@ export async function verstuur(doeFetch, m) {
 }
 
 /** Zelfde vorm als de check alarm_run_geen_geheimen: een vreemde foutmelding mag de run niet laten weigeren */
-const schoonAlarm = (a) => ({ sleutel: schoon(a.sleutel, 200) ?? "", bericht: schoon(a.bericht, 300) ?? "" });
+const RESEND_SLEUTEL = /(?<![A-Za-z0-9_])re_[A-Za-z0-9]{20,}/g;
+const schoonTekst = (t, max) => (schoon(t, max) ?? "").replace(RESEND_SLEUTEL, "[weggelaten]");
+/** @param {Alarm} a */
+export const schoonAlarm = (a) => ({ sleutel: schoonTekst(a.sleutel, 200), bericht: schoonTekst(a.bericht, 300) });
 
 /** @param {{ health: object | null, alarmen: Alarm[], mail: string, nieuw: number, opgelost: number, reden?: string | null }} run */
 export function buildSql(run) {
-  return `select private.alarm_schrijf(${literal(JSON.stringify({ ...run, alarmen: run.alarmen.map(schoonAlarm), reden: run.reden ? schoon(run.reden, 300) : null }))}::jsonb);`;
+  return `select private.alarm_schrijf(${literal(JSON.stringify({ ...run, alarmen: run.alarmen.map(schoonAlarm), reden: run.reden ? schoonTekst(run.reden, 300) : null }))}::jsonb);`;
 }
 
 /**
@@ -149,7 +162,7 @@ export function buildSql(run) {
  * @param {{
  *   lees: () => Promise<{ vorige_health: object | null, gemeld: Alarm[] | null, site: { at: string, status: string, bericht: string | null }[], adres: string | null }>,
  *   health: () => Promise<Record<string, unknown>>,
- *   backup: () => Promise<{ id: number, conclusion: string | null, created_at: string } | null>,
+ *   backup: () => Promise<{ id: number, conclusion: string | null, created_at: string }[] | null>,
  *   stuur: (to: string, mail: { subject: string, text: string }, idempotencyKey: string) => Promise<{ kind: "sent", id: string | null } | { kind: "mislukt", reden: string }>,
  *   schrijf: (run: Parameters<typeof buildSql>[0]) => Promise<void>,
  *   adres?: string | null,
@@ -172,19 +185,26 @@ export async function controleer(deps) {
     regels = uit.lines;
     for (const e of uit.errors) alarmen.push({ sleutel: `health:${sleutelVan(e)}`, bericht: e });
   } catch (e) {
+    // De vorige health-alarmen blijven staan: niet nagekeken is niet opgelost
+    alarmen.push(...(lees.gemeld ?? []).filter((a) => a.sleutel.startsWith("health:") && a.sleutel !== "health:onbereikbaar"));
     alarmen.push({ sleutel: "health:onbereikbaar", bericht: `health() is niet op te halen: ${schoon(e instanceof Error ? e.message : String(e), 120)}` });
   }
 
-  const site = siteAlarm(lees.site);
+  const site = siteAlarm(lees.site, nu);
   if (site) alarmen.push(site);
 
   try {
     const b = backupAlarm(await deps.backup());
     if (b) alarmen.push(b);
   } catch (e) {
+    alarmen.push(...(lees.gemeld ?? []).filter((a) => a.sleutel.startsWith("backup:")));
     notities.push(`back-up niet nagekeken: ${schoon(e instanceof Error ? e.message : String(e), 120)}`);
   }
 
+  // Zelfde vorm als wat in alarm_run komt, zodat een sleutel van nu gelijk is aan die van de vorige run
+  const schoon_ = alarmen.map(schoonAlarm);
+  alarmen.length = 0;
+  alarmen.push(...schoon_);
   const v = verschil(lees.gemeld, alarmen);
   const mail = maakMail(v, regels);
   const adres = deps.adres || lees.adres;
@@ -199,7 +219,7 @@ export async function controleer(deps) {
 
   const run = { health, alarmen, mail: uitkomst.mail, nieuw: v.nieuw.length, opgelost: v.opgelost.length, reden: uitkomst.reden };
   if (!deps.droog) await deps.schrijf(run);
-  return { ...run, verschil: v, onderwerp: mail?.subject ?? null, notities };
+  return { ...run, verschil: v, onderwerp: mail?.subject ?? null, zouMailen: !!mail && !!deps.droog && !!adres, notities };
 }
 
 /** SQL via web/scripts/sql.sh; geeft de rijen van de laatste uitvoer terug */
@@ -216,6 +236,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     const r = spawnSync(process.execPath, ["--no-warnings", ...process.argv.slice(1)], { stdio: "inherit", env: { ...process.env, NODE_USE_ENV_PROXY: "1" } });
     process.exit(r.status ?? 1);
   }
+  const DROOG = !!process.env.ALARM_DRY && process.env.ALARM_DRY !== "0";
   const apiKey = process.env.RESEND_API_KEY || "re_proxy"; // in de bewaker-omgeving vervangt de proxy deze waarde
   const from = process.env.ALARM_FROM || AFZENDER;
   const stuur = (to, mail, idempotencyKey) => verstuur(fetch, { apiKey, from, to, ...mail, idempotencyKey });
@@ -239,7 +260,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
           return sql("select private.alarm_lees() as l")[0].l;
         } catch (e) {
           // Droog kan ook vóór de migratie live staat: dan zonder vorige run en zonder sitecontroles
-          if (!process.env.ALARM_DRY) throw e;
+          if (!DROOG) throw e;
           console.error("alarm (droog): private.alarm_lees() niet te lezen, verder zonder vorige run");
           return { vorige_health: null, gemeld: null, site: [], adres: null };
         }
@@ -255,17 +276,17 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
         return /** @type {Record<string, unknown>} */ (await res.json());
       },
       backup: async () => {
-        const uit = execFileSync("gh", ["api", `repos/${REPO}/actions/workflows/backup.yml/runs?status=completed&per_page=1`], { encoding: "utf8", timeout: 30_000 });
-        return JSON.parse(uit).workflow_runs?.[0] ?? null;
+        const uit = execFileSync("gh", ["api", `repos/${REPO}/actions/workflows/backup.yml/runs?status=completed&per_page=10`], { encoding: "utf8", timeout: 30_000 });
+        return JSON.parse(uit).workflow_runs ?? [];
       },
       stuur,
       schrijf: async (run) => void sql(buildSql(run)),
       adres: process.env.ALARM_TO || null,
-      droog: !!process.env.ALARM_DRY,
+      droog: DROOG,
     });
     const v = uit.verschil;
     console.log(
-      `alarm${process.env.ALARM_DRY ? " (droog)" : ""}: ${uit.alarmen.length} open (${v.nieuw.length} nieuw, ${v.open.length} al gemeld), ${v.opgelost.length} opgelost; mail: ${uit.mail}${uit.reden ? ` (${uit.reden})` : ""}`,
+      `alarm${DROOG ? " (droog)" : ""}: ${uit.alarmen.length} open (${v.nieuw.length} nieuw, ${v.open.length} al gemeld), ${v.opgelost.length} opgelost; mail: ${uit.zouMailen ? `zou versturen: ${uit.onderwerp}` : uit.mail}${uit.reden ? ` (${uit.reden})` : ""}`,
     );
     for (const a of uit.alarmen) console.log(`  ${v.nieuw.includes(a) ? "nieuw" : "open "}  ${a.bericht}`);
     for (const a of v.opgelost) console.log(`  weg    ${a.bericht}`);

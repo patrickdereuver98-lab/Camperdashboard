@@ -465,7 +465,9 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   en met 9 december); een melding per mail vraagt een stap buiten de repo. 🟡
 - D2 rest, alarm per mail (backlog 48, 12 december): `web/scripts/alarm.mjs`, elk uur door de bewaker-run. Kijkt naar
   `health()` met dezelfde regels als `check-health.mjs` (ook een stil leeskanaal), naar de laatste drie sitecontroles
-  van `ops_probe` (alle drie mislukt = site onbereikbaar) en naar de laatste run van `backup.yml`. Mailt via Resend (de
+  van `ops_probe` (alle drie mislukt = site onbereikbaar; een uur geen uitkomst = de controle zelf staat stil) en naar
+  de laatste run van `backup.yml` met een echte uitkomst. Een controle die niet lukt laat de vorige alarmen van die bron
+  staan (niet nagekeken is niet opgelost). Mailt via Resend (de
   bestaande koppeling; de proxy van de bewaker-omgeving zet de sleutel) alleen bij een nieuw of opgelost alarm; een
   daling ten opzichte van de vorige run meldt zich niet als opgelost. Elke run in `private.alarm_run`; het adres in
   `private.alarm_instelling` (leeg tot P24, dan geen mail en worden de open alarmen later alsnog gemeld). Afzender
