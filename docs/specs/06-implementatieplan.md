@@ -420,6 +420,11 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   `20261209110000_toeslagen_niet_stil_wissen.sql`: vindt een lezing nog een prijs maar geen enkele toeslag meer, dan
   blijven de toeslagen en wordt het wissen een voorstel in de Triage Inbox (herbouwtest `14_toeslagen_niet_stil_wissen`).
   Migratie live na samenvoegen. 🟡
+- Prijs gelijk aan een toeslag (backlog 46, 12 december): 39 gepubliceerde plekken in de bron nagelopen en live
+  rechtgezet met citaat ([verslag](../data/prijs-gelijk-aan-toeslag-2026-12-12.md), back-up
+  `private.b46_prijs_toeslag_20261212`, script `besluiten.py` maakt `correcties.sql`). 30 gecorrigeerd, 9 bevestigd, alle
+  39 met de prijs in `sources.beheer`; 0 van gepubliceerd naar concept. Gouden totalen in
+  `web/tests/prijs-toeslag-b46.test.ts`. Geen code- of schemawijziging. Vertrektijden uit aankomst- of huurzinnen: 46b. 🟡
 - Vier wissingen van 10 december (backlog 56, T5, 11 december): alle vier van `apply_scrape` (stealth-lezer, parser
   49). De tijdnotitie van Haagweg Leiden was fout gewist (de zin staat nog in de bron) en is live teruggezet met slot
   (back-up `private.wissingen_20261211`); de drie toeslagen zonder nachtprijs staan niet meer op de sites
