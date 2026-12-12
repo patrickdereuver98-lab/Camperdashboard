@@ -463,6 +463,17 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   transactie), tests in `tests/ops-scripts.test.ts` en `tests/admin-status.test.ts`. Live toepassen na samenvoegen.
   Open: de bewaking (`monitor.yml`) draait door GitHub maar ±2 keer per dag in plaats van elk uur (16 runs van 3 tot
   en met 9 december); een melding per mail vraagt een stap buiten de repo. 🟡
+- D2 rest, alarm per mail (backlog 48, 12 december): `web/scripts/alarm.mjs`, elk uur door de bewaker-run. Kijkt naar
+  `health()` met dezelfde regels als `check-health.mjs` (ook een stil leeskanaal), naar de laatste drie sitecontroles
+  van `ops_probe` (alle drie mislukt = site onbereikbaar; een uur geen uitkomst = de controle zelf staat stil) en naar
+  de laatste run van `backup.yml` met een echte uitkomst. Een controle die niet lukt laat de vorige alarmen van die bron
+  staan (niet nagekeken is niet opgelost). Mailt via Resend (de
+  bestaande koppeling; de proxy van de bewaker-omgeving zet de sleutel) alleen bij een nieuw of opgelost alarm; een
+  daling ten opzichte van de vorige run meldt zich niet als opgelost. Elke run in `private.alarm_run`; het adres in
+  `private.alarm_instelling` (leeg tot P24, dan geen mail en worden de open alarmen later alsnog gemeld). Afzender
+  `onboarding@resend.dev` (geen eigen domein bij Resend; die mailt alleen naar het adres van het account). Migratie
+  `20261212040000_alarmmail.sql` (herbouwtest `19_alarmmail`, droog geslaagd op live in een teruggedraaide transactie),
+  tests in `tests/alarm.test.ts`. Live toepassen na samenvoegen. 🟡
 - A2 Statusbalk (sprintplan, 8 december): vijf lampjes bovenin het Overzicht (site, laatste lezing, back-up, deploy,
   fouten in 24 uur), groen, oranje, rood of grijs, altijd met reden; zonder bron grijs "Geen gegevens". Regels en
   termijnen in `web/src/lib/admin-status.ts` (lezing 24/48 uur zoals de bewaking, back-up wekelijks: 8/15 dagen, site

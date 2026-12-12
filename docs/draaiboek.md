@@ -72,6 +72,13 @@ Daarna één keer handmatig starten: Actions → **Back-up** → *Run workflow*,
 | Back-up en hersteltest | `backup.yml`, wekelijks | Idem |
 | Fouten in de site | Tabel `app_logs`, te zien in **Beheer → Logs** | Nog niemand automatisch; kijk wekelijks |
 | Pipeline | **Beheer → Overzicht** en **Logs → Data-imports** | Nog niemand automatisch |
+| Alarm per mail | `web/scripts/alarm.mjs`, elk uur door de bewaker-run: `health()` (ook een stil leeskanaal), de laatste drie sitecontroles van `ops_probe` en de laatste back-up | Het adres in `private.alarm_instelling`, alleen bij een nieuw of opgelost alarm (via Resend) |
+
+Alarmadres zetten of wijzigen (één regel SQL, het adres staat nooit in de repo):
+`update private.alarm_instelling set adres = 'jij@voorbeeld.nl', gewijzigd_at = now();`. Zonder eigen domein bij
+Resend komt een alarmmail alleen aan op het adres waarmee het Resend-account is aangemaakt. Proef:
+`node web/scripts/alarm.mjs --proef <adres>`; wat de laatste runs zagen:
+`select gedraaid_at, mail, nieuw, opgelost, reden from private.alarm_run order by gedraaid_at desc limit 10;`.
 
 Om de site mee te bewaken: GitHub → Settings → Secrets and variables → Actions → **Variables** → `SITE_URL` met het
 adres zonder `/` aan het eind (bijvoorbeeld `https://vrijstaan.nl`). Zorg dat je in GitHub onder *Settings →
