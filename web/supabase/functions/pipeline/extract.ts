@@ -1400,7 +1400,13 @@ export function priceExtras(text: string): Extra[] {
       else if (/per (keer|beurt)/.test(label)) unit = "per keer";
     }
     if (unit === "skip") continue;
+    // "Hond, per boeking (*) | € 10": een bedrag per boeking hoort bij verhuur, niet bij een nacht op de kampeerplek
+    // (backlog 47: parser 49 las zo "Hond 10" bij De Horizon)
+    if (/\bper (boeking|verblijf|reservering)\b/.test(label)) continue;
     let kind = EXTRA_KINDS.find((k) => k.re.test(label)) ?? (unit?.startsWith("per persoon") ? EXTRA_KINDS.find((k) => k.label === "Per persoon") : undefined);
+    // "Indien meer dan twee personen (incl. kinderen) in één tent verblijven, geldt een toeslag van € 6,-": een extra
+    // persoon, ook al staat "kinderen" in de zin (backlog 47: parser 49 las zo "Kind 6" bij Keijser)
+    if (/\bmeer dan (?:\w+ )?(?:personen|pers\b|volwassenen)|\b(?:incl\.?|inclusief) kinderen\)/.test(label)) kind = EXTRA_KINDS.find((k) => k.label === "Extra persoon");
     // "Extra personen. per persoon per nacht | € 5,50": het woord "extra" staat net vóór de zinsgrens
     if (kind?.label === "Per persoon" && /extra (?:persoon|personen|volwassenen?)\W*$/.test(before.slice(0, cut + 1).slice(-30)))
       kind = EXTRA_KINDS.find((k) => k.label === "Extra persoon");
