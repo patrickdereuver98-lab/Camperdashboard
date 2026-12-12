@@ -11,10 +11,10 @@
 |---|---|
 | Gepubliceerde plekken met een nachtprijs gelijk aan een toeslag (12 december 00:05 UTC) | **39** (26 met slot op de prijs, 13 zonder) |
 | Gecorrigeerd met citaat | **30** |
-| waarvan de nachtprijs zelf anders | 5 (Tellershoeve, Bij Boer Jos, De Sprink, Elperhof, De Boskamp) |
+| waarvan de nachtprijs zelf anders | 6 (Tellershoeve, Bij Boer Jos, De Sprink, Elperhof, De Boskamp, De Huifkar) |
 | waarvan de prijs voor 2 personen ook als toeslag "Per persoon" of "Extra persoon" stond | 23 |
 | waarvan prijs en toeslag uit een ander blok kwamen (trekkersplaats, tiny house, chalet, extra persoon) | 4 (Tellershoeve, Elperhof, Bij Boer Jos, Zandhorst) |
-| waarvan alleen het etiket fout ("Extra persoon" waar de site een prijs per persoon rekent) | 3 (In het Fruit, De Groene Donk, De Krammer) |
+| waarvan de prijs per persoon als "Extra persoon" stond (bij De Krammer met het verkeerde bedrag: de standplaatsprijs € 8 in plaats van € 7 per persoon) | 3 (In het Fruit, De Groene Donk, De Krammer) |
 | Bevestigd: plaats en persoon (of stroom) kosten toevallig hetzelfde | **9** |
 | Van gepubliceerd naar concept | **0** (droge proef in een teruggedraaide transactie, daarna live geteld) |
 | Nog gelijk na de correctie | 11, allemaal toeval en nagekeken (9 bevestigd, plus In het Fruit en De Groene Donk: camper € 8 en persoon € 8, plaats € 9 en persoon € 9) |
@@ -40,7 +40,7 @@ nacht, vóór → na:
 | Weideland | € 70,50 | € 23,50 | "Op basis van 2 personen in het laagseizoen € 23,50", inclusief toeristenbelasting |
 | Klein Haneveld | € 67,50 | € 22,00 | "Per nacht: €21,- voor SVR donateurs (€1,- extra voor niet-donateurs)" |
 | Oldershof | € 73,00 | € 28,00 | "t/m 2 personen per nacht € 22,50", stroom € 2, toeristenbelasting € 1,75 p.p.p.n. |
-| A-Hoeve | geen totaal | € 15,75 | "bedraagt de overnachting: € 15,75" |
+| A-Hoeve | geen totaal | € 14,00 | "2 personen € 11,40 \| € 2,60 \| € 14,00"; met douche, elektriciteit en milieutoeslag € 15,75 (in de notitie) |
 | Tellershoeve | geen totaal (prijs € 10) | € 30,50 | "Toerplaats per nacht: 2 pers. incl. ... toeristenbelasting € 30,50" |
 
 De bron van de fout is de lezer: bij een tabel "2 personen | € 24" maakt hij er ook een prijs per persoon van, of
@@ -66,13 +66,13 @@ Actie: C = gecorrigeerd, B = bevestigd. Het volledige citaat staat in `besluiten
 | `kikkerbosch-weesp` | Extra persoon 25 | weg | "€ 25,00 per nacht per camper 2 pers." |
 | `minicamping-hoogelande-middelburg` | Per persoon 20, Extra persoon 5, Hond 5 | vanaf € 20 tot € 30; extra persoon 3, hond 3 | "per eenheid per nacht (incl. 2 personen) € 20 – € 30"; € 5 hoort bij de vakantieverblijven |
 | `minicamping-weideland-steggerda` | Per persoon 23,50; notitie tot € 46,50 | weg; vanaf € 23,50 tot € 24,50 | "2 personen in het laagseizoen € 23,50"; € 46,50 is de huurcaravan |
-| `a-hoeve-slochteren` | Per persoon 11,40 | toeristenbelasting 1,30 en stroom 1,75 erbij | "2 personen € 11,40 \| € 2,60 \| € 1,75 \| € 15,75" |
-| `camperplaats-kale-duinen-elsloo` | Per persoon 15 | extra persoon 2 | "2 personen € 15,00; Elke extra persoon € 2,00" |
+| `a-hoeve-slochteren` | Per persoon 11,40 | toeristenbelasting 1,30 erbij; € 15,75 all-in in de notitie | "2 personen € 11,40 \| € 2,60 \| € 1,75 \| € 15,75"; het bedrag van € 1,75 heeft geen naam, dus geen toeslag |
+| `camperplaats-kale-duinen-elsloo` | Per persoon 15 | extra persoon 2 (zonder eenheid: de site zegt niet "per nacht") | "2 personen € 15,00; Elke extra persoon € 2,00" |
 | `camping-de-sprink-mierlo` | € 23, Per persoon 23, Toeristenbelasting 4,15 | **€ 31,50** all-in (SVR € 30) | "€ 23,00 + toeristenbelasting € 4,15 + energietoeslag € 2,85 = € 30,00"; "Niet SVR leden betalen: € 31,50" |
 | `camping-de-vierslag-hoogeveen` | Extra persoon 22 | weg | "Prijs per nacht 2 personen met kampeermiddel € 22,00" |
 | `camping-elperhof-schoonloo` | € 17,50, Per persoon 17,50 | **€ 23** (tot € 27), extra persoon 7,50 | "comfortplaats € 23.00 laag seizoen"; € 17,50 is de trekkersplaats voor fietsers en wandelaars |
 | `camping-oldershof-almkerk` | Per persoon 22,50 | extra persoon 3,50 | "t/m 2 personen per nacht € 22,50; toeslag extra persoon € 3,50" |
-| `de-groene-donk-den-dungen` | Extra persoon 9 | Per persoon 9 p.p.p.n. | "Prijs per persoon € 9,00 excl toeristenbelasting; Caravan, camper, tent € 9,00" |
+| `de-groene-donk-den-dungen` | Extra persoon 9 | Per persoon 9 (telt mee als aanname per nacht, met die vermelding) | "Prijs per persoon € 9,00 excl toeristenbelasting; Caravan, camper, tent € 9,00" |
 | `de-huttert-luttenberg` | Per persoon 25 | extra persoon 8,55, kind 5 | "Basistarief per nacht (2 personen) € 25,00"; "Extra persoon vanaf 13 jaar € 8,55 p/n" |
 | `de-molenhoek-haarle` | Extra persoon 23 | weg; vanaf € 23 tot € 25 | "voor 2 personen per nacht is €23,- (€25,- hoogseizoen) inclusief toeristenbelasting ... electra" |
 | `de-nieuwe-brug-ommen` | Per persoon 22,50 | weg | "Campingplaats max. 2 personen € 22,50" |
@@ -80,7 +80,7 @@ Actie: C = gecorrigeerd, B = bevestigd. Het volledige citaat staat in `besluiten
 | `de-victorie-lopik` | Per persoon 25 | extra persoon 5 | "Basistarief voor 2 personen: €25,00"; "Elke persoon meer of minder €5,- per nacht" |
 | `maashof-lottum` | Per persoon 15 | weg; vanaf € 15 tot € 27 | "2 Personen € 15,00 \| € 23,00 \| € 27,00" |
 | `mattemburgh-kamperland` | Per persoon 19 | extra persoon 5; vanaf € 19 tot € 34 | "Kampeerplaats, kampeermiddel, voor 2 personen € 19 tot € 34" |
-| `minicamping-de-huifkar-drachtstercompagnie` | Per persoon 21 | extra persoon 5; vanaf € 21 tot € 22 | "Per plaats voor 2 personen per nacht all in: Voorseizoen € 21,00 – Hoogseizoen € 22,00" |
+| `minicamping-de-huifkar-drachtstercompagnie` | € 21, Per persoon 21 | **€ 23** tot € 24 (SVR € 21 en € 22 in de notitie), extra persoon 5 | "Voorseizoen € 21,00 – Hoogseizoen € 22,00"; "Niet SVR-leden betalen per nacht, per persoon, een toeslag van € 1,00" |
 | `t-lemsterhop-lemmer` | Per persoon 25 | extra persoon 7,50 | "basistarief van 2 personen ... €25,- per nacht"; "Volwassene € 7,50" |
 | `wolfersweide-zelhem` | Per persoon 23 | weg | "Prijs 2 personen per nacht € 23,00; Extra persoon overnachten € 8,50" |
 | `landgoed-de-barendonk-beers-nb` | | B | "Per persoon 8,- / 7,-; Tent, caravan, camper 8,- / 7,-" (B6) |
@@ -97,12 +97,17 @@ de notitie (zelfde regel als B6).
 
 ## Controle
 
-- Droge proef: `correcties.sql` in een transactie met `rollback`: 0 van gepubliceerd naar concept, 5 prijzen anders;
+- Droge proef: `correcties.sql` in een transactie met `rollback`: 0 van gepubliceerd naar concept, 5 prijzen anders (na de review 6);
   daarna live ongewijzigd nagekeken.
 - Na de wijziging (live, 12 december): 39 rijen in de back-up, 39 gepubliceerd, 0 met een andere status, 35 met andere
-  toeslagen, 5 met een andere prijs, 39 met de prijs in `sources.beheer`.
+  toeslagen, 6 met een andere prijs, 39 met de prijs in `sources.beheer`.
+- Review (code-reviewer, één ronde): geen kritieke punten. Na de review in de bron nagekeken en bijgesteld: De Huifkar
+  € 21 → € 23 (niet-leden € 1 p.p.p.n. meer, zelfde regel als B6), het naamloze bedrag van € 1,75 bij A-Hoeve niet
+  meer als stroom, twee eenheden die de site niet noemt weg (Kale Duinen, De Groene Donk; douche bij Tellershoeve),
+  eenheden bij 't Amans erbij, en de citaten aangevuld met de zinnen achter de prijsnotities. Opnieuw gedraaid
+  (idempotent; de back-up bleef de stand van vóór de eerste ronde).
 - Nog gelijk aan een toeslag: 11 gepubliceerde plekken, alle 11 nagekeken en met slot (toeval, zie boven).
-- Test `web/tests/prijs-toeslag-b46.test.ts`: het totaal dat de site zelf noemt (A-Hoeve € 15,75, Tellershoeve € 30,50,
+- Test `web/tests/prijs-toeslag-b46.test.ts`: het totaal dat de site zelf noemt (A-Hoeve € 14,00, Tellershoeve € 30,50,
   Klein Haneveld € 22, De Groene Donk € 30,10) en de oude vorm die het totaal verdrievoudigde.
 
 ## Open

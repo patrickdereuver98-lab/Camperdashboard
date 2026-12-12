@@ -1,5 +1,6 @@
 // Backlog 46 (12 december 2026): nachtprijs gelijk aan een toeslag. Gouden gevallen met het totaal dat de site zelf
-// noemt, zodat een volgende wijziging aan `nightTotal` of aan de data dezelfde fout niet terugbrengt. Verslag:
+// noemt, in de vorm waarin ze nu in de database staan. Legt vast hoe `nightTotal` die vorm telt ("Per persoon" telt
+// mee, "Extra persoon" niet); de live data zelf leest deze test niet. Verslag:
 // docs/data/prijs-gelijk-aan-toeslag-2026-12-12.md.
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
@@ -15,16 +16,16 @@ test("de prijs voor 2 personen ook als 'Per persoon' telt het totaal dubbel (de 
   assert.equal(na.total, 26);
 });
 
-test("A-Hoeve: de site rekent € 11,40 + € 2,60 toeristenbelasting + € 1,75 = € 15,75", () => {
+test("A-Hoeve: de site rekent '2 personen € 11,40 | € 2,60 | € 14,00' (met toeristenbelasting)", () => {
+  // Het bedrag van € 1,75 in de eerste rij heeft geen naam en is geen toeslag geworden; € 15,75 staat in de notitie
   const t = nightTotal({
     priceEur: 11.4,
     priceExtras: [
       { label: "Toeristenbelasting", amount: 1.3, unit: PPPN },
-      { label: "Stroom", amount: 1.75, unit: "per nacht" },
       { label: "Kind", amount: 1.95 },
     ],
   });
-  assert.equal(t.total, 15.75);
+  assert.equal(t.total, 14);
 });
 
 test("Tellershoeve: 'Toerplaats per nacht: 2 pers. incl. kampeermiddel, auto, electriciteit, toeristenbelasting € 30,50'", () => {
@@ -34,7 +35,7 @@ test("Tellershoeve: 'Toerplaats per nacht: 2 pers. incl. kampeermiddel, auto, el
     priceExtras: [
       { label: "Toeristenbelasting", amount: 2, unit: PPPN },
       { label: "Extra persoon", amount: 9, unit: PPPN },
-      { label: "Douche", amount: 0.5, unit: "per keer" },
+      { label: "Douche", amount: 0.5 },
     ],
   });
   assert.equal(t.total, 30.5);
@@ -42,8 +43,10 @@ test("Tellershoeve: 'Toerplaats per nacht: 2 pers. incl. kampeermiddel, auto, el
 
 test("De Groene Donk: plaats en persoon kosten allebei € 9; 'Per persoon' telt mee, 'Extra persoon' niet", () => {
   const plek = (label: string) =>
-    nightTotal({ priceEur: 9, priceExtras: [{ label, amount: 9, unit: PPPN }, { label: "Toeristenbelasting", amount: 1.55, unit: PPPN }] });
-  assert.equal(plek("Per persoon").total, 30.1); // 9 + 2 × 9 + 2 × 1,55
+    nightTotal({ priceEur: 9, priceExtras: [{ label, amount: 9 }, { label: "Toeristenbelasting", amount: 1.55, unit: PPPN }] });
+  const nu = plek("Per persoon");
+  assert.equal(nu.total, 30.1); // 9 + 2 × 9 + 2 × 1,55
+  assert.equal(nu.assumed?.length, 1); // de site zegt "per persoon", niet "per nacht": aanname, en dat staat erbij
   assert.equal(plek("Extra persoon").total, 12.1); // het oude etiket: de personen vielen weg
 });
 
