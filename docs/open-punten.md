@@ -9,7 +9,7 @@ Bijgewerkt: 12 december 2026 (20 dagen tot de livegang op 1 januari 2027; de bev
 | 1 | **P1 Domein** | `vrijstaan.nl` geeft op 12 december nog een 301 naar `www.vrijstaan.nl` (403, "Website niet bereikbaar"): is het domein van jou en wijs je de DNS naar Vercel? | 19 dec |
 | 2 | **P2 Back-up** | Geheimen `SUPABASE_DB_URL` en `BACKUP_PASSPHRASE` in GitHub Actions. Er is nog nooit een back-up gelukt (vier mislukte zondagruns op rij; de volgende is 13 december) | 19 dec |
 | 3 | **P3 Bedrijfsgegevens** | Naam, adres, KvK en btw voor de juridische pagina's (nu "[nog invullen]") | 19 dec |
-| 4 | **P16 #191 Tweestap voor beheer** | Nakijken en mergen; raakt auth, dus de bewaker doet het niet. Sinds 30 november met een conflict; taak 69 maakt een nieuwe, mergebare PR met de stappen voor jou erbij | 19 dec |
+| 4 | **P16 Tweestap voor beheer** | De code staat al in `main` (#214); alleen de migratie `20261124100000` moet live (1 beheerder, app al gekoppeld). Jouw ja nodig, zie [backlog P16](backlog.md) | 19 dec |
 | 5 | **P14 `snapshot.json`** | 1.945 e-mailadressen staan nog in de git-geschiedenis van de openbare repo: schonen, repo privé of laten staan | 19 dec |
 | 6 | **P5 en P6 Stealth-beleid en bronnen** | Houden we de lezer zoals hij is, en welke bronnen noemen we op de privacypagina | 19 dec |
 | 7 | **P8 Doel vertrektijd en prijs** | Stand 12 december: 1.722 van 2.507 met vertrekregel (68,7%), 1.533 met prijs (61,1%). Besluit over R16 en de 90%-eis | 19 dec |
