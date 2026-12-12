@@ -420,6 +420,11 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   `20261209110000_toeslagen_niet_stil_wissen.sql`: vindt een lezing nog een prijs maar geen enkele toeslag meer, dan
   blijven de toeslagen en wordt het wissen een voorstel in de Triage Inbox (herbouwtest `14_toeslagen_niet_stil_wissen`).
   Migratie live na samenvoegen. 🟡
+- Prijs gelijk aan een toeslag (backlog 46, 12 december): 39 gepubliceerde plekken in de bron nagelopen en live
+  rechtgezet met citaat ([verslag](../data/prijs-gelijk-aan-toeslag-2026-12-12.md), back-up
+  `private.b46_prijs_toeslag_20261212`, script `besluiten.py` maakt `correcties.sql`). 30 gecorrigeerd, 9 bevestigd, alle
+  39 met de prijs in `sources.beheer`; 0 van gepubliceerd naar concept. Gouden totalen in
+  `web/tests/prijs-toeslag-b46.test.ts`. Geen code- of schemawijziging. Vertrektijden uit aankomst- of huurzinnen: 46b. 🟡
 - Vier wissingen van 10 december (backlog 56, T5, 11 december): alle vier van `apply_scrape` (stealth-lezer, parser
   49). De tijdnotitie van Haagweg Leiden was fout gewist (de zin staat nog in de bron) en is live teruggezet met slot
   (back-up `private.wissingen_20261211`); de drie toeslagen zonder nachtprijs staan niet meer op de sites
@@ -603,5 +608,6 @@ Leidraad: [README, VrijStaan 2.0](README.md#vrijstaan-20---visie-strategie--toek
 
 - ✅ Pipeline Supabase-versie 84 (10 december 2026): stealth-lezer leest de pagina met de vertrekzin (sitemap-index, sitemap zonder sterke pagina, voorwaarden; `safePath` bij een kapotte %-reeks; #296), uitgerold met `web/scripts/deploy-pipeline.sh origin/acceptatie` op commit 08bf8a6. Geen parserversie erbij. Na de uitrol 2.506 plekken gepubliceerd, ongewijzigd.
 - ✅ Pipeline Supabase-versie 85 (11 december 2026): parser 51 (backlog 63: kampeertijd bij twee tijden op één pagina en leesfouten in seizoen en vertrek, #324), uitgerold met `web/scripts/deploy-pipeline.sh origin/acceptatie`. Droge proef op 3.401 teksten: 10 vertrekregels anders (9 gelijk aan live), 155 seizoenen anders, 0 plekken naar concept.
+- ✅ Pipeline Supabase-versie 86 (12 december 2026): backlog 47 ("(incl. kinderen)" in de zin over meer dan twee personen is een extra persoon, geen kind; een bedrag "per boeking" is verhuur, #330), uitgerold met `web/scripts/deploy-pipeline.sh origin/acceptatie`.
 
 - ✅ Axe op alle beheerschermen (11 december 2026, backlog 45): `web/e2e/admin-a11y.spec.ts` loopt de 20 beheerroutes door op 390 en 1440 px, licht en donker, plus vijf schermen met inhoud; 90 van 90 groen, geen uitzonderingen. Hersteld: label op het tekstvak van de mededeling (Instellingen) en het contrast van de gele `Badge` in `admin/ui.tsx` (tekst in inkt, 3,7:1 → boven 4,5:1). Verslag: `docs/review/45/README.md`. Geen data of migraties geraakt.
