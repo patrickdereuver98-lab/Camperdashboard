@@ -146,7 +146,8 @@ export function telling(rijen) {
     ...uit,
     aandeel_gewist: aandeel,
     binnen_lat: aandeel === null ? null : aandeel <= LAT,
-    volgende_portie: uit.nieuwe_voorstellen <= STOP_VOORSTELLEN,
+    /** null zolang de portie niet uitgelezen is: er kunnen dan nog voorstellen bijkomen */
+    volgende_portie: uit.open > 0 ? null : uit.nieuwe_voorstellen <= STOP_VOORSTELLEN,
   };
 }
 
@@ -158,7 +159,7 @@ export function verslag(t) {
     `Nieuw kernfeit: ${t.met_nieuw_kernfeit} plekken (${pct(t.met_nieuw_kernfeit, t.gelezen_zonder_fout)}); nieuwe vertrekregel ${t.nieuwe_vertrekregel}, nieuwe prijs ${t.nieuwe_prijs}.`,
     `Gewist kernfeit (gewist of voorstel om te wissen; toeslagen tellen niet mee): ${t.met_gewist_kernfeit} plekken (${pct(t.met_gewist_kernfeit, t.gelezen_zonder_fout)}); lat 3%: ${t.binnen_lat === null ? "nog niets gelezen" : t.binnen_lat ? "gehaald" : "NIET gehaald"}.`,
     `Bovengrens: nog ${t.met_open_wisvoorstel_vooraf} gelezen plekken hadden vooraf al een open wis-voorstel voor een kernveld (een tweede voorstel komt er dan niet bij).`,
-    `Nieuwe voorstellen in de Triage Inbox uit deze portie: ${t.nieuwe_voorstellen}; grens ${STOP_VOORSTELLEN} zolang P22 open staat: ${t.volgende_portie ? "eronder, een volgende portie mag" : "erboven, geen volgende portie"}.`,
+    `Nieuwe voorstellen in de Triage Inbox voor de plekken van deze portie (bron pipeline, niet afgewezen): ${t.nieuwe_voorstellen}; grens ${STOP_VOORSTELLEN} zolang P22 open staat: ${t.volgende_portie === null ? (t.nieuwe_voorstellen > STOP_VOORSTELLEN ? "al erboven, geen volgende portie" : "portie nog niet uitgelezen") : t.volgende_portie ? "eronder, een volgende portie mag" : "erboven, geen volgende portie"}.`,
     `Status: concept → gepubliceerd ${t.concept_naar_gepubliceerd}, gepubliceerd → concept ${t.gepubliceerd_naar_concept}.`,
     "",
     "| Veld | Gevuld | Gewijzigd | Gewist | Voorstel wissen | Voorstel wijzigen |",

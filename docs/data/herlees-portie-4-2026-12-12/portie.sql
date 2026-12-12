@@ -1,6 +1,6 @@
 -- Taak T3 (backlog 66, sprintplan B1): herlees-portie 4. 200 gepubliceerde plekken met een website die nog met
--- parser 45 of ouder gelezen zijn, nu met parser 51 (#324, pipeline 85; kampeertijd bij twee tijden op één pagina,
--- leesfouten in seizoen en vertrek). Eerst zonder prijs of zonder vertrekregel, dan de oudste stealth-lezing.
+-- een parser ouder dan 47 gelezen zijn (in de data op 12 december: 38, 43, 45 en geen; 46 komt niet voor), nu met parser 51 (#324, pipeline 85;
+-- kampeertijd bij twee tijden op één pagina, leesfouten in seizoen en vertrek). Eerst zonder prijs of zonder vertrekregel, dan de oudste stealth-lezing.
 -- Doen niet mee: portie 1 tot en met 3 en de plekken die sinds 11 december met de hand zijn nagelopen of rechtgezet
 -- (wissingen, steekproef 4, correcties portie 3, taak 46 en 46b, T5), zodat een lezing hun werk niet overschrijft.
 -- Eerst de stand in private.herlees_20261212 (back-up, RLS aan, geen rechten voor anon en authenticated), daarna pas

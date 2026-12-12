@@ -130,11 +130,14 @@ test("perPlek: tabel met bron, wijzigingen eerst, | in een cel ontsnapt", () => 
 });
 
 test("telling: nieuwe voorstellen in de inbox en de stopgrens van backlog 66", () => {
-  const onder = telling([rij({ place_id: "a", voorstellen: 40 }), rij({ place_id: "b", gelezen: false, voorstellen: 20 })]);
-  assert.equal(onder.nieuwe_voorstellen, 60, "ook een plek die nog open staat telt mee");
+  const open = telling([rij({ place_id: "a", voorstellen: 40 }), rij({ place_id: "b", gelezen: false, voorstellen: 20 })]);
+  assert.equal(open.nieuwe_voorstellen, 60, "ook een plek die nog open staat telt mee");
+  assert.equal(open.volgende_portie, null, "nog niet uitgelezen: geen oordeel");
+  assert.match(verslag(open), /portie nog niet uitgelezen/);
+  const onder = telling([rij({ place_id: "a", voorstellen: 40 }), rij({ place_id: "b", voorstellen: 20 })]);
   assert.equal(onder.volgende_portie, true, "precies 60 is niet meer dan 60");
   const boven = telling([rij({ voorstellen: STOP_VOORSTELLEN + 1 })]);
   assert.equal(boven.volgende_portie, false);
-  assert.match(verslag(boven), /Nieuwe voorstellen in de Triage Inbox uit deze portie: 61; grens 60 .*geen volgende portie/);
+  assert.match(verslag(boven), /Nieuwe voorstellen in de Triage Inbox voor de plekken van deze portie .*: 61; grens 60 .*geen volgende portie/);
   assert.equal(telling([rij({})]).nieuwe_voorstellen, 0, "zonder kolom (oude uitvoer) telt 0");
 });
