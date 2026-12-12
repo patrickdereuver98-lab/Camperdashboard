@@ -1,7 +1,7 @@
 // Taak 19 (B1): telling vóór en na een herlees-portie. Veilige SQL, telling per kernfeit en de lat van 3%.
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { VELDEN, perPlek, telling, tellingSql, uitkomst, verslag } from "../scripts/herlees-telling.mjs";
+import { STOP_VOORSTELLEN, VELDEN, perPlek, telling, tellingSql, uitkomst, verslag } from "../scripts/herlees-telling.mjs";
 
 const leeg = Object.fromEntries(VELDEN.map((f) => [f, null]));
 const rij = (o: Record<string, unknown>) => ({
@@ -25,6 +25,7 @@ test("tellingSql: alleen een tabel private.herlees_jjjjmmdd, geen contactvelden"
   assert.match(sql, /u\.created_at >= b\.snap_at/);
   assert.match(sql, /u\.status <> 'rejected'/);
   assert.match(sql, /as wis_vooraf/);
+  assert.match(sql, /count\(\*\)::int from public\.updates_queue u[\s\S]*as voorstellen/);
   assert.match(sql, /p\.slug/);
   assert.match(sql, /as bron/);
   assert.ok(sql.includes(String.raw`'^([a-z]+://)?(www\.)?([^/:?#]+).*$', '\3'`), "schema optioneel, domein zonder www");
@@ -126,4 +127,17 @@ test("perPlek: tabel met bron, wijzigingen eerst, | in een cel ontsnapt", () => 
   const lang = perPlek([rij({ slug: "x", fout: `a\\b \`c\` ${"z".repeat(200)}` })]).split("\n")[2];
   assert.match(lang, /fout: a\\\\b 'c' z+…/);
   assert.ok(lang.length < 200);
+});
+
+test("telling: nieuwe voorstellen in de inbox en de stopgrens van backlog 66", () => {
+  const open = telling([rij({ place_id: "a", voorstellen: 40 }), rij({ place_id: "b", gelezen: false, voorstellen: 20 })]);
+  assert.equal(open.nieuwe_voorstellen, 60, "ook een plek die nog open staat telt mee");
+  assert.equal(open.volgende_portie, null, "nog niet uitgelezen: geen oordeel");
+  assert.match(verslag(open), /portie nog niet uitgelezen/);
+  const onder = telling([rij({ place_id: "a", voorstellen: 40 }), rij({ place_id: "b", voorstellen: 20 })]);
+  assert.equal(onder.volgende_portie, true, "precies 60 is niet meer dan 60");
+  const boven = telling([rij({ voorstellen: STOP_VOORSTELLEN + 1 })]);
+  assert.equal(boven.volgende_portie, false);
+  assert.match(verslag(boven), /Nieuwe voorstellen in de Triage Inbox voor de plekken van deze portie .*: 61; grens 60 .*geen volgende portie/);
+  assert.equal(telling([rij({})]).nieuwe_voorstellen, 0, "zonder kolom (oude uitvoer) telt 0");
 });
