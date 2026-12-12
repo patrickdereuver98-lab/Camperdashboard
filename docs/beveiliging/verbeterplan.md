@@ -310,7 +310,7 @@ Beheer vraagt na het wachtwoord een code uit een authenticator-app (`web/src/app
 niveau aal2.
 
 **Volgorde bij invoeren**
-1. De code staat live (PR samengevoegd, Vercel uitgerold).
+1. De code staat live (sinds #214 in `main`; controleer op `/admin` dat de site om een code vraagt).
 2. Elke beheerder logt in op `/admin`, scant de QR-code en typt één code. Bewaar de sleutel onder de QR-code ook in
    een wachtwoordmanager als reserve.
 3. Migratie toepassen. Ontbreekt bij een beheerder nog een geverifieerde factor, dan breekt de migratie af en verandert
