@@ -424,7 +424,7 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   rechtgezet met citaat ([verslag](../data/prijs-gelijk-aan-toeslag-2026-12-12.md), back-up
   `private.b46_prijs_toeslag_20261212`, script `besluiten.py` maakt `correcties.sql`). 30 gecorrigeerd, 9 bevestigd, alle
   39 met de prijs in `sources.beheer`; 0 van gepubliceerd naar concept. Gouden totalen in
-  `web/tests/prijs-toeslag-b46.test.ts`. Geen code- of schemawijziging. Vertrektijden uit aankomst- of huurzinnen: 46b. 🟡
+  `web/tests/prijs-toeslag-b46.test.ts`. Geen code- of schemawijziging. Vertrektijden uit aankomst- of huurzinnen: 46b, gedaan op 12 december 2026 (3 gecorrigeerd, 3 geleegd, `docs/data/vertrektijd-bronzin-2026-12-12.md`; geen code- of schemawijziging). 🟡
 - Vier wissingen van 10 december (backlog 56, T5, 11 december): alle vier van `apply_scrape` (stealth-lezer, parser
   49). De tijdnotitie van Haagweg Leiden was fout gewist (de zin staat nog in de bron) en is live teruggezet met slot
   (back-up `private.wissingen_20261211`); de drie toeslagen zonder nachtprijs staan niet meer op de sites
