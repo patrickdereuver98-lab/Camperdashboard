@@ -1,7 +1,8 @@
 -- Backlog 75 (20261212060000_notitie_laat_vertrekcontrole_staan): een goedgekeurd voorstel voor de tijdnotitie laat
 -- de vertrekcontrole staan als vertrekregel en tijd gelijk blijven (zelfde controle, datum en wie). Een voorstel voor
 -- de vertrekregel zet de controle nog steeds opnieuw, en een notitie die buiten de inbox verandert maakt de controle
--- nog steeds leeg (de trigger blijft streng). Testplekken met status_locked = true. Eén transactie, niets blijft staan.
+-- nog steeds leeg (de trigger blijft streng). Testplekken met status_locked = true, behalve één om status en score te
+-- volgen. Eén transactie, niets blijft staan.
 \set ON_ERROR_STOP 1
 begin;
 
@@ -79,6 +80,67 @@ do $$ declare p public.places; begin
   select * into p from public.places where slug = 'controle-notitie-nieuw';
   assert p.departure_check is null and p.departure_checked_at is null and p.departure_checked_by is null,
     format('trigger maakt de controle niet meer leeg (%s, %s)', p.departure_check, p.departure_checked_at);
+end $$;
+
+-- 6. Review: de echte volgorde. Eerst een voorstel voor de tijd (verse controle), daarna apart de notitie: de verse
+-- controle blijft. Een voorstel van een eigenaar voor de notitie laat ook een 'afgewezen' oordeel van beheer staan.
+-- En een plek zonder status_locked houdt haar status en score.
+insert into public.places (id, slug, name, kind, lat, lng, website, status, status_locked, price_eur, departure,
+                           checkout_until, times_note, departure_check, departure_checked_at, departure_checked_by, sources) values
+  ('00000000-0000-4000-8000-000000000a55', 'controle-volgorde', 'Camping Volgorde', 'camping', 52.5, 4.8,
+   'https://volgorde.voorbeeld.nl', 'published', true, null, 'vast', '11:00', 'Vertrek vóór 11.00 uur', null, null, null,
+   '{"website_parser": "51"}'),
+  ('00000000-0000-4000-8000-000000000a56', 'controle-eigenaar', 'Camping Eigenaar', 'camping', 52.6, 4.9,
+   'https://eigenaar.voorbeeld.nl', 'published', true, null, 'vast', '10:00', 'Vertrek vóór 10.00 uur', 'afgewezen',
+   '2026-11-23 10:00+00', 'beheer', '{"website_parser": "51"}'),
+  ('00000000-0000-4000-8000-000000000a57', 'controle-open-status', 'Camping Open Status', 'camping', 52.7, 5.0,
+   'https://open.voorbeeld.nl', 'published', false, 22.5, 'vast', '11:00', 'Vertrek vóór 11.00 uur', 'bevestigd',
+   '2026-11-24 10:00+00', 'beheer', '{"website_parser": "51"}');
+create temp table b75_voor as
+  select id, status, completeness from public.places where id = '00000000-0000-4000-8000-000000000a57';
+insert into public.updates_queue (place_id, field_changed, old_value, new_value, source) values
+  ('00000000-0000-4000-8000-000000000a55', 'checkout_until', '"11:00"', '"10:00"', 'pipeline'),
+  ('00000000-0000-4000-8000-000000000a55', 'times_note', '"Vertrek vóór 11.00 uur"', '"Vertrek vóór 10.00 uur"', 'pipeline'),
+  ('00000000-0000-4000-8000-000000000a56', 'times_note', '"Vertrek vóór 10.00 uur"', '"Uitchecken tot 10.00 uur"', 'eigenaar'),
+  ('00000000-0000-4000-8000-000000000a57', 'times_note', '"Vertrek vóór 11.00 uur"', '"Uitchecken tot 11.00 uur"', 'pipeline');
+
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000a59';
+set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-000000000a59", "role": "authenticated", "aal": "aal2"}';
+select public.admin_apply_update(id) from public.updates_queue
+ where place_id = '00000000-0000-4000-8000-000000000a55' and field_changed = 'checkout_until';
+create temp table b75_vers as
+  select departure_check, departure_checked_at, departure_checked_by from public.places
+   where id = '00000000-0000-4000-8000-000000000a55';
+select public.admin_apply_update(q.id) from public.updates_queue q
+ where q.place_id in ('00000000-0000-4000-8000-000000000a55', '00000000-0000-4000-8000-000000000a56',
+                      '00000000-0000-4000-8000-000000000a57')
+   and q.status = 'pending';
+reset request.jwt.claim.sub;
+reset request.jwt.claims;
+
+do $$ declare p public.places; v record; begin
+  select * into v from b75_vers;
+  assert v.departure_check = 'bevestigd' and v.departure_checked_by = 'beheer' and v.departure_checked_at is not null,
+    format('tijdvoorstel gaf geen verse controle (%s, %s, %s)', v.departure_check, v.departure_checked_at, v.departure_checked_by);
+  select * into p from public.places where slug = 'controle-volgorde';
+  assert p.checkout_until = '10:00' and p.times_note = 'Vertrek vóór 10.00 uur',
+    format('voorstellen niet toegepast (%s, %s)', p.checkout_until, p.times_note);
+  assert (p.departure_check, p.departure_checked_at, p.departure_checked_by)
+         is not distinct from (v.departure_check, v.departure_checked_at, v.departure_checked_by),
+    format('verse controle weg na de notitie (%s, %s, %s)', p.departure_check, p.departure_checked_at, p.departure_checked_by);
+
+  select * into p from public.places where slug = 'controle-eigenaar';
+  assert p.times_note = 'Uitchecken tot 10.00 uur', format('notitie van eigenaar niet toegepast (%s)', p.times_note);
+  assert p.departure_check = 'afgewezen' and p.departure_checked_at = '2026-11-23 10:00+00' and p.departure_checked_by = 'beheer',
+    format('afgewezen controle niet teruggezet (%s, %s, %s)', p.departure_check, p.departure_checked_at, p.departure_checked_by);
+
+  select * into p from public.places where slug = 'controle-open-status';
+  select * into v from b75_voor;
+  assert p.times_note = 'Uitchecken tot 11.00 uur', format('notitie niet toegepast (%s)', p.times_note);
+  assert p.departure_check = 'bevestigd' and p.departure_checked_at = '2026-11-24 10:00+00',
+    format('controle weg bij open status (%s, %s)', p.departure_check, p.departure_checked_at);
+  assert p.status = v.status and p.completeness = v.completeness,
+    format('status of score veranderd (%s -> %s, %s -> %s)', v.status, p.status, v.completeness, p.completeness);
 end $$;
 
 rollback;
