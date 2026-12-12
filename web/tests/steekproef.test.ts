@@ -95,3 +95,39 @@ test("ronde 4 (11 december): bestanden passen bij elkaar, oordelen met bron, tel
   const vrij = res.lagen.find((l) => l.laag === "vrij_per24")!;
   assert.deepEqual([vrij.juist, vrij.fout, vrij.niet_leesbaar], [8, 1, 1]);
 });
+
+test("ronde 5 (12 december): bestanden passen bij elkaar, oordelen met bron, telling zoals in het verslag", async () => {
+  const { readFileSync } = await import("node:fs");
+  const lees = (d: string, f: string) => JSON.parse(readFileSync(new URL(`../../docs/data/${d}/${f}`, import.meta.url), "utf8"));
+  const trekking: { slug: string; laag: string }[] = lees("steekproef-2026-12-12", "steekproef.json");
+  const uitkomst: { slug: string; vertrek: { oordeel: string; citaat: string | null; url: string | null } }[] = lees(
+    "steekproef-2026-12-12",
+    "uitkomst.json",
+  );
+  // 26 vast en 4 zonder vertrektijd: meer plekken op Zonder vertrektijd waren er na vier rondes niet over.
+  assert.equal(trekking.length, 30);
+  assert.equal(trekking.filter((p) => p.laag === "vrij_per24").length, 4);
+  const res = telling(trekking, uitkomst);
+  assert.deepEqual(res.ontbreekt, []);
+  for (const u of uitkomst) {
+    if (u.vertrek.oordeel === "juist" || u.vertrek.oordeel === "fout") {
+      assert.ok(u.vertrek.citaat && /^https?:\/\//.test(u.vertrek.url ?? ""), `bron ontbreekt bij ${u.slug}`);
+    }
+  }
+  const contact = /[\w.+-]+@[\w-]+\.\w+|\b0\d{1,3}[- ]?\d{6,8}\b/;
+  assert.doesNotMatch(JSON.stringify(uitkomst), contact);
+  assert.doesNotMatch(JSON.stringify(trekking), contact);
+  const vast = res.lagen.find((l) => l.laag === "vast")!;
+  assert.deepEqual([vast.juist, vast.fout, vast.twijfel, vast.niet_leesbaar], [22, 0, 3, 1]);
+  const vrij = res.lagen.find((l) => l.laag === "vrij_per24")!;
+  assert.deepEqual([vrij.juist, vrij.fout], [4, 0]);
+  // Geen plek uit een eerdere ronde opnieuw getrokken, en de vier rondes samen zoals in het verslag.
+  const rondes = ["steekproef-2026-12-08", "steekproef-2026-12-09", "steekproef-2026-12-11", "steekproef-2026-12-12"];
+  const alle = telling(
+    rondes.flatMap((d) => lees(d, "steekproef.json")),
+    rondes.flatMap((d) => lees(d, "uitkomst.json")),
+  );
+  const samen = alle.lagen.find((l) => l.laag === "vast")!;
+  assert.deepEqual([samen.juist, samen.fout], [72, 3]);
+  assert.equal(Math.round(samen.juistheid!.laag * 100), 89);
+});
