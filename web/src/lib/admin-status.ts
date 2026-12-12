@@ -1,13 +1,13 @@
 /**
- * A2 (sprintplan 8 december 2026): de statusbalk bovenin de beheer-startpagina. Vijf lampjes (site, laatste lezing,
- * back-up, deploy, fouten) met groen, oranje, rood of grijs en altijd een reden. Elke kleur komt uit public.admin_dashboard()
+ * A2 (sprintplan 8 december 2026): de statusbalk bovenin de beheer-startpagina. Zes lampjes (site, laatste lezing,
+ * back-up, deploy, fouten, alarmmail) met groen, oranje, rood of grijs en altijd een reden. Elke kleur komt uit public.admin_dashboard()
  * (sleutels `apis`, `errors` en `status`, migratie 20261208230000_statusbalk); zonder bron is het lampje grijs met
  * "geen gegevens", nooit groen. Los van React zodat de regels te testen zijn.
  */
 
 export type Toon = "ok" | "warn" | "bad" | "off";
 
-export type StatusLamp = { key: "site" | "lezing" | "backup" | "deploy" | "fouten"; label: string; toon: Toon; waarde: string; reden: string };
+export type StatusLamp = { key: "site" | "lezing" | "backup" | "deploy" | "fouten" | "alarm"; label: string; toon: Toon; waarde: string; reden: string };
 
 type Melding = { at: string; status: string; message: string | null } | null;
 
@@ -28,6 +28,12 @@ export type StatusBron = {
     rem_paused_at: string | null;
     backup: Melding;
     deploy: Melding;
+    /** Backlog 72 (migratie 20261212120000_alarm_lampje): de alarmmail van de bewaking; ontbreekt bij de oude RPC. Nooit het adres zelf. */
+    alarm?: {
+      adres_ingesteld: boolean;
+      laatste_run: { at: string; mail: "verstuurd" | "niets_nieuw" | "geen_adres" | "mislukt"; nieuw: number; opgelost: number } | null;
+      laatste_mail: string | null;
+    };
   };
 };
 
@@ -49,6 +55,9 @@ export const TERMIJN = {
   /** Back-up draait wekelijks (backup.yml, zondag): na 8 dagen is er één gemist, na 15 dagen twee */
   backupOranjeDagen: 8,
   backupRoodDagen: 15,
+  /** De bewaker draait elk uur alarm.mjs: na 3 uur zonder run is er een gemist, na 12 uur is de bewaking stil */
+  alarmOranjeUur: 3,
+  alarmRoodUur: 12,
 } as const;
 
 const UUR = 3_600_000;
@@ -172,9 +181,29 @@ function foutenLamp(d: StatusBron): StatusLamp {
   return { ...base, toon: "warn", waarde, reden: delen.join(", ") };
 }
 
-/** De vijf lampjes in vaste volgorde. `now` in ms (de tijd van de meting, niet van de browser). */
+/**
+ * Backlog 72: kan de alarmmail uit? Zonder adres in private.alarm_instelling gaat er geen mail uit, hoe groen de rest
+ * ook is (vraag P24). Het adres zelf staat nooit in de uitkomst, alleen of het er is.
+ */
+function alarmLamp(d: StatusBron, now: number): StatusLamp {
+  const base = { key: "alarm", label: "Alarmmail" } as const;
+  const a = d.status?.alarm;
+  if (!a) return { ...base, toon: "off", waarde: "Geen gegevens", reden: "Statusgegevens van de alarmmail ontbreken (migratie 20261212120000 nog niet live)" };
+  if (!a.adres_ingesteld) return { ...base, toon: "warn", waarde: "Geen adres", reden: "Geen adres ingesteld: er gaat geen alarmmail uit" };
+  const run = a.laatste_run;
+  if (!run || Number.isNaN(Date.parse(run.at))) return { ...base, toon: "off", waarde: "Geen run", reden: "De bewaking heeft nog niet gedraaid" };
+  const uur = (now - Date.parse(run.at)) / UUR;
+  const mail = a.laatste_mail ? `laatste mail ${ago(a.laatste_mail, now)}` : "nog geen mail verstuurd";
+  if (uur > TERMIJN.alarmRoodUur) return { ...base, toon: "bad", waarde: "Bewaking stil", reden: `Laatste run ${ago(run.at, now)}; hij hoort elk uur te draaien` };
+  if (run.mail === "mislukt") return { ...base, toon: "bad", waarde: "Mail mislukt", reden: `Laatste run ${ago(run.at, now)}: de mail kon niet worden verstuurd` };
+  if (uur > TERMIJN.alarmOranjeUur) return { ...base, toon: "warn", waarde: "Run gemist", reden: `Laatste run ${ago(run.at, now)}; hij hoort elk uur te draaien` };
+  if (run.mail === "geen_adres") return { ...base, toon: "warn", waarde: "Geen adres", reden: "Geen adres ingesteld: er gaat geen alarmmail uit" };
+  return { ...base, toon: "ok", waarde: ago(run.at, now), reden: `Laatste run ${ago(run.at, now)}, ${mail}` };
+}
+
+/** De zes lampjes in vaste volgorde. `now` in ms (de tijd van de meting, niet van de browser). */
 export function statusbalk(d: StatusBron, now: number): StatusLamp[] {
-  return [siteLamp(d, now), lezingLamp(d, now), backupLamp(d, now), deployLamp(d, now), foutenLamp(d)];
+  return [siteLamp(d, now), lezingLamp(d, now), backupLamp(d, now), deployLamp(d, now), foutenLamp(d), alarmLamp(d, now)];
 }
 
 /** Samenvatting voor de kop: het ergste lampje telt; grijs telt niet als probleem. */

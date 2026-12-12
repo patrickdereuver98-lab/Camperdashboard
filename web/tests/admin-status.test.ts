@@ -22,6 +22,7 @@ function bron(over: Partial<StatusBron> = {}, status: Partial<NonNullable<Status
       rem_paused_at: null,
       backup: { at: iso(2 * DAG), status: "ok", message: null },
       deploy: { at: iso(5 * UUR), status: "ok", message: "Productie bijgewerkt" },
+      alarm: { adres_ingesteld: true, laatste_run: { at: iso(20), mail: "niets_nieuw", nieuw: 0, opgelost: 0 }, laatste_mail: iso(2 * DAG) },
       ...status,
     },
     ...over,
@@ -33,9 +34,9 @@ const lamp = (b: StatusBron, key: string) => {
   return l;
 };
 
-test("alles vers en geslaagd: vijf groene lampjes, elk met een reden", () => {
+test("alles vers en geslaagd: zes groene lampjes, elk met een reden", () => {
   const lampen = statusbalk(bron(), NOW);
-  assert.deepEqual(lampen.map((l) => l.key), ["site", "lezing", "backup", "deploy", "fouten"]);
+  assert.deepEqual(lampen.map((l) => l.key), ["site", "lezing", "backup", "deploy", "fouten", "alarm"]);
   for (const l of lampen) {
     assert.equal(l.toon, "ok", `${l.key}: ${l.reden}`);
     assert.ok(l.reden.length > 0);
@@ -184,4 +185,25 @@ test("ago blijft gelijk aan de oude versie uit dashboard-parts", () => {
   assert.equal(ago(iso(12), NOW), "12 min geleden");
   assert.equal(ago(iso(5 * UUR), NOW), "5 uur geleden");
   assert.equal(ago(iso(3 * DAG), NOW), "3 dagen geleden");
+});
+
+test("alarmmail: zonder adres geen mail, nooit groen, en het adres zelf komt nergens voor", () => {
+  const alarm = (a: Partial<NonNullable<NonNullable<StatusBron["status"]>["alarm"]>>) =>
+    lamp(bron({}, { alarm: { ...bron().status!.alarm!, ...a } }), "alarm");
+  const geen = alarm({ adres_ingesteld: false });
+  assert.equal(geen.toon, "warn");
+  assert.equal(geen.reden, "Geen adres ingesteld: er gaat geen alarmmail uit");
+  // De run zegt zelf ook dat er geen adres was (zoals nu live): ook dan oranje
+  assert.equal(alarm({ laatste_run: { at: iso(20), mail: "geen_adres", nieuw: 1, opgelost: 0 } }).toon, "warn");
+  assert.equal(alarm({ laatste_run: null }).toon, "off");
+  assert.equal(alarm({ laatste_run: { at: iso(20), mail: "mislukt", nieuw: 1, opgelost: 0 } }).toon, "bad");
+  assert.equal(alarm({ laatste_run: { at: iso(4 * UUR), mail: "niets_nieuw", nieuw: 0, opgelost: 0 } }).toon, "warn");
+  assert.equal(alarm({ laatste_run: { at: iso(13 * UUR), mail: "niets_nieuw", nieuw: 0, opgelost: 0 } }).toon, "bad");
+  const goed = alarm({});
+  assert.equal(goed.toon, "ok");
+  assert.match(goed.reden, /laatste mail 2 dagen geleden/);
+  assert.match(alarm({ laatste_mail: null }).reden, /nog geen mail verstuurd/);
+  // Oude RPC zonder alarm: grijs, niet groen
+  assert.equal(lamp(bron({}, { alarm: undefined }), "alarm").toon, "off");
+  assert.doesNotMatch(JSON.stringify(statusbalk(bron(), NOW)), /@/);
 });

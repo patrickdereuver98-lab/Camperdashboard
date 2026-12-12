@@ -427,7 +427,7 @@ const ACTION_LABEL: Record<string, string> = {
 const TOON_TEKST = { ok: "text-forest", warn: "text-ember", bad: "text-alert", off: "text-muted" } as const;
 const TOON_WOORD = { ok: "in orde", warn: "let op", bad: "storing", off: "geen gegevens" } as const;
 
-/** A2: vijf lampjes met kleur en reden (regels en termijnen in src/lib/admin-status.ts) */
+/** A2: zes lampjes met kleur en reden (regels en termijnen in src/lib/admin-status.ts) */
 function StatusBalk({ lampen }: { lampen: StatusLamp[] }) {
   const sam = statusSamenvatting(lampen);
   return (
@@ -435,7 +435,7 @@ function StatusBalk({ lampen }: { lampen: StatusLamp[] }) {
       <h2 id="statusbalk-kop" className="sr-only">
         Status: {sam.tekst}
       </h2>
-      <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line lg:grid-cols-5">
+      <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line lg:grid-cols-3 xl:grid-cols-6">
         {lampen.map((l) => {
           const inhoud = (
             <>
@@ -450,7 +450,7 @@ function StatusBalk({ lampen }: { lampen: StatusLamp[] }) {
             </>
           );
           return (
-            <li key={l.key} className="bg-surface last:col-span-2 lg:last:col-span-1">
+            <li key={l.key} className="bg-surface">
               {l.key === "fouten" ? (
                 <Link href="/admin/logs" className="block h-full px-4 py-3 hover:bg-sunken/60">
                   {inhoud}
