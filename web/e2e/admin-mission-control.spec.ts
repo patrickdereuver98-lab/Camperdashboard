@@ -72,6 +72,9 @@ async function mock(page: Page) {
   await page.route(`${SUPABASE}/rest/v1/rpc/is_admin**`, (r) => r.fulfill({ json: true }));
   await page.route(`${SUPABASE}/rest/v1/rpc/has_admin_role**`, (r) => r.fulfill({ json: true }));
   await page.route(`${SUPABASE}/rest/v1/updates_queue**`, (r) => r.fulfill({ json: UPDATES }));
+  await page.route("**/api/admin/triage-advies", (r) =>
+    r.fulfill({ json: { advies: { u1: { advies: "goedkeuren na blik", reden: "het citaat staat letterlijk in de bewaarde tekst", bewijs: "Vertrek voor 12.00 uur" } } } }),
+  );
   await page.route(`${SUPABASE}/rest/v1/discovery_candidates**`, (r) =>
     r.request().method() === "PATCH" ? r.fulfill({ status: 204 }) : r.fulfill({ json: r.request().url().includes("status=eq.nieuw") ? KANDIDATEN : [] }),
   );
@@ -103,6 +106,20 @@ test.describe("beheer: Mission Control", () => {
     await expect(row.getByText("82")).toBeVisible();
     await row.getByRole("button", { name: "Accepteer" }).click();
     await expect.poll(() => calls).toEqual([JSON.stringify({ p_id: "u1" })]);
+  });
+
+  test("Triage Inbox toont het advies per voorstel en filtert op advies en leeftijd", async ({ page }) => {
+    await page.goto("/admin/mission-control");
+    const row = page.getByRole("row", { name: /Camperplaats De Proef/ });
+    await expect(row.getByText("goedkeuren na blik")).toBeVisible();
+    await expect(row.getByText("het citaat staat letterlijk in de bewaarde tekst")).toBeVisible();
+    await expect(page.getByText("Het advies is een volgorde, geen besluit.")).toBeVisible();
+    await page.getByRole("button", { name: /^afwijzen/ }).click();
+    await expect(page.getByText("Niets te beoordelen")).toBeVisible();
+    await page.getByRole("button", { name: /^afwijzen/ }).click();
+    await expect(row).toBeVisible();
+    await page.getByRole("button", { name: "Ouder dan 7 dagen" }).click();
+    await expect(row).toBeVisible();
   });
 
   test("Kandidaten: nieuw toont de publicatie met kaart en afstand, en een besluit zet de status", async ({ page }) => {

@@ -35,3 +35,13 @@ test("schoon haalt e-mailadressen en telefoonnummers uit het bewijs", () => {
   const s = schoon("Mail ons: info@camping.nl of bel +31 6 12345678.");
   assert.ok(!s.includes("@") && !s.includes("12345678"));
 });
+
+test("het advies is een gewone functie zonder tijd of netwerk: dezelfde invoer geeft hetzelfde advies", () => {
+  const v = { field: "departure", nieuw: null, oud: "vast", quote: null, tekst: "Uitchecken kan tot 11:00 uur." };
+  assert.deepEqual(advies(v), advies(v));
+});
+
+test("bewijs bevat geen e-mailadres of telefoonnummer", () => {
+  const r = advies({ field: "departure", nieuw: null, oud: "vast", quote: null, tekst: "Mail info@camping.nl of bel 0612345678. Uitchecken tot 11:00 uur." });
+  assert.doesNotMatch(String(r.bewijs), /@|0612345678/);
+});
