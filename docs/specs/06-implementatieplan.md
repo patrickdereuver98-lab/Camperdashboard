@@ -470,6 +470,17 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   transactie), tests in `tests/ops-scripts.test.ts` en `tests/admin-status.test.ts`. Live toepassen na samenvoegen.
   Open: de bewaking (`monitor.yml`) draait door GitHub maar ±2 keer per dag in plaats van elk uur (16 runs van 3 tot
   en met 9 december); een melding per mail vraagt een stap buiten de repo. 🟡
+- D2 rest, `web_stuck` (kwaliteitscontrole 12 december): één plek met een startpagina van 2,0 MB (Vierdaagsecamping
+  Warmoes, concept) liet de edge function `pipeline` elke lezing stoppen met "CPU Time exceeded" (functielogs 12
+  december: drie keer per ronde, om de 20 minuten). Na drie pogingen stond de rij vast (`web_stuck` = 1);
+  `enqueue_stale_scrape` sloot hem na een uur, maar zette hem in dezelfde aanroep weer op `attempts` = 0 omdat
+  `last_scraped_at` leeg bleef. Gevolg: elke 2,5 uur een nieuwe ronde, en nooit een rij met 'Afgebroken zonder
+  resultaat'. Migratie `20261212220000_afgebroken_lezing_niet_herhalen.sql`: de afgesloten rij krijgt op de plek
+  `last_scraped_at` en `sources.website_error`, net als na drie fouten in `apply_scrape`; daarna rust de gewone lezer
+  14 dagen en zet `enqueue_stealth` de plek als 'onleesbaar' bij de stealth-lezer. Herbouwtest
+  `22_afgebroken_lezing` (droog geslaagd op live in een teruggedraaide transactie; tegen de oude functie faalt hij op
+  `attempts` = 0). Live toepassen na samenvoegen. Open: de lezer zelf beschermen tegen zo'n grote pagina (opgemerkt in
+  de backlog). 🟡
 - D2 rest, alarm per mail (backlog 48, 12 december): `web/scripts/alarm.mjs`, elk uur door de bewaker-run. Kijkt naar
   `health()` met dezelfde regels als `check-health.mjs` (ook een stil leeskanaal), naar de laatste drie sitecontroles
   van `ops_probe` (alle drie mislukt = site onbereikbaar; een uur geen uitkomst = de controle zelf staat stil) en naar

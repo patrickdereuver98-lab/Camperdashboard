@@ -393,6 +393,10 @@ voorbij, net als bij het oppakken) als `web_ready` en `stealth_ready` met de oud
 `web_ready_since` en `stealth_ready_since`, plus `web_stuck` en `stealth_stuck` (drie keer opgepakt, nooit afgerond;
 de bewaking waarschuwt). `health()` en `admin_dashboard()` (`status`) nemen die sleutels over; alleen
 de eigenaar kan de hulpfunctie aanroepen. Drempels: `web/scripts/check-health.mjs` en `web/src/lib/admin-status.ts`.
+Een rij die drie keer is opgepakt en nooit afgerond (de worker stopte, bijvoorbeeld op de CPU-grens) sluit
+`private.enqueue_stale_scrape()` een uur na de laatste poging af met 'Afgebroken zonder resultaat'; sinds migratie
+`20261212220000_afgebroken_lezing_niet_herhalen` krijgt de plek dan ook `last_scraped_at` en `sources.website_error`,
+net als na drie fouten in `apply_scrape`, zodat dezelfde aanroep hem niet meteen opnieuw in de wachtrij zet.
 
 Exporteren: `export_snapshot()` geeft alle gepubliceerde plekken, woonplaatsen, FAQ en reviews als JSON.
 
