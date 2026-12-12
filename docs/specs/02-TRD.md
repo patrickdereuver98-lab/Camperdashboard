@@ -139,7 +139,7 @@ omgevingsvariabelen en waar elk geheim staat: `web/.env.example`.
 | Versheid van data op de site | ≤ enkele minuten (cacheprofiel `plekken`, 5 minuten); wijzigingen in beheer direct (`revalidateTag`) |
 | Website-gegevens | Elke plek met website minstens één keer per volledige ronde gelezen (±4 uur per ronde) |
 | OSM | Elke provincie eens per 7 dagen |
-| Beschikbaarheid | Vercel en Supabase gratis niveau, geen SLA; terugval op de snapshot als Supabase onbereikbaar is |
+| Beschikbaarheid | Vercel en Supabase gratis niveau, geen SLA; terugval op de snapshot als Supabase onbereikbaar is. Eén plek die bij een storing niet in de snapshot staat, geeft een fout en geen 404 (`withFallbackRow` in `lib/fallback.ts`, backlog 81): de snapshot is kleiner dan de live data, dus "niet in de snapshot" is geen bewijs dat de plek niet bestaat |
 | Back-up | Op het gratis niveau niet zelf terug te zetten via het dashboard (check de actuele voorwaarden van Supabase). Maak daarom zelf kopieën: `pg_dump` van de database en `export_snapshot()` + `web/scripts/write_snapshot.py` voor de snapshot in de repo |
 
 ## Omgevingen en oplevering
