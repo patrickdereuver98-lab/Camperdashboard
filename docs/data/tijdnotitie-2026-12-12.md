@@ -24,7 +24,7 @@ tijden. Die plekken zijn niet aangeraakt.
 | Niet te beslissen uit de bewaarde tekst, ongewijzigd | 9 (zie onder) |
 | Bij de natelling erbij: notitie zonder tijd die geen vertrekzin was | 2 (Loverendale bijgewerkt, De Lathmer geleegd) |
 | Van gepubliceerd naar concept | **0** (droge proef in een teruggedraaide transactie: 2.507 vóór en na; live opnieuw geteld) |
-| Vertrekcontrole leeggemaakt | **0**: geen van de 57 had een controle; het script zet hem toch terug als de trigger hem leegt (backlog 75) |
+| Vertrekcontrole leeggemaakt | **0**: geen van de 57 rijen in de back-up heeft een `departure_checked_at` (SQL, 12 december). Het hoofdscript zet een controle terug als de trigger hem leegt (backlog 75); die stap is niet droog beproefd, en de aanvulling heeft hem niet |
 
 Back-up vóór de wijziging: `private.b79_tijdnotitie_20261212` (57 rijen: status, vertrekregel, tijd, notitie,
 controle, sources; RLS aan, geen rechten voor `anon` en `authenticated`). Terugzetten: zie de kop van

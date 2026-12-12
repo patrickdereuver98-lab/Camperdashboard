@@ -4,7 +4,9 @@
 -- places_before_write leegt hem als de notitie verandert; beheer keek alleen naar de notitie, backlog 75).
 -- Back-up: private.b79_tijdnotitie_20261212. EENMALIG uitgevoerd op 12 december 2026; niet opnieuw draaien.
 -- Terugzetten:
---   update public.places p set checkout_until = b.checkout_until, times_note = b.times_note, sources = b.sources,
+--   update public.places p set checkout_until = b.checkout_until, times_note = b.times_note, sources = b.sources
+--     from private.b79_tijdnotitie_20261212 b where p.id = b.id;
+--   daarna apart (de trigger leegt de controle in dezelfde update): update public.places p set
 --     departure_check = b.departure_check, departure_checked_at = b.departure_checked_at,
 --     departure_checked_by = b.departure_checked_by from private.b79_tijdnotitie_20261212 b where p.id = b.id;
 begin;
