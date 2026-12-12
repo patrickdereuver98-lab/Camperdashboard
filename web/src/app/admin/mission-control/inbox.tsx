@@ -50,11 +50,6 @@ export function TriageInbox() {
     [],
   );
   const updates = (data ?? []) as unknown as Update[];
-  const alle = groupUpdates(updates);
-  const adviesVan = (r: (typeof alle)[number]) => adviezen?.[r.id];
-  const rows = alle.filter(
-    (r) => (!filter || adviesVan(r)?.advies === filter) && (!oud || nu - Date.parse(r.created_at) > WEEK),
-  );
   const { reload: reloadCounts } = useQueueCounts();
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -81,6 +76,12 @@ export function TriageInbox() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- laden bij het openen van het tabblad
     void laadAdvies();
   }, [laadAdvies]);
+
+  const alle = groupUpdates(updates);
+  const adviesVan = (r: (typeof alle)[number]) => adviezen?.[r.id];
+  const rows = alle.filter(
+    (r) => (!filter || adviesVan(r)?.advies === filter) && (!oud || nu - Date.parse(r.created_at) > WEEK),
+  );
 
   async function evaluate(id: string) {
     const token = (await db().auth.getSession()).data.session?.access_token;
@@ -182,7 +183,7 @@ export function TriageInbox() {
                       <>
                         <Badge tone={ADVIES_TOON[adviesVan(r)!.advies] ?? "neutral"}>{adviesVan(r)!.advies}</Badge>
                         <p className="mt-1 text-xs text-ink-2">{adviesVan(r)!.reden}</p>
-                        {adviesVan(r)!.bewijs && <p className="mt-1 text-xs text-ink-2">&ldquo;{adviesVan(r)!.bewijs}&rdquo;</p>}
+                        {adviesVan(r)!.bewijs && adviesVan(r)!.bewijs !== r.quote && <p className="mt-1 text-xs text-ink-2">&ldquo;{adviesVan(r)!.bewijs}&rdquo;</p>}
                       </>
                     ) : (
                       <span className="text-muted">{adviezen ? "Geen advies" : "Laden"}</span>

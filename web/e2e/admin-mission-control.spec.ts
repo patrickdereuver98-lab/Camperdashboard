@@ -21,7 +21,7 @@ const UPDATES = [
     source_url: "https://example.com/faq",
     ai_score: 82,
     ai_advice: "Citaat gaat over campers.",
-    created_at: "2026-12-10T08:00:00Z",
+    created_at: new Date(Date.now() - 2 * 864e5).toISOString(),
     places: PLEK,
   },
 ];
@@ -118,6 +118,9 @@ test.describe("beheer: Mission Control", () => {
     await expect(page.getByText("Niets te beoordelen")).toBeVisible();
     await page.getByRole("button", { name: /^afwijzen/ }).click();
     await expect(row).toBeVisible();
+    // het voorstel is 2 dagen oud: jonger dan 7 dagen, dus weg bij dit filter
+    await page.getByRole("button", { name: "Ouder dan 7 dagen" }).click();
+    await expect(page.getByText("Niets te beoordelen")).toBeVisible();
     await page.getByRole("button", { name: "Ouder dan 7 dagen" }).click();
     await expect(row).toBeVisible();
   });
