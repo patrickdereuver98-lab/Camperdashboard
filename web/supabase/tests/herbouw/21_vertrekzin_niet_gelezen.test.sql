@@ -65,5 +65,44 @@ do $$ declare n int; begin
   assert n = 1, format('open voorstel veranderd (%s)', n);
 end $$;
 
+-- 5. Review: de vlag bij een haperende lezing of bij een vertrekregel op slot (beheer) zet geen tijdstip
+insert into public.places (id, slug, name, kind, lat, lng, website, status, status_locked, price_eur, departure,
+                           checkout_until, times_note, sources) values
+  ('00000000-0000-4000-8000-000000000823', 'vertrekzin-hapert', 'Camping Hapert', 'camping', 52.7, 4.7,
+   'https://hapert.voorbeeld.nl', 'published', true, 20, 'vast', '11:00', 'Vertrek voor 11.00 uur op de vertrekdag',
+   '{"website_fields": ["price_eur", "departure", "checkout_until", "times_note"], "website_parser": "47"}'),
+  ('00000000-0000-4000-8000-000000000824', 'vertrekzin-op-slot', 'Camping Op Slot', 'camping', 52.6, 4.6,
+   'https://opslot.voorbeeld.nl', 'published', true, 20, 'vast', '11:00', 'Vertrek voor 11.00 uur op de vertrekdag',
+   '{"website_fields": ["price_eur"], "website_parser": "47", "beheer": ["departure", "checkout_until", "times_note"]}');
+select public.apply_scrape('00000000-0000-4000-8000-000000000823',
+  '{"_parser": "51", "price_eur": 20, "_vertrekzin_niet_gelezen": 1, "_pages_failed": 1}'::jsonb);
+select public.apply_scrape('00000000-0000-4000-8000-000000000824',
+  '{"_parser": "51", "price_eur": 20, "_vertrekzin_niet_gelezen": 1}'::jsonb);
+do $$ declare n int; begin
+  select count(*) into n from public.places
+   where slug in ('vertrekzin-hapert', 'vertrekzin-op-slot') and sources ? 'vertrekzin_niet_gelezen';
+  assert n = 0, format('tijdstip gezet bij haperende lezing of slot (%s)', n);
+  select count(*) into n from public.places
+   where slug in ('vertrekzin-hapert', 'vertrekzin-op-slot') and departure = 'vast' and checkout_until = '11:00';
+  assert n = 2, format('vertrekregel kwijt (%s van 2)', n);
+end $$;
+
+-- 6. Review: een plek zonder statusslot houdt zijn status (de publicatieregel kijkt niet naar sources)
+insert into public.places (id, slug, name, kind, lat, lng, website, status, price_eur, departure, checkout_until,
+                           times_note, sources) values
+  ('00000000-0000-4000-8000-000000000825', 'vertrekzin-zonder-slot', 'Camping Zonder Slot', 'camping', 52.5, 4.5,
+   'https://zonderslot.voorbeeld.nl', 'published', 20, 'vast', '11:00', 'Vertrek voor 11.00 uur op de vertrekdag',
+   '{"website_fields": ["price_eur", "departure", "checkout_until", "times_note"], "website_parser": "47"}');
+create temp table vz_voor as select status, completeness from public.places where slug = 'vertrekzin-zonder-slot';
+select public.apply_scrape('00000000-0000-4000-8000-000000000825',
+  '{"_parser": "51", "price_eur": 20, "_vertrekzin_niet_gelezen": 1}'::jsonb);
+do $$ declare p public.places; v record; begin
+  select * into p from public.places where slug = 'vertrekzin-zonder-slot';
+  select * into v from vz_voor;
+  assert p.status = v.status and p.completeness is not distinct from v.completeness,
+    format('status of score veranderd (%s -> %s, %s -> %s)', v.status, p.status, v.completeness, p.completeness);
+  assert p.departure = 'vast' and p.sources ? 'vertrekzin_niet_gelezen', 'vertrekregel of tijdstip ontbreekt';
+end $$;
+
 rollback;
 select 'vertrekzin niet gelezen: alle tests geslaagd' as uitkomst;

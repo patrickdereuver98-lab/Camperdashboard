@@ -81,3 +81,15 @@ test("notitie afgekapt op 420 tekens: het halve laatste woord telt niet mee", ()
   assert.ok(!citaatStukken(note).flat().some((x) => x.endsWith("verbl")), "half woord aan het eind telt mee");
   assert.equal(vertrekzinGelezen(note, [`<p>${tweede}.</p>`]), true);
 });
+
+test("review 82: een notitie met '(bron: https://…)' van de kandidaat-lezer", () => {
+  const note = "Vertrek op de dag van vertrek voor 11.00 uur (bron: https://camping.voorbeeld.nl/huisregels)";
+  assert.deepEqual(citaatStukken(note), [["vertrek op de dag van vertrek voor 11 00 uur"]]);
+  assert.equal(vertrekzinGelezen(note, ["<p>Vertrek op de dag van vertrek voor 11.00 uur.</p>"]), true);
+  assert.equal(vertrekzinGelezen(note, ["<p>Welkom</p>"]), false);
+});
+
+test("review 82: één stuk van een citaat volstaat (kopje anders opgemaakt)", () => {
+  const note = "Vertrektijden voor campers: Op de dag van vertrek voor 11.00 uur";
+  assert.equal(vertrekzinGelezen(note, ["<h4>Vertrek</h4><p>Op de dag van vertrek voor 11.00 uur</p>"]), true);
+});

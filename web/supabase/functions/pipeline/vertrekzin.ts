@@ -37,7 +37,8 @@ export function citaatStukken(timesNote: string | null | undefined): string[][] 
   // De notitie is op 420 tekens afgekapt: dan kan het laatste citaat midden in een woord stoppen
   const afgekapt = timesNote.length >= 420;
   citaten.forEach((citaat, n) => {
-    const c = citaat.trim();
+    // De kandidaat-lezer schrijft "<citaat> (bron: https://…)": het adres staat niet in de paginatekst
+    const c = citaat.replace(/\s*\(bron:\s*\S+?\)\s*$/i, "").trim();
     if (!c || EIGEN_ZIN.test(c)) return;
     const stukken: string[] = [];
     const segmenten = c.split("…");
@@ -58,12 +59,14 @@ export function citaatStukken(timesNote: string | null | undefined): string[][] 
 
 /**
  * Staat de bronzin van de oude vertrekregel in de gelezen pagina's (HTML of platte tekst van een PDF)?
- * `true`: minstens één citaat staat er helemaal in. `false`: er is een controleerbaar citaat en geen enkel staat erin.
+ * `true`: minstens één stuk van een citaat staat erin. `false`: er is een controleerbaar citaat en geen enkel stuk staat erin.
  * `null`: niets om te controleren.
  */
 export function vertrekzinGelezen(timesNote: string | null | undefined, pages: string[]): boolean | null {
   const citaten = citaatStukken(timesNote);
   if (!citaten.length) return null;
   const tekst = ` ${pages.map((p) => normaal(toLines(p).join(" "))).join(" ")} `;
-  return citaten.some((stukken) => stukken.every((s) => tekst.includes(` ${s} `)));
+  // Eén stuk volstaat: een vals "gelezen" kost alleen een voorstel zoals voorheen, een vals "niet gelezen" verbergt er
+  // een (review 82: een kopje kan anders opgemaakt zijn dan het blok erna)
+  return citaten.some((stukken) => stukken.some((s) => tekst.includes(` ${s} `)));
 }
