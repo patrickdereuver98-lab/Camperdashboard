@@ -30,6 +30,27 @@ export type Geval = {
 };
 
 export const GEVALLEN: Geval[] = [
+  // Backlog 47 (12 december 2026): parser 49 las bij Keijser "Kind 6" (de 6 is de toeslag voor een derde persoon, kinderen
+  // zijn 4,50) en bij De Horizon "Hond 10" (per boeking, alleen voor hutten). Halve toeslagen horen niet in een voorstel.
+  // Uitsnede uit private.page_texts (10 december 2026).
+  {
+    naam: "keijser-den-burg",
+    url: "https://www.texelseasperge.nl/boerencamping/",
+    extrasWel: [
+      { label: "Toeristenbelasting", amount: 2.65 },
+      { label: "Extra persoon", amount: 6 },
+      { label: "Kind", amount: 4.5 },
+      { label: "Hond", amount: 2 },
+    ],
+    extrasNiet: [{ label: "Kind", amount: 6 }],
+  },
+  {
+    naam: "de-horizon",
+    url: "https://dehorizonmolenrij.nl/mini-camping",
+    extrasWel: [{ label: "Toeristenbelasting", amount: 2 }],
+    // 10 euro per boeking geldt alleen voor de hutten, niet voor een kampeerplek
+    extrasNiet: [{ label: "Hond", amount: 10 }],
+  },
   // Herlees-portie 2 (10 december 2026, backlog 51): de site noemt een vertrektijd voor kamperen én een voor verhuur.
   // Parser 49 liet het veld leeg ("Twee vertrektijden"); de tijd van de kampeerplek geldt. Uitsnede uit
   // private.page_texts (opgeslagen 10 december 2026), zonder contactgegevens.
