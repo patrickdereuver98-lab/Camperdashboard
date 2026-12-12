@@ -33,6 +33,7 @@ import { AI_VERSION, cleanText, condense, parseAnswer, SCHEMA, SYSTEM, textHash,
 import { MAX_PAGES, pageUrl, parsePage } from "./bekendmakingen.ts";
 import { checkReview, corroborate, isRelevant, REVIEW_SYSTEM, REVIEW_VERSION, reviewPage, type ReviewRow, type ReviewVerdict } from "./review-lezer.ts";
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@5.9.6";
+import { vertrekzinGelezen } from "./vertrekzin.ts";
 import { OIDC_AUDIENCE, OIDC_ISSUER, stealthDeeper, stealthMayWipe, stealthPages, stealthPlan, workflowClaimsOk, workflowForAction } from "./stealth.ts";
 import { addExtraPages, decodeHtml, emptySite, deeperLinks, homeCandidates, sameSite, extractLinks, needsSitemap, onePage, parseSitemap, pdfLinks, pdfMax, FOCUS_PDFS, rankLinks, sitemapsFromRobots, gone, pdfOutcome, withDeadline } from "./pages.ts";
 
@@ -433,6 +434,21 @@ async function extractAll(pages: string[], home: URL, pdfs: () => Promise<PdfRes
   return data;
 }
 
+/**
+ * Backlog 82: leest deze lezing geen vertrekregel terwijl de plek er een heeft, staat dan de bronzin (tijdnotitie) nog
+ * in de gelezen pagina's? Zo niet, dan had deze lezing de pagina met de zin niet en maakt apply_scrape geen voorstel om
+ * de regel te wissen (`_vertrekzin_niet_gelezen`). Lukt het opvragen niet, dan zoals voorheen (wel een voorstel).
+ */
+async function markDepartureUnseen(id: string, data: Record<string, unknown>, pages: string[]) {
+  if (data.departure !== undefined || data._pages_failed) return;
+  const { data: p, error } = await db.from("places").select("departure, times_note").eq("id", id).maybeSingle();
+  if (error) {
+    await log("warn", `vertrekzin ${id}: ${error.message}`);
+    return;
+  }
+  if (p?.departure && vertrekzinGelezen(p.times_note, pages) === false) data._vertrekzin_niet_gelezen = 1;
+}
+
 // ── Stealth-lezer (bronnenbeleid §3a) ──────────────────────────────────────
 
 const homeUrl = (v: unknown) => {
@@ -484,6 +500,7 @@ async function stealthApply(body: Record<string, unknown>) {
     seen,
   );
   if (!stealthMayWipe(pages.length, data.fields?.length ?? 0)) data._pages_failed ??= 1;
+  await markDepartureUnseen(id, data, seen.map((p) => p.html));
   const meta = { robots_disallows: body.robots_disallows === true, pages: pages.length, proxy: body.proxy === true };
   const { error } = await db.rpc("apply_stealth", { p_id: id, p_data: data, p_error: null, p_meta: meta });
   if (error) throw new Error(`apply_stealth: ${error.message}`);
@@ -555,6 +572,7 @@ async function runScrape(n: number) {
         // Eén trage of dode site mag de batch niet ophouden (pg_net wacht op de traagste aanroep). Na 45 s stopt ook het
         // ophalen zelf (AbortSignal), zodat er geen verzoeken naar die site blijven doorlopen (DATA-16)
         const { data, seen } = await withDeadline((signal) => scrapeOne(p, signal), 45_000, "Site te traag (45 s)");
+        await markDepartureUnseen(p.id, data, seen.map((x) => x.html));
         const { error } = await db.rpc("apply_scrape", { p_id: p.id, p_data: data });
         if (error) throw new Error(`apply_scrape: ${error.message}`);
         await storeText(p.id, seen, data, "scrape");

@@ -102,7 +102,7 @@
 | `status_locked` | boolean | ja | `false` | handmatig vastgezet; trigger verandert de status dan niet |
 | `geom` | geometry(Point, 4326) | | gegenereerd | uit `lng`/`lat`; GIST-indexen voor `places_in_bbox` en de dubbelen-zoektocht |
 | `merged_into` | uuid | | | samengevoegd in deze plek; de oude slug stuurt door (`place_redirect`) |
-| `sources` | jsonb | ja | `{}` | `osm`, `website` (tijdstip), `website_fields`, `beheer` (velden die beheer invulde), `duplicate_of`, `website_error` (`at`, `error`: website na drie pogingen niet te lezen; verdwijnt bij de volgende geslaagde scrape), `pdok` (`at`, `afstand`, `velden`: adres aangevuld via PDOK, ook vastgelegd als er niets binnen 75 m lag), `toeristenbelasting` (`url`, `geraadpleegd`, `jaar`: tarief overgenomen uit de gemeentelijke verordening, alleen door `docs/data/toeristenbelasting-2027-2026-12-12/doorvoer-2027-01-01.sql`, backlog 64), `website_parser` (versie van de extractor bij de laatste scrape; een nieuwe versie wist kernvelden die ze niet meer vindt), `stealth` (stealth-lezer: `at`, `pages`, `robots_disallows`, `proxy`, of bij een fout `at`, `error`, `blocked`; zonder fout plant de gewone scraper de plek niet meer in) |
+| `sources` | jsonb | ja | `{}` | `osm`, `website` (tijdstip), `website_fields`, `beheer` (velden die beheer invulde), `duplicate_of`, `website_error` (`at`, `error`: website na drie pogingen niet te lezen; verdwijnt bij de volgende geslaagde scrape), `pdok` (`at`, `afstand`, `velden`: adres aangevuld via PDOK, ook vastgelegd als er niets binnen 75 m lag), `toeristenbelasting` (`url`, `geraadpleegd`, `jaar`: tarief overgenomen uit de gemeentelijke verordening, alleen door `docs/data/toeristenbelasting-2027-2026-12-12/doorvoer-2027-01-01.sql`, backlog 64), `website_parser` (versie van de extractor bij de laatste scrape; een nieuwe versie wist kernvelden die ze niet meer vindt), `vertrekzin_niet_gelezen` (tijdstip van de laatste lezing die geen vertrekregel vond en de oude bronzin nergens las, dus geen wis-voorstel maakte; backlog 82), `stealth` (stealth-lezer: `at`, `pages`, `robots_disallows`, `proxy`, of bij een fout `at`, `error`, `blocked`; zonder fout plant de gewone scraper de plek niet meer in) |
 | `last_scraped_at`, `verified_at`, `created_at`, `updated_at` | timestamptz | | | `verified_at`: laatste scrape waarin de website iets over de plek zei |
 
 Indexen: `slug` (uniek), `(osm_type, osm_id)` (uniek), `status`, `province`, trigram op `name`, `(lat, lng)` voor niet-samengevoegde plekken (koppelen in de dataketen, migratie `20261031210000_places_lat_lng.sql`).
@@ -377,6 +377,13 @@ prijs zelf wist, neemt de toeslagen mee) en voor de tijdnotitie `times_note` (be
 vertrekregel verandert: dan gaat de oude notitie mee weg). `private.apply_queue_row`
 aanvaardt daarom ook `times_note` (wis-voorstellen en R61-voorstellen bij een slot); ook dat veld staat niet in
 `private.queue_fields()`.
+Sinds migratie `20261212120000_vertrekzin_niet_gelezen` (backlog 82) maakt `apply_scrape` geen voorstel om de
+vertrekregel te wissen als de lezing `_vertrekzin_niet_gelezen` meestuurt: de pipeline (`vertrekzin.ts`) zet dat als
+geen enkel citaat uit de oude `times_note` in de gelezen pagina's staat (de lezing had de pagina met de zin niet; in
+herlees-portie 4 was dat 33 van de 36 wis-voorstellen). Regel, tijd en notitie blijven staan zoals sinds
+`20261120500000`; `sources.vertrekzin_niet_gelezen` krijgt het tijdstip, zodat die plekken te tellen zijn, en verdwijnt
+bij de volgende lezing zonder de vlag (een haperende lezing laat het staan). Staat de zin er wel, of is er niets te
+controleren (geen notitie, of alleen een eigen zin van de pipeline), dan blijft het voorstel zoals voorheen.
 Staat de scraper stil, dan zegt `health()` waarom: `scrape_paused` (taken `scrape` en `scrape-refresh` uit) en
 `rem_paused_at` (laatste pauze door de herlees-rem in `app_logs`), migratie `20261203200000`, README 155.
 Per leeskanaal (migratie `20261210040000_leeskanalen`, sprintplan D2): `private.leeskanalen()` geeft `web_last` (laatste
