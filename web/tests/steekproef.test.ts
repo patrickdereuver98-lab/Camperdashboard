@@ -121,7 +121,8 @@ test("ronde 5 (12 december): bestanden passen bij elkaar, oordelen met bron, tel
   assert.deepEqual([vast.juist, vast.fout, vast.twijfel, vast.niet_leesbaar], [22, 0, 3, 1]);
   const vrij = res.lagen.find((l) => l.laag === "vrij_per24")!;
   assert.deepEqual([vrij.juist, vrij.fout], [4, 0]);
-  // Geen plek uit een eerdere ronde opnieuw getrokken, en de vier rondes samen zoals in het verslag.
+  // Geen plek uit een eerdere ronde opnieuw getrokken (telling gooit bij een dubbele slug), en de vier rondes samen
+  // zoals in het verslag (de ondergrens van 89% is het getal dat LANCERING D.1 noemt).
   const rondes = ["steekproef-2026-12-08", "steekproef-2026-12-09", "steekproef-2026-12-11", "steekproef-2026-12-12"];
   const alle = telling(
     rondes.flatMap((d) => lees(d, "steekproef.json")),
