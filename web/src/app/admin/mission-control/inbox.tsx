@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { Chip } from "@/components/chip";
 import { errorMessage } from "@/lib/supabase-browser";
 import { groupUpdates } from "@/lib/update-triage";
 import { Badge, Empty, ErrorNote, Loading, danger, db, primary, secondary, useQueueCounts, useQuery, when } from "../ui";
@@ -28,6 +29,11 @@ type Update = {
 const FIELD_LABEL: Record<string, string> = { verified_at: "bevestigt gegevens" };
 const SOURCE_TONE: Record<string, "green" | "yellow" | "neutral" | "road"> = { eigenaar: "green", "mail (onbevestigd)": "yellow", "ai-lezer": "road", "google-review": "road", "google-api": "road" };
 
+type Advies = { advies: string; reden: string; bewijs: string | null };
+const ADVIES_TOON: Record<string, "red" | "green" | "yellow"> = { afwijzen: "red", "goedkeuren na blik": "green", nakijken: "yellow" };
+const ADVIES_KEUZE = ["afwijzen", "goedkeuren na blik", "nakijken"];
+const WEEK = 7 * 864e5;
+
 function scoreTone(s: number | null) {
   return s === null ? "neutral" : s >= 70 ? "green" : s >= 40 ? "yellow" : "red";
 }
@@ -44,10 +50,38 @@ export function TriageInbox() {
     [],
   );
   const updates = (data ?? []) as unknown as Update[];
-  const rows = groupUpdates(updates);
   const { reload: reloadCounts } = useQueueCounts();
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [adviezen, setAdviezen] = useState<Record<string, Advies> | null>(null);
+  const [adviesFout, setAdviesFout] = useState<string | null>(null);
+  const [filter, setFilter] = useState<string | null>(null);
+  const [oud, setOud] = useState(false);
+  const [nu, setNu] = useState(() => Date.now());
+
+  // Het advies is een volgorde, geen besluit (R61): de route leest alleen en de knoppen werken zoals altijd
+  const laadAdvies = useCallback(async () => {
+    setAdviesFout(null);
+    setNu(Date.now());
+    try {
+      const token = (await db().auth.getSession()).data.session?.access_token;
+      const res = await fetch("/api/admin/triage-advies", { headers: { Authorization: `Bearer ${token ?? ""}` }, cache: "no-store" });
+      if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? `Fout ${res.status}`);
+      setAdviezen(((await res.json()) as { advies: Record<string, Advies> }).advies);
+    } catch (e) {
+      setAdviesFout(errorMessage(e));
+    }
+  }, []);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- laden bij het openen van het tabblad
+    void laadAdvies();
+  }, [laadAdvies]);
+
+  const alle = groupUpdates(updates);
+  const adviesVan = (r: (typeof alle)[number]) => adviezen?.[r.id];
+  const rows = alle.filter(
+    (r) => (!filter || adviesVan(r)?.advies === filter) && (!oud || nu - Date.parse(r.created_at) > WEEK),
+  );
 
   async function evaluate(id: string) {
     const token = (await db().auth.getSession()).data.session?.access_token;
@@ -92,7 +126,7 @@ export function TriageInbox() {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <p className="mr-auto text-sm text-ink-2">
-          {rows.length} open. Accepteer zet de waarde in de plek met het merkteken van beheer; het AI-advies is alleen een hulpmiddel.
+          {rows.length === alle.length ? `${alle.length} open.` : `${rows.length} van ${alle.length} open.`} Accepteer zet de waarde in de plek met het merkteken van beheer; het AI-advies is alleen een hulpmiddel.
           Bron &quot;mail (onbevestigd)&quot; komt van een ander adres dan dat van de plek: controleer het eerst bij de eigenaar.
           Bron &quot;ai-lezer&quot; is een tweede lezing van de website: het citaat staat letterlijk op de bronpagina, maar kijk
           of het over campers gaat. Bron &quot;google-review&quot; komt uit reviews van Google: minstens twee verschillende
@@ -103,9 +137,19 @@ export function TriageInbox() {
         <button className={secondary} onClick={evaluateAll} disabled={busy !== null || !updates.some((r) => r.ai_score === null)}>
           {busy === "alle" ? "Bezig…" : "AI-check voor alles zonder score"}
         </button>
-        <button className={secondary} onClick={reload}>Vernieuwen</button>
+        <button className={secondary} onClick={() => { reload(); void laadAdvies(); }}>Vernieuwen</button>
       </div>
-      <ErrorNote message={error ?? err} />
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter op advies en leeftijd">
+        <Chip pressed={filter === null} onClick={() => setFilter(null)}>Alle</Chip>
+        {ADVIES_KEUZE.map((a) => (
+          <Chip key={a} pressed={filter === a} onClick={() => setFilter(filter === a ? null : a)}>
+            {a}{adviezen ? ` (${alle.filter((r) => adviesVan(r)?.advies === a).length})` : ""}
+          </Chip>
+        ))}
+        <Chip pressed={oud} onClick={() => setOud(!oud)}>Ouder dan 7 dagen</Chip>
+        <p className="text-sm text-ink-2">Het advies is een volgorde, geen besluit. Jij beslist.</p>
+      </div>
+      <ErrorNote message={error ?? err ?? adviesFout} />
       {loading && !rows.length ? (
         <Loading />
       ) : !rows.length ? (
@@ -116,7 +160,7 @@ export function TriageInbox() {
             <thead className="border-b border-line">
               <tr>
                 <th className={th}>Plek</th><th className={th}>Bron</th><th className={th}>Veld</th><th className={th}>Oud</th><th className={th}>Nieuw</th>
-                <th className={th}>AI</th><th className={th}>Advies</th><th className={th}>Binnen</th><th className={th}><span className="sr-only">Acties</span></th>
+                <th className={th}>AI</th><th className={th}>Advies</th><th className={th}>Triage</th><th className={th}>Binnen</th><th className={th}><span className="sr-only">Acties</span></th>
               </tr>
             </thead>
             <tbody>
@@ -134,6 +178,17 @@ export function TriageInbox() {
                   </td>
                   <td className={td}><Badge tone={scoreTone(r.ai_score)}>{r.ai_score ?? "–"}</Badge></td>
                   <td className={`${td} max-w-xs text-ink-2`}>{r.ai_advice ?? ""}</td>
+                  <td className={`${td} max-w-xs`}>
+                    {adviesVan(r) ? (
+                      <>
+                        <Badge tone={ADVIES_TOON[adviesVan(r)!.advies] ?? "neutral"}>{adviesVan(r)!.advies}</Badge>
+                        <p className="mt-1 text-xs text-ink-2">{adviesVan(r)!.reden}</p>
+                        {adviesVan(r)!.bewijs && adviesVan(r)!.bewijs !== r.quote && <p className="mt-1 text-xs text-ink-2">&ldquo;{adviesVan(r)!.bewijs}&rdquo;</p>}
+                      </>
+                    ) : (
+                      <span className="text-muted">{adviezen ? "Geen advies" : "Laden"}</span>
+                    )}
+                  </td>
                   <td className={`${td} whitespace-nowrap text-muted`}>{when(r.created_at)}</td>
                   <td className={`${td} whitespace-nowrap`}>
                     <div className="flex gap-1.5">
