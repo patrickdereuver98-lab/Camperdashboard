@@ -2,7 +2,15 @@
 // Gevallen uit herlees-portie 4 (docs/data/herlees-portie-4-2026-12-12.md).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { citaatStukken, normaal, vertrekzinGelezen } from "../supabase/functions/pipeline/vertrekzin.ts";
+import {
+  bronAdres,
+  bronPagina,
+  citaatStukken,
+  normaal,
+  notitieKop,
+  vertrekzinGelezen,
+  zelfdePagina,
+} from "../supabase/functions/pipeline/vertrekzin.ts";
 
 test("normaal: kleine letters, leestekens en tags weg", () => {
   assert.equal(normaal("Vertrek: vóór 11.00 uur!"), "vertrek vóór 11 00 uur");
@@ -92,4 +100,45 @@ test("review 82: een notitie met '(bron: https://…)' van de kandidaat-lezer", 
 test("review 82: één stuk van een citaat volstaat (kopje anders opgemaakt)", () => {
   const note = "Vertrektijden voor campers: Op de dag van vertrek voor 11.00 uur";
   assert.equal(vertrekzinGelezen(note, ["<h4>Vertrek</h4><p>Op de dag van vertrek voor 11.00 uur</p>"]), true);
+});
+
+// Backlog 95: de pagina van de bronzin onthouden en later gericht opnieuw halen
+
+test("95: bronPagina geeft de eerste gelezen pagina met een citaat, niet de PDF zonder adres", () => {
+  const note = "Vertrektijd camping voor 11 uur · Aankomsttijd camping vanaf 13 uur";
+  const seen = [
+    { url: "https://camping.voorbeeld.nl/", html: "<p>Welkom op onze camping</p>" },
+    { url: null, html: "<p>Vertrektijd camping voor 11 uur</p>" },
+    { url: "https://camping.voorbeeld.nl/praktisch", html: "<li>Aankomsttijd camping vanaf 13 uur</li>" },
+  ];
+  assert.equal(bronPagina(note, seen), "https://camping.voorbeeld.nl/praktisch");
+  assert.equal(bronPagina(note, seen.slice(0, 2)), null, "alleen in de PDF: geen adres");
+  assert.equal(bronPagina("Volgens de gegevens op de website: vertrek uiterlijk 11:00", seen), null, "eigen zin is geen citaat");
+  assert.equal(bronPagina(null, seen), null);
+});
+
+test("95: bronAdres uit sources, alleen als het bij deze notitie hoort", () => {
+  const note = "Vertrek voor 11.00 uur. " + "Lange regel over de camping. ".repeat(6);
+  const sources = { vertrekzin_bron: { url: "https://camping.voorbeeld.nl/huisregels", notitie: notitieKop(note) } };
+  assert.equal(notitieKop(note).length, 120);
+  assert.equal(bronAdres(sources, note), "https://camping.voorbeeld.nl/huisregels");
+  // Beheer of een goedgekeurd voorstel veranderde de notitie: het adres hoort er niet meer bij
+  assert.equal(bronAdres(sources, "Vertrek voor 10.00 uur"), null);
+  // Geen http(s): negeren
+  assert.equal(bronAdres({ vertrekzin_bron: { url: "javascript:alert(1)", notitie: notitieKop(note) } }, note), null);
+  assert.equal(bronAdres(null, note), null);
+  assert.equal(bronAdres(sources, null), null);
+});
+
+test("95: bronAdres valt terug op '(bron: …)' van de kandidaat-lezer", () => {
+  const note = "Vertrek voor 11.00 uur (bron: https://camping.voorbeeld.nl/faq) · Aankomst vanaf 13.00 uur";
+  assert.equal(bronAdres({}, note), "https://camping.voorbeeld.nl/faq");
+});
+
+test("95: zelfdePagina negeert www, anker en slash aan het eind, maar niet het WordPress-paginanummer", () => {
+  assert.equal(zelfdePagina("https://www.camping.nl/huisregels/#vertrek", "https://camping.nl/huisregels"), true);
+  assert.equal(zelfdePagina("https://camping.nl/?page_id=21", "https://camping.nl/?page_id=22"), false);
+  assert.equal(zelfdePagina("https://camping.nl/info", "https://camping.nl/prijzen"), false);
+  assert.equal(zelfdePagina(null, "https://camping.nl/"), false);
+  assert.equal(zelfdePagina("geen adres", "https://camping.nl/"), false);
 });

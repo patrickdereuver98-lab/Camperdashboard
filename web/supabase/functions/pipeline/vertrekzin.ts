@@ -10,9 +10,14 @@
 // wis-voorstel zoals voorheen (de site zegt het niet meer, of de lezer leest de zin nu anders). Zonder controleerbaar
 // citaat (geen notitie, of alleen een eigen zin van de pipeline) weten we het niet: dan ook zoals voorheen.
 //
+// Backlog 95 (13 december 2026): leest een lezing de vertrekregel, dan onthouden we op welke pagina de bronzin stond
+// (`sources.vertrekzin_bron`, via `_vertrekzin_url`). Mist een latere lezing de zin, dan haalt de pipeline die pagina
+// gericht op. Staat de zin er niet meer, dan is dat tegenbewijs en komt het wis-voorstel zoals voor 82.
+//
 // Zuiver (geen netwerk, geen database), zodat `web/tests/vertrekzin.test.ts` het kan testen.
 
-import { toLines } from "./ai.ts";
+import { toLines, type SeenPage } from "./ai.ts";
+import { pageKey } from "./pages.ts";
 
 /** Notities die de pipeline zelf schrijft: die staan niet letterlijk op de site */
 const EIGEN_ZIN = /^(?:volgens de gegevens op de website|twee vertrektijden op de site)/i;
@@ -66,7 +71,49 @@ export function vertrekzinGelezen(timesNote: string | null | undefined, pages: s
   const citaten = citaatStukken(timesNote);
   if (!citaten.length) return null;
   const tekst = ` ${pages.map((p) => normaal(toLines(p).join(" "))).join(" ")} `;
-  // Eén stuk volstaat: een vals "gelezen" kost alleen een voorstel zoals voorheen, een vals "niet gelezen" verbergt er
-  // een (review 82: een kopje kan anders opgemaakt zijn dan het blok erna)
-  return citaten.some((stukken) => stukken.some((s) => tekst.includes(` ${s} `)));
+  return staatErin(citaten, tekst);
+}
+
+// Eén stuk volstaat: een vals "gelezen" kost alleen een voorstel zoals voorheen, een vals "niet gelezen" verbergt er
+// een (review 82: een kopje kan anders opgemaakt zijn dan het blok erna)
+const staatErin = (citaten: string[][], tekst: string) => citaten.some((stukken) => stukken.some((s) => tekst.includes(` ${s} `)));
+
+/** Zo lang is het stuk notitie dat bij de bron-URL wordt bewaard (gelijk aan `left(times_note, 120)` in apply_scrape) */
+export const NOTITIE_KOP = 120;
+export const notitieKop = (note: string) => Array.from(note).slice(0, NOTITIE_KOP).join("");
+
+/**
+ * 95: de eerste gelezen pagina (met adres) waar een citaat uit de notitie op staat, of null. Een PDF heeft hier geen
+ * adres (zie extractAll), dus dan ook null.
+ */
+export function bronPagina(timesNote: string | null | undefined, seen: SeenPage[]): string | null {
+  const citaten = citaatStukken(timesNote);
+  if (!citaten.length) return null;
+  for (const page of seen) {
+    if (!page.url || !/^https?:\/\//.test(page.url)) continue;
+    if (staatErin(citaten, ` ${normaal(toLines(page.html).join(" "))} `)) return page.url;
+  }
+  return null;
+}
+
+/**
+ * 95: het adres van de pagina met de bronzin van de huidige notitie. Eerst `sources.vertrekzin_bron`, maar alleen als
+ * die bij deze notitie hoort (Beheer of een goedgekeurd voorstel kan de notitie sindsdien veranderd hebben); anders
+ * het adres dat de kandidaat-lezer achter het citaat zet ("(bron: https://…)"). Onbekend: null.
+ */
+export function bronAdres(sources: unknown, timesNote: string | null | undefined): string | null {
+  if (!timesNote) return null;
+  const b = (sources as { vertrekzin_bron?: { url?: unknown; notitie?: unknown } } | null)?.vertrekzin_bron;
+  if (b && typeof b.url === "string" && /^https?:\/\//.test(b.url) && b.notitie === notitieKop(timesNote)) return b.url;
+  return /\(bron:\s*(https?:\/\/[^\s)]+)\)/i.exec(timesNote)?.[1] ?? null;
+}
+
+/** Zelfde pagina (zonder www, anker en zoekdeel, behalve een WordPress-paginanummer; zie pageKey) */
+export function zelfdePagina(a: string | null | undefined, b: string): boolean {
+  if (!a) return false;
+  try {
+    return pageKey(new URL(a)).replace(/\/$/, "") === pageKey(new URL(b)).replace(/\/$/, "");
+  } catch {
+    return false;
+  }
 }
