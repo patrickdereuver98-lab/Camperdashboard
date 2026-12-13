@@ -29,7 +29,7 @@
 | `camperplaats-lage-nieuwe-kade-arnhem` | visitarnhem.com | "AI-lezer: per24, afgewezen (vertrek: de extractor leest uit deze zin geen vertrekregel)" |
 | `glamping-woudhaven-uitgeest` | woudhaven.nl | "AI-lezer: vast 09:00" |
 
-### Zonder vertrekregel, `mogelijk_in_tekst` (10 van 27)
+### Zonder vertrekregel, `mogelijk_in_tekst` (10 van 26)
 
 | Plek | Website | Bewijs |
 |---|---|---|
@@ -40,9 +40,9 @@
 | `boheems-paradijs-holsloot` | boheemsparadijs.nl | "t zondag 14.00. Midweek maandag 13.00 tot vrijdag 11.00 Vroeger aankomen of later vertrekken kan altijd in overleg. * Voor kleinere groepen, die niet" |
 | `de-boterbloem-amerongen` | boterbloem.com | "om te weten: Aankomst op zondag is niet mogelijk. Vertrek is wel mogelijk, om 11:30 en 16:30 wordt uw caravan met de minitractor van het veld g" |
 | `camperplaats-de-zandberg-venray` | dezandberg.nl | "eekenden (Pinksteren, Pasen en Hemelvaart) is het vertrek voor 12:00 uur en aankomst na 12:00 uur Reserveren is mogelijk, maar h" |
-| `het-twiskerveld-twisk` | hettwiskerveld.nl | "gelijnd op camping)* / 3,00 Hond op bezoek / 1,10 Vertrek tussen [nummer] uur (in voor- en naseizoen) / 13,00 * Méérverbruik" |
 | `camping-de-haer-agelo` | campingdehaer.nl | "/ Pinksteren - 5 mei t/m 17 mei bewoond ** **Late check-out, gebruik van de plaats tot mogelijk tot 20:00 Excl. Stroom(0,65per KWH en TB 0,90p/p//p/n Alle prijzen zi" |
 | `landgoed-overbetuwe-heteren` | campingoverbetuwe.nl | "vering slagboompas € 25,00 retour) Aankomst vanaf 14.00 uur en vertrek tot 11.00 uur Vroege aankomst (vanaf 10.00 uur) € 7,50 Laat" |
+| `camping-rotandorp-noordwolde` | campingrotandorp.nl | "ag Alleen vertrekdag Bij dit arrangement mag u om 20:00 uur vertrekken / 1 Laat vertrek van 12:00 tot 20:00 uur / 1 Dekbedovert" |
 
 ### Zonder vertrekregel, `pdf_of_boeking` (10 van 10)
 
@@ -61,7 +61,7 @@
 
 **Zonder vertrekregel, `weinig_gelezen` (10 van 56)**: `camperplaats-begijntje-zundert` (pemenrecreatie.nl), `minicamping-koenders-aalten` (minicamping-koenders.nl), `camperplek-deldenerbroek-delden` (camperplekdeldenerbroek.nl), `de-stellophoeve-moergestel` (stellophoeve.nl), `passantenhaven-doesburg-doesburg` (bezoek-doesburg.nl), `oranjehof-dirksland` (oranjehof.nl), `svr-camping-hazehof-boijl` (hazehof.nl), `camperpark-turfstee-oude-pekela` (turfstee.nl), `huttopia-de-roos-beerze` (campingderoos.nl), `camping-zomerzicht-assen` (zomerzicht.nl).
 
-**Zonder vertrekregel, `zegt_niets` (10 van 580)**: `camping-polsmaten-nunspeet` (campingpolsmaten.nl), `camping-erve-de-weijenberg-voorst` (ervedeweijenberg.nl), `natuurcamping-eend-zelhem` (landgoedhetzand.nl), `t-veldehof-middelburg` (veldehof.nl), `camperplaats-hunebed-highway-emmen` (gemeente.emmen.nl), `t-hooge-laar-daarle` (hethoogelaar.nl), `jongerencamping-dennenoord-den-ham` (jongerencamping.nl), `mol-scharendijke` (kampeerboerderijmol.nl), `ullingse-bergen-sint-anthonis` (ullingsebergen.nl), `mini-camping-t-klinkertje-callantsoog` (camping-klinkertje.nl).
+**Zonder vertrekregel, `zegt_niets` (10 van 581)**: `camping-polsmaten-nunspeet` (campingpolsmaten.nl), `camping-erve-de-weijenberg-voorst` (ervedeweijenberg.nl), `natuurcamping-eend-zelhem` (landgoedhetzand.nl), `t-veldehof-middelburg` (veldehof.nl), `camperplaats-hunebed-highway-emmen` (gemeente.emmen.nl), `t-hooge-laar-daarle` (hethoogelaar.nl), `jongerencamping-dennenoord-den-ham` (jongerencamping.nl), `mol-scharendijke` (kampeerboerderijmol.nl), `ullingse-bergen-sint-anthonis` (ullingsebergen.nl), `mini-camping-t-klinkertje-callantsoog` (camping-klinkertje.nl).
 
 ## Zonder prijs: 950
 
@@ -88,7 +88,7 @@
 | `de-strokel-harderwijk` | campingdestrokel.nl | "AI-lezer: € 7.25, afgewezen (prijs: bedrag staat niet in het citaat)" |
 | `camping-de-ruige-hoogte-den-burg` | ruigehoogte.nl | "AI-lezer: € 32.5, afgewezen (prijs: bedrag staat niet in het citaat)" |
 
-### Zonder prijs, `mogelijk_in_tekst` (10 van 91)
+### Zonder prijs, `mogelijk_in_tekst` (10 van 87)
 
 | Plek | Website | Bewijs |
 |---|---|---|
@@ -97,13 +97,13 @@
 | `de-zandkant-biezenmortel` | zandkant.nl | "Royale campingplaats met stroomaansluiting 6 ampère, watertappunt en Wifi. / € 34,95" |
 | `de-witte-berg-oud-ootmarsum` | dewitteberg.nl | "Op dit moment betaal je € 0,65 per kWh wanneer je met je gebruik boven de 5 kWh per nacht uit komt." |
 | `camping-t-haantje-odoornerveen` | despelthoeve.nl | "€ 37,50 per nacht" |
-| `minicamping-de-houtwal-oldemarkt` | dehoutwal.nl | "Dit mag wanneer het om max 4 personen per plekje gaat en zij zich aanmelden. De kosten hiervan zijn €3,50- p.p. Bezoekers zijn welkom van 8.30 uur tot 22.30 uur. Gezien h" |
 | `natuurkampeerterrein-zegenoord-loenen` | goedkamp.nl | "Het verwerken van wijzigingen voorgaand aan het verblijf en korter dan 14 dagen voor de overeengekomen aankomstdatum wordt 12,50 euro in rekening gebracht, tenzij de wijz" |
 | `brockhausen-stokkum` | brockhausen.nl | "Kamperen € 3.50" |
 | `de-zeehoeve-harlingen` | zeehoeve.nl | "De kosten voor het annuleringsfonds kampeerplaatsen zijn € 7,50 vaste kosten en 6,8% van de huursom en bij accommodaties € 26,50 vaste kosten en 7,45% van de huursom, dit" |
 | `camping-d-hof-giethoorn` | campingdehof.nl | "€ 160,- per nacht" |
+| `camping-de-toffe-peer-ruinerwold` | detoffepeer.nl | "Omboekgarantie: Kun je toch niet op vakantie? Tot 14 dagen voor aankomst kun je je kampeerplek nog omboeken naar een nieuwe datum. (alleen geldig voor kamperen). tegen be" |
 
-### Zonder prijs, `andere_bedragen` (10 van 312)
+### Zonder prijs, `andere_bedragen` (10 van 316)
 
 | Plek | Website | Bewijs |
 |---|---|---|
@@ -129,7 +129,7 @@
 | `camping-bakkum-castricum` | campingbakkum.nl | "ia de ‘kies zelf de beste plaats’- button bij het online reserveren of neem contact op met de receptie. Neem even contact op me" |
 | `t-dekske-oerle` | campingtdekske.nl | "ontdekken op een rustig tempo. Tarieven Prijs en beschikbaarheid" |
 | `camping-klein-paradijs-chaam` | eldoradoparken.nl | "en met flexibele aankomst en/of vertrek? Dat kan! Boek nu eenvoudig en flexibel je kampeervakantie bij Camping Klein" |
-| `camping-hiddema-state-wergea` | hiddemastate.nl | "[e-mail] of bel [nummer] voor beschikbaarheid en tarieven. Camping Hiddema State ligt in Hempens, aan de" |
+| `camping-hiddema-state-wergea` | hiddemastate.nl | "Neem contact op via [e-mail] of bel [nummer] voor beschikbaarheid en tarieven. Camping Hiddema State ligt in Hempens, aan de" |
 | `strandcamping-groede-groede` | strandcampinggroede.nl | "en binnenkort in gebruik te nemen. Bekijk hier de beschikbaarheid van de nieuwe Comfort kampeerplaats XL met privésanitair. R" |
 | `camping-waddenzee-den-oever` | camping-waddenzee.nl | "ij ons zijn de Recron voorwaarden van toepassing. Download voorwaarden toeristisch verblijf Download voorwaarden seizoensplaatsen" |
 

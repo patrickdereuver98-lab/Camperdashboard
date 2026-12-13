@@ -70,18 +70,25 @@ export function paginas(tekst) {
   return Math.max(1, (String(tekst).match(/^### /gm) ?? []).length);
 }
 
+/** Elke regel geschoond (zonder e-mail of telefoon), de regelovergangen blijven staan. */
+const schoonRegels = (tekst) => String(tekst).split("\n").map((r) => schoon(r)).join("\n");
+
 /** De tekst zonder kopregels (`### <adres>`): een adres als .../huisregels is geen inhoud. */
 const inhoud = (tekst) => String(tekst).split("\n").filter((r) => !r.startsWith("### ")).join("\n");
 
-/** Een kort stuk tekst rond de eerste treffer die niet wordt uitgesloten, zonder e-mail of telefoon. */
-function rond(tekst, re, uitsluiten = null) {
+/**
+ * Een kort stuk tekst rond de eerste treffer die niet wordt uitgesloten, zonder e-mail of telefoon. Eerst schonen, dan
+ * knippen: een adres op de rand van het venster blijft anders half staan (review backlog 84).
+ */
+function rond(ruw, re, uitsluiten = null) {
+  const tekst = schoonRegels(ruw);
   const g = new RegExp(re.source, re.flags.includes("g") ? re.flags : `${re.flags}g`);
   for (const m of tekst.matchAll(g)) {
     const stuk = tekst.slice(Math.max(0, m.index - 50), m.index + m[0].length + 60);
     // De uitsluiting kijkt naar de zin rond de treffer ("Bezoekers worden geacht voor 23.00 uur te vertrekken").
     const zin = tekst.slice(Math.max(0, m.index - 80), m.index + m[0].length + 20).split(/[.!?\n]\s/).slice(-2).join(" ");
     if (uitsluiten && uitsluiten.test(zin)) continue;
-    return schoon(stuk).slice(0, 170);
+    return stuk.replace(/\s+/g, " ").trim().slice(0, 170);
   }
   return null;
 }
@@ -92,7 +99,11 @@ export function bedragen(tekst) {
   let ander = null;
   for (const regel of inhoud(tekst).split("\n")) {
     if (!BEDRAG.test(regel)) continue;
-    const hoogste = Math.max(...[...regel.matchAll(/(\d{1,3})(?:[.,](\d{1,2}))?/g)].map((m) => Number(`${m[1]}.${m[2] ?? 0}`)));
+    // Alleen de getallen die bij een euroteken of "euro" staan, niet jaartallen, ampère of huisnummers.
+    const hoogste = Math.max(0, ...[...regel.matchAll(new RegExp(BEDRAG.source, "gi"))].map((m) => {
+      const g = /(\d{1,3})(?:[.,](\d{1,2}))?/.exec(m[0]);
+      return g ? Number(`${g[1]}.${g[2] ?? 0}`) : 0;
+    }));
     const plaats = PLAATS.test(regel) && hoogste >= 8 && !/(?:seizoen|jaarplaats|week|toeristenbelasting|borg|ligplaats|langer)/i.test(regel);
     if (plaats || (NACHT.test(regel) && !ANDERS.test(regel))) nacht ??= regel;
     else ander ??= regel;
@@ -138,11 +149,14 @@ export function reden(veld, p) {
   if ((p.afgewezen_inbox ?? []).some((f) => velden.includes(f))) return { reden: "eerder_afgewezen", bewijs: null };
   const afgewezen = (p.afgewezen ?? []).find((a) => a.startsWith(veld === "vertrek" ? "vertrek:" : "prijs:")) ?? null;
   if (veld === "vertrek") {
-    if (AI_VERTREK.has(String(p.ai?.vertrekregel ?? ""))) return { reden: "ai_vond_het", bewijs: `AI-lezer: ${p.ai?.vertrekregel}${p.ai?.vertrektijd ? ` ${p.ai.vertrektijd}` : ""}${afgewezen ? `, afgewezen (${afgewezen})` : ""}` };
+    if (AI_VERTREK.has(String(p.ai?.vertrekregel ?? ""))) {
+      const tijd = /^\d{1,2}:\d{2}$/.test(String(p.ai?.vertrektijd ?? "")) ? ` ${p.ai?.vertrektijd}` : "";
+      return { reden: "ai_vond_het", bewijs: `AI-lezer: ${p.ai?.vertrekregel}${tijd}${afgewezen ? `, afgewezen (${schoon(afgewezen)})` : ""}` };
+    }
     const zin = rond(kern, VERTREK, NIET_VERTREK);
     if (zin) return { reden: "mogelijk_in_tekst", bewijs: zin };
   } else {
-    if (typeof p.ai?.nachtprijs === "number") return { reden: "ai_vond_het", bewijs: `AI-lezer: € ${p.ai.nachtprijs}${afgewezen ? `, afgewezen (${afgewezen})` : ""}` };
+    if (typeof p.ai?.nachtprijs === "number") return { reden: "ai_vond_het", bewijs: `AI-lezer: € ${p.ai.nachtprijs}${afgewezen ? `, afgewezen (${schoon(afgewezen)})` : ""}` };
     const b = bedragen(tekst);
     if (b.nacht) return { reden: "mogelijk_in_tekst", bewijs: schoon(b.nacht).slice(0, 170) };
     if (b.ander) return { reden: "andere_bedragen", bewijs: schoon(b.ander).slice(0, 170) };

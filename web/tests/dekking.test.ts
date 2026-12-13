@@ -76,6 +76,32 @@ test("één gelezen pagina zonder treffer is weinig_gelezen, meer pagina's zegt_
   assert.equal(paginas("tekst zonder kopregel"), 1);
 });
 
+test("geen e-mailadres of telefoonnummer in het bewijs, ook niet op de rand van het venster", () => {
+  const vulling = "x".repeat(45);
+  for (const t of [
+    `Mail ons via jan.devries@camping-voorbeeld.nl ${vulling} Vertrek voor 11.00 uur.`,
+    `Vertrek voor 11.00 uur. ${"y".repeat(50)} bel 0612345678 voor vragen`,
+  ]) {
+    const r = reden("vertrek", { ...basis, tekst: tweePaginas(t) });
+    assert.equal(r.reden, "mogelijk_in_tekst");
+    assert.doesNotMatch(String(r.bewijs), /@|devries|camping-vo|0612|345678/, String(r.bewijs));
+  }
+  // Iets anders dan een tijd van de AI-lezer komt niet in het bewijs
+  const ai = reden("vertrek", { ...basis, tekst: tweePaginas("Welkom."), ai: { vertrekregel: "vast", vertrektijd: "bel 0612345678" } });
+  assert.doesNotMatch(String(ai.bewijs), /0612/);
+});
+
+test("alleen huurverblijven gaat voor op de rest; een nagelopen camping niet", () => {
+  const huur = "Lodges, chalets en safaritenten. No pitches for tents or campers. Vertrek voor 10.00 uur.";
+  assert.equal(reden("vertrek", { ...basis, tekst: tweePaginas(huur) }).reden, "alleen_huur");
+  assert.equal(reden("vertrek", { ...basis, slug: "de-tureluur-bladel", tekst: tweePaginas(huur) }).reden, "mogelijk_in_tekst");
+});
+
+test("een getal zonder euroteken (ampère, jaartal) maakt van een toeslag geen nachtprijs", () => {
+  assert.equal(reden("prijs", { ...basis, tekst: tweePaginas("Camperplaats stroom 16 ampère € 2,50") }).reden, "andere_bedragen");
+  assert.equal(reden("prijs", { ...basis, tekst: tweePaginas("Kampeerplaats met stroom, nummer 2027: € 2,50") }).reden, "andere_bedragen");
+});
+
 test("bedragen kiest eerst een nachtprijs, anders het eerste andere bedrag", () => {
   assert.deepEqual(bedragen("Hond € 2,00\nKampeerplaats € 24,50 per nacht"), { nacht: "Kampeerplaats € 24,50 per nacht", ander: "Hond € 2,00" });
   assert.deepEqual(bedragen("Geen bedragen hier"), { nacht: null, ander: null });
