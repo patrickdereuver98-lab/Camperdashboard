@@ -512,6 +512,13 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   een verkeerd getypt adres. Op `/melden` staat "Laatste update" bovenaan, zoals op de andere juridische pagina's.
   Test `tests/tekst-ronde-34b.test.ts`, e2e `place.spec.ts` aangepast. Live toepassen na samenvoegen; de FAQ is
   daarna binnen enkele uren zichtbaar (cache `hours`). 🟡
+- Lock-volgorde bij goedkeuren (backlog 91, 13 december): `admin_apply_update` lockt nu eerst de plek en daarna de
+  voorstelrijen van de groep (op `id`), en controleert daarna de status opnieuw, net als `apply_scrape` en
+  `admin_take_submission` (eerst `places`). Vooraf gemeten: `pg_stat_database.deadlocks` = 0 sinds 2 oktober en geen
+  deadlock in de Postgres-logs van 24 uur; het is dus nooit gebeurd. Migratie
+  `20261213160000_goedkeuren_lockvolgorde.sql` (alleen deze functie, geen data), herbouwtest
+  `26_goedkeuren_lockvolgorde` met een tweede sessie via `dblink` (faalt op de oude functie). Live toepassen na
+  samenvoegen. 🟡
 - A2 Statusbalk (sprintplan, 8 december): vijf lampjes bovenin het Overzicht (site, laatste lezing, back-up, deploy,
   fouten in 24 uur), groen, oranje, rood of grijs, altijd met reden; zonder bron grijs "Geen gegevens". Regels en
   termijnen in `web/src/lib/admin-status.ts` (lezing 24/48 uur zoals de bewaking, back-up wekelijks: 8/15 dagen, site
