@@ -6,6 +6,10 @@
 //
 //   node web/scripts/alleen-huur.mjs            tabel met de gemelde gepubliceerde plekken
 //   node web/scripts/alleen-huur.mjs --concept  ook de concepten
+//
+// Nagelopen plekken (backlog 67d, verslag docs/data/alleen-huur-2026-12-13.md) staan in NAGELOPEN en worden niet
+// opnieuw gemeld: een camping met een eigen kampeerpagina nooit, een plek zonder kampeerplaats alleen zolang de
+// vertrekregel leeg is (komt er toch een tijd terug, dan meldt de controle hem weer).
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { schoon } from "../src/lib/triage-advies.mjs";
@@ -20,6 +24,40 @@ const STERK = /(?:kampeerplaats|kampeerplek|camping ?plaats|camperplaats|camperp
 const BREED = /(?:kampeer|kamperen|\bcampers?\b|\bcaravans?\b|(?<!luxe )\btent(?:en)?\b|vouwwagen)/g;
 // Een zin die kampeerplaatsen uitsluit ("No pitches for tents or campers").
 const NEE = /(?:no pitches|geen (?:kampeer|camper|staan)plaatsen|geen plaatsen voor (?:tenten|caravans|campers)|uitsluitend (?:onze )?(?:safaritenten|lodges|chalets|vakantiehuizen|accommodaties))/;
+
+/**
+ * Besluiten uit de naloopronde van 13 december 2026 (backlog 67d). "camping": er zijn kampeer- of camperplaatsen, de
+ * bewaarde tekst ging over iets anders; bron is de kampeerpagina. "geen-kampeerplaats": de tijd is leeggemaakt.
+ * @type {Record<string, { besluit: "camping" | "geen-kampeerplaats", bron: string }>}
+ */
+export const NAGELOPEN = {
+  "de-kreitsberg-zeeland": { besluit: "camping", bron: "https://www.dekreitsberg.nl/nl/boerderijcamping/" },
+  "de-tureluur-bladel": { besluit: "camping", bron: "https://www.detureluur.com/minicamping/" },
+  "erve-raewyck-radewijk": { besluit: "camping", bron: "https://www.raewyck.nl/huren/kamperen/" },
+  "het-zonnige-veld-heiloo": { besluit: "camping", bron: "https://hetzonnigeveld.nl/tarieven-camping/" },
+  "landgoed-wilgenheerd-ulrum": { besluit: "camping", bron: "https://www.wilgenheerd.nl/logeren-op-de-camping/" },
+  "natuurkampeerterrein-gloeiend-groen-gassel": { besluit: "camping", bron: "https://www.gloeiend-groen.nl/natuurkampeerterrein/" },
+  "camping-vis-west-terschelling": { besluit: "geen-kampeerplaats", bron: "https://dehaanvakantie.nl/index.php/parken-terschelling/camping-vis-formerum" },
+  "campland-arcen-arcen": { besluit: "geen-kampeerplaats", bron: "https://campland.nl/accommodaties/" },
+  "de-akker-ommeren": { besluit: "geen-kampeerplaats", bron: "https://www.bbdeakker.nl/" },
+  "de-pindabult-nijverdal": { besluit: "geen-kampeerplaats", bron: "https://www.reggegroep.nl/index.php/verhuur/blokhut-t-iemenschoer" },
+  "de-roerdomp-oost-west-en-middelbeers": { besluit: "geen-kampeerplaats", bron: "https://www.deroerdomp.nl/veel-gestelde-vragen/" },
+  "schreiershoek-dokkum": { besluit: "geen-kampeerplaats", bron: "https://www.schreiershoek.nl/veelgestelde-vragen/" },
+  "vakantiepark-mooi-oavelt-havelte": { besluit: "geen-kampeerplaats", bron: "https://www.mooioavelt.nl/jaarplaats/" },
+  "waterpark-langelille-langelille": { besluit: "geen-kampeerplaats", bron: "https://www.waterparklangelille.nl/" },
+  "waterpark-langelille-langelille-2": { besluit: "geen-kampeerplaats", bron: "https://www.dormio.nl/resorts-hotels/dormio-waterpark-langelille" },
+};
+
+/**
+ * Of een gemelde plek al nagelopen is en dus niet opnieuw gemeld hoeft te worden.
+ * @param {string} slug
+ * @param {string | null | undefined} vertrekregel waarde van places.departure
+ */
+export function alNagelopen(slug, vertrekregel) {
+  const n = Object.hasOwn(NAGELOPEN, slug) ? NAGELOPEN[slug] : undefined;
+  if (!n) return false;
+  return n.besluit === "camping" || !vertrekregel;
+}
 
 const tel = (re, t) => (t.match(re) ?? []).length;
 
@@ -63,8 +101,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const rijen = sql(`select p.slug, p.status, p.kind, p.departure, p.checkout_until::text as vertrek, t.text as tekst
     from public.places p join private.page_texts t on t.place_id = p.id
     where p.merged_into is null and p.status in ${status} order by p.slug`);
-  const gemeld = rijen.map((r) => ({ ...r, ...huurSignaal(r.tekst) })).filter((r) => r.melden);
-  console.log(`Gelezen: ${rijen.length} plekken met bewaarde tekst; gemeld: ${gemeld.length} (nakijken, niets gewijzigd)\n`);
+  const signaal = rijen.map((r) => ({ ...r, ...huurSignaal(r.tekst) })).filter((r) => r.melden);
+  const gemeld = signaal.filter((r) => !alNagelopen(r.slug, r.departure));
+  console.log(`Gelezen: ${rijen.length} plekken met bewaarde tekst; gemeld: ${gemeld.length} (nakijken, niets gewijzigd); al nagelopen: ${signaal.length - gemeld.length}\n`);
   console.log("| Plek | Status | Soort | Vertrek | Huur / sterk / breed | Reden | Bewijs |\n|---|---|---|---|---|---|---|");
   for (const r of gemeld) {
     const b = r.bewijs ? `"${r.bewijs.slice(0, 160).replace(/\|/g, "/")}"` : "";

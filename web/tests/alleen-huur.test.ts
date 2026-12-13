@@ -2,7 +2,7 @@
 // camping of camperplaats. De teksten zijn nagebouwd op de gevallen uit steekproef ronde 5 en 6.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { huurSignaal } from "../scripts/alleen-huur.mjs";
+import { huurSignaal, alNagelopen, NAGELOPEN } from "../scripts/alleen-huur.mjs";
 
 test("een park met alleen safaritenten en 'no pitches' wordt gemeld, met de zin als bewijs", () => {
   const r = huurSignaal("Een mooie zorgcamping met luxe safaritenten. No pitches for tents or campers. Huisregels safaritenten.");
@@ -53,4 +53,23 @@ test("de andere uitsluitingen melden; net onder de drempels niet", () => {
   assert.equal(huurSignaal("Er zijn geen plaatsen voor campers.").melden, true);
   assert.equal(huurSignaal("Lodges en chalets.").melden, false); // twee huurwoorden
   assert.equal(huurSignaal("Lodges, chalets en een B&B. Neem je tent of caravan mee.").melden, false); // breed 2
+});
+
+test("nagelopen (67d): een camping met kampeerpagina wordt niet meer gemeld, ook met een tijd", () => {
+  assert.equal(alNagelopen("erve-raewyck-radewijk", "vast"), true);
+  assert.equal(alNagelopen("de-kreitsberg-zeeland", null), true);
+});
+
+test("nagelopen (67d): een plek zonder kampeerplaats blijft stil zolang de tijd leeg is, en meldt weer als hij terugkomt", () => {
+  assert.equal(alNagelopen("campland-arcen-arcen", null), true);
+  assert.equal(alNagelopen("campland-arcen-arcen", undefined), true);
+  assert.equal(alNagelopen("campland-arcen-arcen", ""), true);
+  assert.equal(alNagelopen("campland-arcen-arcen", "vast"), false);
+});
+
+test("nagelopen (67d): een onbekende slug of een naam uit het prototype telt niet als nagelopen", () => {
+  assert.equal(alNagelopen("onbekende-plek", null), false);
+  assert.equal(alNagelopen("toString", null), false);
+  assert.equal(Object.keys(NAGELOPEN).length, 15);
+  for (const n of Object.values(NAGELOPEN)) assert.match(n.bron, /^https:\/\//);
 });
