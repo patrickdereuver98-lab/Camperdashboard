@@ -49,8 +49,8 @@ test("wel plekken, maar de dichtste is meer dan 30 minuten: voorstel voor een pl
     const nearest = Math.min(...powered.map((q) => distanceKm(p, q)));
     return nearest > 1 && nearest < 20;
   });
-  expect(start, "een plek zonder stroom met een plek met stroom op 1 tot 20 km").toBeTruthy();
-  await context.setGeolocation({ latitude: start!.lat, longitude: start!.lng });
+  if (!start) throw new Error("geen plek zonder stroom met een plek met stroom op 1 tot 20 km");
+  await context.setGeolocation({ latitude: start.lat, longitude: start.lng });
   await page.route("**/api/distances**", async (route) => {
     const n = new URL(route.request().url()).searchParams.get("p")!.split(";").length - 1;
     const durationsS = Array.from({ length: n }, () => 45 * 60);

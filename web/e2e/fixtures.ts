@@ -54,10 +54,16 @@ export { expect };
  * dezelfde URL uit de edge-cache komen.
  */
 export async function expectEdgeCache(request: APIRequestContext, path: string, res: APIResponse) {
-  if (!process.env.E2E_BASE_URL) return expect(res.headers()["cache-control"]).toContain("s-maxage=");
+  if (!process.env.E2E_BASE_URL) {
+    expect(res.headers()["cache-control"]).toContain("s-maxage=");
+    return;
+  }
   expect(res.headers()["cache-control"]).toMatch(/\bpublic\b/);
-  const again = await request.get(path);
-  expect(again.headers()["x-vercel-cache"], `${path} komt de tweede keer uit de edge-cache`).toMatch(/^(HIT|STALE)$/);
+  // Een koude URL kan de tweede keer nog MISS zijn (de cache vult zich net, of een andere edge-node): kort opnieuw vragen.
+  // Gaat uit van Vercel (`x-vercel-cache`); een andere host achter E2E_BASE_URL heeft die header niet.
+  await expect
+    .poll(async () => (await request.get(path)).headers()["x-vercel-cache"], { message: `${path} komt uit de edge-cache`, timeout: 10_000 })
+    .toMatch(/^(HIT|STALE)$/);
 }
 
 /**
