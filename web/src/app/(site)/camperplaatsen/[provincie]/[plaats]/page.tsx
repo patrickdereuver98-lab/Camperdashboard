@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getLastUpdate, getSummaries } from "@/lib/places";
+import { getLastUpdate, getSummaries, getSummariesSourced } from "@/lib/places";
+import { NietInSnapshotError } from "@/lib/fallback";
 import { searchHref } from "@/lib/search";
 import { PROVINCES } from "@/lib/types";
 import { formatDate } from "@/lib/format";
-import { SITE_URL } from "@/lib/env";
+import { OFFLINE_BUILD, SITE_URL } from "@/lib/env";
 import {
   areaIntro,
   areaPath,
@@ -45,8 +46,10 @@ async function load(params: PageProps<"/camperplaatsen/[provincie]/[plaats]">["p
   const { provincie, plaats } = await params;
   const prov = provinceFromSlug(provincie);
   if (!prov) return undefined;
-  const all = await getSummaries();
+  const { value: all, fromSnapshot } = await getSummariesSourced();
   const area = findArea(all, prov, plaats);
+  // Bij een storing bewijst "niet in de snapshot" niet dat de plaats niet bestaat: liever een fout dan een 404 (backlog 86)
+  if (!area && fromSnapshot && !OFFLINE_BUILD) throw new NietInSnapshotError(`plaats ${plaats}`);
   return area ? { prov, area, all } : undefined;
 }
 
