@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getLastUpdate, getSummaries } from "@/lib/places";
 import { searchHref } from "@/lib/search";
 import { PROVINCES } from "@/lib/types";
-import { eur, formatDate } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { SITE_URL } from "@/lib/env";
 import {
   areaIntro,
@@ -50,16 +50,14 @@ export default async function ProvincePage({ params }: PageProps<"/camperplaatse
   const [all, updatedAt] = await Promise.all([getSummaries(), getLastUpdate()]);
   const places = all.filter((p) => p.province === prov);
   const c = countsOf(places);
-  const priced = places.filter((p) => p.priceEur !== undefined && p.priceEur > 0).map((p) => p.priceEur!);
-  const avg = priced.length ? priced.reduce((a, b) => a + b, 0) / priced.length : null;
   const ranked = rankForLanding(places);
   const shown = ranked.slice(0, SHOWN);
   const areas = areasIn(all, prov);
   const islands = areas.filter((a) => a.kind === "eiland" && indexableArea(a.places));
   const towns = areas.filter((a) => a.kind === "plaats").sort((a, b) => a.name.localeCompare(b.name, "nl"));
   const groups = (Object.keys(DEPARTURE_SEO) as SeoDeparture[]).filter((g) => inGroup(places, g).length > 0);
-  const intro = areaIntro(`in ${prov}`, c);
-  if (avg) intro.push(`Een nacht kost gemiddeld ${eur(avg)}, zonder toeslagen. Die staan per plek.`);
+  // Alleen het aantal plekken (Patrick, 13 december): geen vertrektijd- of prijszinnen in de inleiding
+  const intro = areaIntro(`in ${prov}`, { ...c, free: 0, vrij: 0, uitslapers: 0, unknownDeparture: 0 });
 
   return (
     <div className="mx-auto max-w-6xl px-3 min-[360px]:px-4 pt-6 pb-10 sm:px-6">
