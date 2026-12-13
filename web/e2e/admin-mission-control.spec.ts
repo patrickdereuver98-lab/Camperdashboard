@@ -125,6 +125,27 @@ test.describe("beheer: Mission Control", () => {
     await expect(row).toBeVisible();
   });
 
+  test("Triage Inbox filtert op plekstatus via de database en toont de aantallen", async ({ page }) => {
+    const urls: string[] = [];
+    await page.route(`${SUPABASE}/rest/v1/updates_queue**`, (r) => {
+      const url = r.request().url();
+      if (r.request().method() === "HEAD") return r.fulfill({ status: 200, headers: { "content-range": `*/${url.includes("places.status=eq.draft") ? 47 : url.includes("places.status=eq.hidden") ? 4 : 601}`, "access-control-expose-headers": "content-range" }, body: "" });
+      urls.push(url);
+      return r.fulfill({ json: UPDATES });
+    });
+    await page.goto("/admin/mission-control");
+    const groep = page.getByRole("group", { name: "Filter op plekstatus" });
+    await expect(groep.getByRole("button", { name: "gepubliceerd (601)" })).toBeVisible();
+    await expect(groep.getByRole("button", { name: "concept (47)" })).toBeVisible();
+    await expect(groep.getByRole("button", { name: "verborgen (4)" })).toBeVisible();
+    // standaard blijft het zoals het was: alles, zonder filter op de plek
+    expect(urls.some((u) => u.includes("places.status"))).toBe(false);
+    await groep.getByRole("button", { name: /^concept/ }).click();
+    await expect.poll(() => urls.some((u) => u.includes("places.status=eq.draft"))).toBe(true);
+    await groep.getByRole("button", { name: "Alle plekken" }).click();
+    await expect(groep.getByRole("button", { name: "Alle plekken" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   test("Kandidaten: nieuw toont de publicatie met kaart en afstand, en een besluit zet de status", async ({ page }) => {
     const patches: string[] = [];
     page.on("request", (req) => {
