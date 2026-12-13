@@ -43,3 +43,8 @@ pipowagen en pods, zonder kampeerplaatsen. Het lijkt dus een verhuurpark. Opties
 3. Zo laten tot een volgende lezing. De 12:00 blijft dan zichtbaar zonder bron.
 
 Aanbeveling: optie 1, want er is geen camperplek om een tijd voor te geven. Niets aangepast tot Patrick kiest.
+
+**Achteraf (13 december, T4, [verslag](twee-tijden-2026-12-13.md)):** otterberg.nl heeft wel kampeerplaatsen voor
+campers (menu "Kamperen", pagina `/kampeerplaatsen/`: "Inchecken vanaf 14.00 uur Uitchecken vóór 12.00 uur"). De 12:00
+klopt; de plek blijft gepubliceerd en de notitie is nu de kampeerzin. De andere drie open plekken hierboven zijn ook
+beslist.
