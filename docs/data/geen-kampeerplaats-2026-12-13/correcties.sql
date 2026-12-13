@@ -12,8 +12,10 @@
 -- niet terug op gepubliceerd zet. Geen ander veld gewijzigd; geen vertrekregel of vertrekcontrole geraakt.
 -- Back-up: private.b67e_geen_kampeerplaats_20261213 (mag weg na 13 maart 2027).
 -- EENMALIG uitgevoerd op 13 december 2026; niet opnieuw draaien. Terugzetten (alle vier, of met een extra slug-filter):
+--   begin; set local vrijstaan.bron = 'beheer';
 --   update public.places p set status_locked = b.status_locked, status = b.status
 --   from private.b67e_geen_kampeerplaats_20261213 b where p.id = b.id;
+--   commit;
 --   (met status_locked = false rekent places_before_write de status bij die update zelf opnieuw uit)
 -- Wilgenheerd: in januari 2028 de website opnieuw lezen; is de camping weer open, dan zo terugzetten.
 begin;

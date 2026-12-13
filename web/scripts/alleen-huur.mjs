@@ -131,7 +131,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   }
   // Backlog 67e: nagelopen plekken die niet online horen maar toch gepubliceerd staan (los van de bewaarde tekst).
   const slugs = Object.keys(NAGELOPEN).map((s) => `'${s.replace(/'/g, "''")}'`).join(",");
-  const online = sql(`select slug, status_locked from public.places where status = 'published' and slug in (${slugs}) order by slug`);
+  const online = sql(`select slug from public.places where status = 'published' and slug in (${slugs}) order by slug`);
   const fout = online.filter((r) => hoortNietOnline(r.slug, new Date().getFullYear()));
   console.log(`\nNagelopen en niet voor online, toch gepubliceerd: ${fout.length}${fout.length ? " (zet terug op concept met status_locked)" : ""}`);
   for (const r of fout) console.log(`- \`${r.slug}\` (${NAGELOPEN[r.slug].besluit}${NAGELOPEN[r.slug].dicht ? `, dicht in ${NAGELOPEN[r.slug].dicht}` : ""})`);
