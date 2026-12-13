@@ -1,0 +1,73 @@
+#!/usr/bin/env node
+// Controle "alleen huurverblijven" (backlog 67c). Steekproef ronde 5 en 6 vonden plekken zonder kampeer- of
+// camperplaats (Schuttenbelt, De Ruif, De Tovertuin, Residence de Eese): de tijd die we toonden hoorde bij lodges of
+// safaritenten. Dit script leest de bewaarde paginatekst (private.page_texts) van gepubliceerde plekken en meldt de
+// plekken waar de tekst alleen over huurverblijven gaat. Alleen lezen: het wijzigt niets; elke melding is "nakijken".
+//
+//   node web/scripts/alleen-huur.mjs            tabel met de gemelde gepubliceerde plekken
+//   node web/scripts/alleen-huur.mjs --concept  ook de concepten
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { schoon } from "../src/lib/triage-advies.mjs";
+
+// Woorden voor een huurverblijf. "kamers" en "accommodaties" tellen mee: een camping met kampeerplaatsen noemt die
+// daarnaast bijna altijd zelf (zie STERK).
+const HUUR = /\b(?:lodges?|chalets?|vakantiehuis(?:je|jes|en)?|vakantiewoning(?:en)?|bungalows?|safaritent(?:en)?|glamping(?:tent(?:en)?)?|tenthuisje?s?|stacaravans?|appartement(?:en)?|groepsaccommodaties?|huuraccommodaties?|verhuuraccommodaties?|boshuisje?s?|blokhut(?:ten)?|pipowagens?|tiny ?houses?|b&b|bed (?:&|and|en) breakfast|luxe tent(?:en)?|accommodaties?|kamers?)\b/g;
+// Een woord dat een plaats voor een eigen kampeermiddel noemt. Eén zo'n woord is genoeg om niet te melden.
+const STERK = /(?:kampeerplaats|kampeerplek|camping ?plaats|camperplaats|camperplek|camperstaanplaats|staanplaats|toeristische plaats|kampeerveld|trekkersveld|camperparkeerplaats|\bpitch|stellpl[aä]tz)/g;
+// Breder: kamperen, caravan, camper, tent. Komt ook voor in huisregels van een park zonder kampeerplaatsen ("geen tent
+// naast de accommodatie"), dus één keer telt niet. "Luxe tenten" zijn huurverblijven en tellen hier niet.
+const BREED = /(?:kampeer|kamperen|\bcampers?\b|\bcaravans?\b|(?<!luxe )\btent(?:en)?\b|vouwwagen)/g;
+// Een zin die kampeerplaatsen uitsluit ("No pitches for tents or campers").
+const NEE = /(?:no pitches|geen (?:kampeer|camper|staan)plaatsen|geen plaatsen voor (?:tenten|caravans|campers)|uitsluitend (?:onze )?(?:safaritenten|lodges|chalets|vakantiehuizen|accommodaties))/;
+
+const tel = (re, t) => (t.match(re) ?? []).length;
+
+// Het bewijs komt uit de al geschoonde tekst (zonder e-mail en telefoon), zodat een adres op de rand van het
+// venster niet half blijft staan.
+function stuk(t, i, n) {
+  return t.slice(Math.max(0, i - 80), i + n + 80).replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Meldt of een paginatekst alleen over huurverblijven gaat. Voorzichtig: een melding is een reden om na te kijken,
+ * geen besluit.
+ * @param {string | null | undefined} tekst
+ * @returns {{ melden: boolean, reden: string, huur: number, sterk: number, breed: number, bewijs: string | null }}
+ */
+export function huurSignaal(tekst) {
+  const t = schoon(String(tekst ?? "")).toLowerCase();
+  const huur = tel(HUUR, t);
+  const sterk = tel(STERK, t);
+  const breed = tel(BREED, t);
+  const nee = NEE.exec(t);
+  // "Wij reserveren geen camperplaatsen" bij een camperplaats met tientallen keren "camperplaats" is geen uitsluiting.
+  if (nee && sterk <= 2) {
+    return { melden: true, reden: "de tekst sluit kampeerplaatsen uit", huur, sterk, breed, bewijs: stuk(t, nee.index, nee[0].length) };
+  }
+  if (huur >= 3 && sterk === 0 && breed <= 1) {
+    HUUR.lastIndex = 0;
+    const m = HUUR.exec(t);
+    return { melden: true, reden: "alleen huurverblijven, geen kampeer- of camperplaats genoemd", huur, sterk, breed, bewijs: m ? stuk(t, m.index, m[0].length) : null };
+  }
+  return { melden: false, reden: "", huur, sterk, breed, bewijs: null };
+}
+
+function sql(q) {
+  const sh = fileURLToPath(new URL("./sql.sh", import.meta.url));
+  return JSON.parse(execFileSync(sh, [q], { encoding: "utf8", maxBuffer: 512 * 1024 * 1024 }));
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const status = process.argv.includes("--concept") ? "('published','draft')" : "('published')";
+  const rijen = sql(`select p.slug, p.status, p.kind, p.departure, p.checkout_until::text as vertrek, t.text as tekst
+    from public.places p join private.page_texts t on t.place_id = p.id
+    where p.merged_into is null and p.status in ${status} order by p.slug`);
+  const gemeld = rijen.map((r) => ({ ...r, ...huurSignaal(r.tekst) })).filter((r) => r.melden);
+  console.log(`Gelezen: ${rijen.length} plekken met bewaarde tekst; gemeld: ${gemeld.length} (nakijken, niets gewijzigd)\n`);
+  console.log("| Plek | Status | Soort | Vertrek | Huur / sterk / breed | Reden | Bewijs |\n|---|---|---|---|---|---|---|");
+  for (const r of gemeld) {
+    const b = r.bewijs ? `"${r.bewijs.slice(0, 160).replace(/\|/g, "/")}"` : "";
+    console.log(`| \`${r.slug}\` | ${r.status} | ${r.kind ?? ""} | ${r.vertrek ?? r.departure ?? "leeg"} | ${r.huur} / ${r.sterk} / ${r.breed} | ${r.reden} | ${b} |`);
+  }
+}
