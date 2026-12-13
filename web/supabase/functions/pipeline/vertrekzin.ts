@@ -83,17 +83,39 @@ export const NOTITIE_KOP = 120;
 export const notitieKop = (note: string) => Array.from(note).slice(0, NOTITIE_KOP).join("");
 
 /**
- * 95: de eerste gelezen pagina (met adres) waar een citaat uit de notitie op staat, of null. Een PDF heeft hier geen
- * adres (zie extractAll), dus dan ook null.
+ * 95: de gelezen pagina (met adres) waar de meeste stukken van de citaten op staan, of null. Hier is een vals adres de
+ * dure fout (review 95): een kopje als "Vertrektijden voor campers" kan ook in het menu van de startpagina staan, en
+ * dan zou een latere lezing zonder de huisregels toch "gelezen" lijken. Daarom de pagina met de meeste stukken, en
+ * null bij een gelijke stand. Een PDF heeft hier geen adres (zie extractAll), dus dan ook null.
  */
 export function bronPagina(timesNote: string | null | undefined, seen: SeenPage[]): string | null {
-  const citaten = citaatStukken(timesNote);
-  if (!citaten.length) return null;
+  const stukken = citaatStukken(timesNote).flat();
+  if (!stukken.length) return null;
+  let best: string | null = null;
+  let max = 0;
+  let gelijk = false;
   for (const page of seen) {
     if (!page.url || !/^https?:\/\//.test(page.url)) continue;
-    if (staatErin(citaten, ` ${normaal(toLines(page.html).join(" "))} `)) return page.url;
+    const tekst = ` ${normaal(toLines(page.html).join(" "))} `;
+    const n = stukken.filter((s) => tekst.includes(` ${s} `)).length;
+    if (n > max) [best, max, gelijk] = [page.url, n, false];
+    else if (n && n === max && !zelfdePagina(page.url, best!)) gelijk = true;
   }
-  return null;
+  return gelijk ? null : best;
+}
+
+/** Zo veel tekst moet een gericht opgehaalde pagina hebben om als gelezen te tellen (geen cookiemuur of lege schil) */
+export const MIN_TEKST = 300;
+
+/**
+ * 95: telt een gericht opgehaalde bronpagina als gelezen? Niet als hij bijna geen tekst heeft (cookiemuur,
+ * controlepagina, JavaScript-schil) of gelijk is aan een pagina die al gelezen is (een zachte 404 die naar de
+ * startpagina doorstuurt). Dan is het geen tegenbewijs en blijft de vlag van 82.
+ */
+export function bruikbareBron(html: string, seen: SeenPage[]): boolean {
+  const tekst = normaal(toLines(html).join(" "));
+  if (tekst.length < MIN_TEKST) return false;
+  return !seen.some((p) => normaal(toLines(p.html).join(" ")) === tekst);
 }
 
 /**

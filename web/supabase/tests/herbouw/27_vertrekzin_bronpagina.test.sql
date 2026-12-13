@@ -69,5 +69,32 @@ do $$ declare p public.places; begin
   assert p.status = 'published', format('plek niet meer gepubliceerd (%s)', p.status);
 end $$;
 
+-- 5. Adres langer dan 500 tekens: niet bewaard (afkappen maakt het kapot)
+select public.apply_scrape('00000000-0000-4000-8000-000000000953',
+  jsonb_build_object('_parser', '51', 'price_eur', 20, 'departure', 'vast', 'checkout_until', '12:00',
+    'times_note', 'Vertrek voor 12 uur', '_vertrekzin_url', 'https://zonder.voorbeeld.nl/' || repeat('a', 480)));
+do $$ declare p public.places; begin
+  select * into p from public.places where slug = 'bronpagina-zonder';
+  assert not (p.sources ? 'vertrekzin_bron'), 'te lang adres toch bewaard';
+end $$;
+
+-- 6. Regel blijft staan (lezing zonder vertrekregel) met een andere notitie: geen adres, regel en notitie ongewijzigd
+select public.apply_scrape('00000000-0000-4000-8000-000000000953',
+  '{"_parser": "51", "price_eur": 20, "times_note": "Aankomst vanaf 14 uur", "_vertrekzin_url": "https://zonder.voorbeeld.nl/a"}'::jsonb);
+do $$ declare p public.places; begin
+  select * into p from public.places where slug = 'bronpagina-zonder';
+  assert p.departure = 'vast' and p.times_note = 'Vertrek voor 12 uur', format('regel of notitie veranderd (%s, %s)', p.departure, p.times_note);
+  assert not (p.sources ? 'vertrekzin_bron'), 'adres bewaard bij een regel die bleef staan';
+end $$;
+
+-- 7. Notitie onder beheer en de lezing leest letterlijk dezelfde zin: dan staat de zin op die pagina, adres bewaard
+select public.apply_scrape('00000000-0000-4000-8000-000000000952',
+  '{"_parser": "51", "price_eur": 20, "departure": "vast", "checkout_until": "11:00",
+    "times_note": "Vertrek voor 11.00 uur volgens de eigenaar", "_vertrekzin_url": "https://beheer.voorbeeld.nl/info"}'::jsonb);
+do $$ declare p public.places; begin
+  select * into p from public.places where slug = 'bronpagina-beheer';
+  assert p.sources->'vertrekzin_bron'->>'url' = 'https://beheer.voorbeeld.nl/info', 'adres niet bewaard bij dezelfde zin';
+end $$;
+
 rollback;
 select 'vertrekzin bronpagina: alle tests geslaagd' as uitkomst;

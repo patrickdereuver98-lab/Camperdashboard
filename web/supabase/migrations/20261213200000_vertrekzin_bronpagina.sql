@@ -10,8 +10,9 @@
 --   1. De pipeline (vertrekzin.ts en index.ts, uitrol door de orchestrator) zet `_vertrekzin_url` in de lezing: het
 --      adres van de gelezen pagina waar een citaat uit de notitie op staat.
 --   2. apply_scrape bewaart dat als `sources.vertrekzin_bron` = {url, notitie (eerste 120 tekens), at}, maar alleen als
---      de notitie van deze lezing ook echt opgeslagen wordt. Een notitie onder beheer of een regel die bleef staan
---      krijgt geen nieuw adres; verandert de notitie later, dan klopt `notitie` niet meer en negeert de pipeline het.
+--      de bewaarde notitie gelijk is aan die van deze lezing. Een notitie onder beheer of een regel die bleef staan
+--      krijgt dus alleen een adres als de lezing letterlijk dezelfde zin las; verandert de notitie later, dan klopt
+--      `notitie` niet meer en negeert de pipeline het. Een adres langer dan 500 tekens wordt niet bewaard.
 --   3. Mist een latere lezing de zin, dan haalt de pipeline die pagina gericht op. Gelezen: geen vlag (staat de zin er
 --      niet meer, dan het wis-voorstel zoals voor 82; vindt de nieuwe uitlezing de regel weer, dan geen voorstel).
 --      Niet te halen: de vlag zoals bij 82.
@@ -193,12 +194,13 @@ begin
               || case when keep_departure and p_data ? '_vertrekzin_niet_gelezen' and not (p_data ? '_pages_failed')
                       then jsonb_build_object('vertrekzin_niet_gelezen', now()) else '{}'::jsonb end
               -- 95: de pagina met de bronzin van de vertrekregel, met het begin van de notitie waar hij bij hoort (de
-              -- pipeline gebruikt het adres alleen zolang de notitie zo begint). Alleen als deze lezing de notitie levert
-              -- en die ook bewaard wordt (niet bij een notitie onder beheer of een regel die bleef staan)
-              || case when p_data->>'_vertrekzin_url' ~ '^https?://' and r.times_note is not null
-                        and r.times_note = p_data->>'times_note'
+              -- pipeline gebruikt het adres alleen zolang de notitie zo begint). Alleen als de bewaarde notitie gelijk is
+              -- aan die van deze lezing (bij een notitie onder beheer of een regel die bleef staan dus alleen als de
+              -- lezing letterlijk dezelfde notitie leverde). Een adres langer dan 500 tekens niet (afkappen maakt het kapot)
+              || case when p_data->>'_vertrekzin_url' ~ '^https?://' and length(p_data->>'_vertrekzin_url') <= 500
+                        and r.times_note is not null and r.times_note = p_data->>'times_note'
                       then jsonb_build_object('vertrekzin_bron', jsonb_build_object(
-                             'url', left(p_data->>'_vertrekzin_url', 500), 'notitie', left(r.times_note, 120), 'at', now()))
+                             'url', p_data->>'_vertrekzin_url', 'notitie', left(r.times_note, 120), 'at', now()))
                       else '{}'::jsonb end,
     last_scraped_at = now(),
     verified_at = case when n_core > 0 then now() else t.verified_at end

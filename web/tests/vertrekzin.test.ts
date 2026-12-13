@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import {
   bronAdres,
   bronPagina,
+  bruikbareBron,
   citaatStukken,
   normaal,
   notitieKop,
@@ -141,4 +142,25 @@ test("95: zelfdePagina negeert www, anker en slash aan het eind, maar niet het W
   assert.equal(zelfdePagina("https://camping.nl/info", "https://camping.nl/prijzen"), false);
   assert.equal(zelfdePagina(null, "https://camping.nl/"), false);
   assert.equal(zelfdePagina("geen adres", "https://camping.nl/"), false);
+});
+
+test("review 95: een kopje in het menu van de startpagina wint niet van de pagina met het blok", () => {
+  const note = "Vertrektijden voor campers: Op de dag van vertrek voor 11.00 uur";
+  const seen = [
+    { url: "https://camping.voorbeeld.nl/", html: "<nav><a>Vertrektijden voor campers</a></nav><p>Welkom</p>" },
+    { url: "https://camping.voorbeeld.nl/huisregels", html: "<h4>Vertrektijden voor campers</h4><p>Op de dag van vertrek voor 11.00 uur</p>" },
+  ];
+  assert.equal(bronPagina(note, seen), "https://camping.voorbeeld.nl/huisregels");
+  // Twee pagina's met evenveel stukken: onbekend (dan geen adres, en later de vlag zoals bij 82)
+  assert.equal(bronPagina(note, [seen[1], { url: "https://camping.voorbeeld.nl/faq", html: seen[1].html }]), null);
+  // Dezelfde pagina twee keer (met en zonder slash) is geen gelijke stand
+  assert.equal(bronPagina(note, [seen[1], { url: "https://camping.voorbeeld.nl/huisregels/", html: seen[1].html }]), seen[1].url);
+});
+
+test("review 95: een bijna lege of al gelezen pagina telt niet als gelezen bronpagina", () => {
+  const regels = "<p>" + "Honden aan de lijn en rustig na elf uur op het terrein. ".repeat(8) + "</p>";
+  const home = { url: "https://camping.voorbeeld.nl/", html: "<p>" + "Welkom op onze mooie camping aan het water. ".repeat(8) + "</p>" };
+  assert.equal(bruikbareBron(regels, [home]), true);
+  assert.equal(bruikbareBron("<p>Even geduld, we controleren je browser.</p>", [home]), false, "controlepagina");
+  assert.equal(bruikbareBron(home.html, [home]), false, "zachte 404 naar de startpagina");
 });

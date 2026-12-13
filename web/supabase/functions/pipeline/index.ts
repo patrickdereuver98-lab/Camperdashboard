@@ -33,7 +33,7 @@ import { AI_VERSION, cleanText, condense, parseAnswer, SCHEMA, SYSTEM, textHash,
 import { MAX_PAGES, pageUrl, parsePage } from "./bekendmakingen.ts";
 import { checkReview, corroborate, isRelevant, REVIEW_SYSTEM, REVIEW_VERSION, reviewPage, type ReviewRow, type ReviewVerdict } from "./review-lezer.ts";
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@5.9.6";
-import { bronAdres, bronPagina, vertrekzinGelezen, zelfdePagina } from "./vertrekzin.ts";
+import { bronAdres, bronPagina, bruikbareBron, vertrekzinGelezen, zelfdePagina } from "./vertrekzin.ts";
 import { OIDC_AUDIENCE, OIDC_ISSUER, stealthDeeper, stealthMayWipe, stealthPages, stealthPlan, workflowClaimsOk, workflowForAction } from "./stealth.ts";
 import { addExtraPages, decodeHtml, emptySite, deeperLinks, homeCandidates, sameSite, extractLinks, needsSitemap, onePage, parseSitemap, pdfLinks, pdfMax, FOCUS_PDFS, rankLinks, sitemapsFromRobots, gone, pdfOutcome, withDeadline } from "./pages.ts";
 
@@ -441,7 +441,8 @@ async function extractAll(pages: string[], home: URL, pdfs: () => Promise<PdfRes
 function markSourcePage(data: Data, seen: SeenPage[]) {
   if (data.departure === undefined) return;
   const url = bronPagina(typeof data.times_note === "string" ? data.times_note : null, seen);
-  if (url) data._vertrekzin_url = url.slice(0, 500);
+  // Langer dan 500 tekens niet (afkappen geeft een kapot adres; apply_scrape weigert het ook)
+  if (url && url.length <= 500) data._vertrekzin_url = url;
 }
 
 /**
@@ -452,7 +453,7 @@ function markSourcePage(data: Data, seen: SeenPage[]) {
  * Backlog 95: is bekend op welke pagina de zin stond, dan eerst die pagina. Is hij in deze lezing al gelezen, of haalt
  * `refetch` hem nu gericht op, dan is de pagina gelezen: geen vlag, en bij een gerichte haal een nieuwe uitlezing met
  * die pagina erbij (vindt die de regel weer, dan is er geen voorstel; staat de zin er niet meer, dan wel). Lukt het
- * ophalen niet, dan de vlag zoals bij 82. De stealth-lezer haalt niets op (die sites weigeren de gewone lezer).
+ * ophalen niet (ook 404), of is de pagina bijna leeg of gelijk aan een al gelezen pagina, dan de vlag zoals bij 82. De stealth-lezer haalt niets op (die sites weigeren de gewone lezer).
  */
 async function markDepartureUnseen(id: string, data: Data, seen: SeenPage[], refetch?: { home: URL; signal?: AbortSignal }): Promise<Data> {
   if (data.departure !== undefined || data._pages_failed) return data;
@@ -466,7 +467,7 @@ async function markDepartureUnseen(id: string, data: Data, seen: SeenPage[], ref
   if (bron && seen.some((x) => zelfdePagina(x.url, bron))) return data;
   if (bron && refetch) {
     const html = await fetchSource(bron, refetch.home, refetch.signal);
-    if (html) {
+    if (html && bruikbareBron(html, seen)) {
       seen.push({ url: bron, html });
       const next = extract(seen.map((x) => x.html), refetch.home) as Data;
       next._parser = PARSER;
