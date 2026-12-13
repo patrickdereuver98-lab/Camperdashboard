@@ -499,6 +499,12 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   `20261213090000_bbox_een_keer_per_rij.sql` (een lus in plpgsql die elke rij één keer leest en de contactvelden leeg
   maakt; droog op live in een teruggedraaide transactie als anon: 275 plekken in het testvak, heel Nederland 2.494 in
   106 ms, 0 contactvelden), herbouwtest `23_bbox_een_keer_per_rij`. Live toepassen na samenvoegen. 🟡
+- `health()` te traag (backlog 97, 13 december): de alarmcontrole kreeg om 06:33 en 08:33 UTC HTTP 500, want de
+  telling van mislukte net-aanroepen zocht per respons in heel `admin_logs` (alleen een deelindex op `request_id` voor
+  `pending`). Met oude statistieken een nested loop: live 628 ms en 4,3 miljoen vergeleken rijen (de bewaker mat
+  1,55 s); met de index 4 ms (gemeten in een teruggedraaide transactie). Migratie
+  `20261213120000_admin_logs_request_id.sql` (alleen een index), herbouwtest `24_admin_logs_request_id`. Live
+  toepassen na samenvoegen. 🟡
 - A2 Statusbalk (sprintplan, 8 december): vijf lampjes bovenin het Overzicht (site, laatste lezing, back-up, deploy,
   fouten in 24 uur), groen, oranje, rood of grijs, altijd met reden; zonder bron grijs "Geen gegevens". Regels en
   termijnen in `web/src/lib/admin-status.ts` (lezing 24/48 uur zoals de bewaking, back-up wekelijks: 8/15 dagen, site
