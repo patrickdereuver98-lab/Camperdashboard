@@ -291,6 +291,9 @@ Constraints op `places` sinds migratie `20261120100000` (R79, dataplan november 
   3. ~~`completeness` ≥ `site_settings.publish_threshold` (0,45)~~ vervalt met migratie `20261120200000_publicatie_op_regels` (besluit 20 november 2026, README 139): de score bepaalt alleen nog de volgorde.
   Gewichten (20 punten): vertrekregel 4, seizoen 3, prijs 2, stroom 2, contact 2, foto 1,5, water 1, lozen 1, toilet 1,
   honden 1, beschrijving 0,5, echte naam 0,5, douche 0,25, aantal plekken 0,25. `status_locked` slaat dit over.
+  Een plek waar een camper geen nacht kan staan (alleen huurverblijven, groepen of jaarplaatsen) of die het hele jaar
+  dicht is, zet beheer op `draft` met `status_locked`, ook als ze de regels haalt (backlog 67e, 13 december 2026; nog
+  geen automatische regel, controle met `web/scripts/alleen-huur.mjs`).
 - **Gezag:** velden in `sources.beheer` worden nooit door de pipeline overschreven; websitewaarden gaan voor OSM bij
   prijs, seizoen en tijden; een websitewaarde die verdwijnt wordt gewist.
 - **Niets verzinnen:** een veld zonder letterlijke bron blijft `null`.

@@ -2,7 +2,7 @@
 // camping of camperplaats. De teksten zijn nagebouwd op de gevallen uit steekproef ronde 5 en 6.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { huurSignaal, alNagelopen, NAGELOPEN } from "../scripts/alleen-huur.mjs";
+import { huurSignaal, alNagelopen, hoortNietOnline, NAGELOPEN } from "../scripts/alleen-huur.mjs";
 
 test("een park met alleen safaritenten en 'no pitches' wordt gemeld, met de zin als bewijs", () => {
   const r = huurSignaal("Een mooie zorgcamping met luxe safaritenten. No pitches for tents or campers. Huisregels safaritenten.");
@@ -72,4 +72,21 @@ test("nagelopen (67d): een onbekende slug of een naam uit het prototype telt nie
   assert.equal(alNagelopen("toString", null), false);
   assert.equal(Object.keys(NAGELOPEN).length, 15);
   for (const n of Object.values(NAGELOPEN)) assert.match(n.bron, /^https:\/\//);
+});
+
+test("67e: een plek zonder kampeerplaats hoort nooit online, een gewone camping wel", () => {
+  assert.equal(hoortNietOnline("de-akker-ommeren", 2026), true);
+  assert.equal(hoortNietOnline("vakantiepark-mooi-oavelt-havelte", 2030), true);
+  assert.equal(hoortNietOnline("erve-raewyck-radewijk", 2026), false);
+  assert.equal(hoortNietOnline("onbekende-plek", 2026), false);
+  assert.equal(hoortNietOnline("toString", 2026), false);
+});
+
+test("67e: een camping die een jaar dicht is, hoort tot en met dat jaar niet online en daarna weer nagekeken", () => {
+  assert.equal(NAGELOPEN["landgoed-wilgenheerd-ulrum"].dicht, 2027);
+  assert.equal(hoortNietOnline("landgoed-wilgenheerd-ulrum", 2026), true);
+  assert.equal(hoortNietOnline("landgoed-wilgenheerd-ulrum", 2027), true);
+  assert.equal(hoortNietOnline("landgoed-wilgenheerd-ulrum", 2028), false);
+  // Het blijft een camping: de tekstcontrole meldt hem niet opnieuw.
+  assert.equal(alNagelopen("landgoed-wilgenheerd-ulrum", "vast"), true);
 });

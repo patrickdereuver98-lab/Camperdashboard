@@ -10,6 +10,8 @@
 // Nagelopen plekken (backlog 67d, verslag docs/data/alleen-huur-2026-12-13.md) staan in NAGELOPEN en worden niet
 // opnieuw gemeld: een camping met een eigen kampeerpagina nooit, een plek zonder kampeerplaats alleen zolang de
 // vertrekregel leeg is (komt er toch een tijd terug, dan meldt de controle hem weer).
+// Backlog 67e: een plek zonder kampeerplaats hoort niet online, en een camping die het hele jaar dicht is ook niet. Ze
+// staan als concept met status_locked; het script meldt apart elke nagelopen plek die toch weer gepubliceerd staat.
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { schoon } from "../src/lib/triage-advies.mjs";
@@ -27,15 +29,18 @@ const NEE = /(?:no pitches|geen (?:kampeer|camper|staan)plaatsen|geen plaatsen v
 
 /**
  * Besluiten uit de naloopronde van 13 december 2026 (backlog 67d). "camping": er zijn kampeer- of camperplaatsen, de
- * bewaarde tekst ging over iets anders; bron is de kampeerpagina. "geen-kampeerplaats": de tijd is leeggemaakt.
- * @type {Record<string, { besluit: "camping" | "geen-kampeerplaats", bron: string }>}
+ * bewaarde tekst ging over iets anders; bron is de kampeerpagina. "geen-kampeerplaats": de tijd is leeggemaakt en de
+ * plek staat als concept met status_locked (67e). "dicht": het jaar waarin de camping volgens de eigen website het hele
+ * jaar gesloten is (67e: ook concept met status_locked).
+ * @type {Record<string, { besluit: "camping" | "geen-kampeerplaats", bron: string, dicht?: number }>}
  */
 export const NAGELOPEN = {
   "de-kreitsberg-zeeland": { besluit: "camping", bron: "https://www.dekreitsberg.nl/nl/boerderijcamping/" },
   "de-tureluur-bladel": { besluit: "camping", bron: "https://www.detureluur.com/minicamping/" },
   "erve-raewyck-radewijk": { besluit: "camping", bron: "https://www.raewyck.nl/huren/kamperen/" },
   "het-zonnige-veld-heiloo": { besluit: "camping", bron: "https://hetzonnigeveld.nl/tarieven-camping/" },
-  "landgoed-wilgenheerd-ulrum": { besluit: "camping", bron: "https://www.wilgenheerd.nl/logeren-op-de-camping/" },
+  // "In 2027 is Wilgenheerd gesloten voor gasten. We nemen een sabbatical" (gelezen 13 december 2026).
+  "landgoed-wilgenheerd-ulrum": { besluit: "camping", bron: "https://www.wilgenheerd.nl/logeren-op-de-camping/", dicht: 2027 },
   "natuurkampeerterrein-gloeiend-groen-gassel": { besluit: "camping", bron: "https://www.gloeiend-groen.nl/natuurkampeerterrein/" },
   "camping-vis-west-terschelling": { besluit: "geen-kampeerplaats", bron: "https://dehaanvakantie.nl/index.php/parken-terschelling/camping-vis-formerum" },
   "campland-arcen-arcen": { besluit: "geen-kampeerplaats", bron: "https://campland.nl/accommodaties/" },
@@ -57,6 +62,21 @@ export function alNagelopen(slug, vertrekregel) {
   const n = Object.hasOwn(NAGELOPEN, slug) ? NAGELOPEN[slug] : undefined;
   if (!n) return false;
   return n.besluit === "camping" || !vertrekregel;
+}
+
+/**
+ * Of een nagelopen plek niet gepubliceerd hoort te staan: geen kampeerplaats voor losse gasten, of de camping is in
+ * `jaar` of een later jaar waarin hij volgens de website dicht is. Bij 1 januari 2027 als livegang telt 2026 mee, zodat
+ * de plek niet vlak voor een gesloten jaar weer online komt. Na het dichte jaar meldt de controle niets meer: dan de
+ * website opnieuw lezen (zie het verslag van 67e).
+ * @param {string} slug
+ * @param {number} jaar het huidige jaar
+ */
+export function hoortNietOnline(slug, jaar) {
+  const n = Object.hasOwn(NAGELOPEN, slug) ? NAGELOPEN[slug] : undefined;
+  if (!n) return false;
+  if (n.besluit === "geen-kampeerplaats") return true;
+  return typeof n.dicht === "number" && jaar <= n.dicht;
 }
 
 const tel = (re, t) => (t.match(re) ?? []).length;
@@ -109,4 +129,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     const b = r.bewijs ? `"${r.bewijs.slice(0, 160).replace(/\|/g, "/")}"` : "";
     console.log(`| \`${r.slug}\` | ${r.status} | ${r.kind ?? ""} | ${r.vertrek ?? r.departure ?? "leeg"} | ${r.huur} / ${r.sterk} / ${r.breed} | ${r.reden} | ${b} |`);
   }
+  // Backlog 67e: nagelopen plekken die niet online horen maar toch gepubliceerd staan (los van de bewaarde tekst).
+  const slugs = Object.keys(NAGELOPEN).map((s) => `'${s.replace(/'/g, "''")}'`).join(",");
+  const online = sql(`select slug from public.places where status = 'published' and slug in (${slugs}) order by slug`);
+  const fout = online.filter((r) => hoortNietOnline(r.slug, new Date().getFullYear()));
+  console.log(`\nNagelopen en niet voor online, toch gepubliceerd: ${fout.length}${fout.length ? " (zet terug op concept met status_locked)" : ""}`);
+  for (const r of fout) console.log(`- \`${r.slug}\` (${NAGELOPEN[r.slug].besluit}${NAGELOPEN[r.slug].dicht ? `, dicht in ${NAGELOPEN[r.slug].dicht}` : ""})`);
 }

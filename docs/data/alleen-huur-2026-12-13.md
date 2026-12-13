@@ -51,6 +51,9 @@ juiste 11:30 zou wissen (afwijzen). Verder prijs (Campland) en seizoen (Het Zonn
 
 ## Open
 
+> Beide punten hieronder zijn afgehandeld in backlog 67e ([verslag](geen-kampeerplaats-2026-12-13.md)): de vier plekken
+> staan sinds 13 december 04:20 UTC als concept met `status_locked`.
+
 - **Nog gepubliceerd zonder kampeerplaats voor losse gasten:** De Akker (pipowagens), De Roerdomp (groepen) en Mooi
   Oavelt (jaarplaatsen). Ze halen genoeg kernfeiten zonder vertrekregel. Van de site halen kan alleen met
   `status_locked`; dat is een productkeuze en staat als backlog 67e.
