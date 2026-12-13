@@ -6,6 +6,7 @@ import { Chip } from "@/components/chip";
 import { errorMessage } from "@/lib/supabase-browser";
 import { groupUpdates } from "@/lib/update-triage";
 import { Badge, Empty, ErrorNote, Loading, danger, db, primary, secondary, useQueueCounts, useQuery, when } from "../ui";
+import { BulkAfwijzen } from "./bulk-afwijzen";
 import { show, table, td, th, wrap } from "./tabel";
 
 // Mission Control, tabblad Triage Inbox: open voorstellen uit updates_queue met AI-advies, accepteren of afwijzen.
@@ -177,6 +178,13 @@ export function TriageInbox() {
           </Chip>
         ))}
       </div>
+      <BulkAfwijzen
+        rows={rows}
+        adviesVan={adviesVan}
+        bezig={busy !== null}
+        onBezig={(b) => setBusy(b ? "bulk" : null)}
+        onKlaar={() => { reload(); reloadCounts(); }}
+      />
       <ErrorNote message={error ?? err ?? adviesFout} />
       {loading && !rows.length ? (
         <Loading />

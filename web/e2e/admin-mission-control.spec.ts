@@ -146,6 +146,44 @@ test.describe("beheer: Mission Control", () => {
     await expect(groep.getByRole("button", { name: "Alle plekken" })).toHaveAttribute("aria-pressed", "true");
   });
 
+  // Backlog 94: alle voorstellen met advies afwijzen in één keer, pas na een lijst om na te kijken en een bevestiging
+  test("Triage Inbox wijst voorstellen met advies afwijzen in één keer af, na nakijken en bevestigen", async ({ page }) => {
+    const wis = (id: string, naam: string) => ({ ...UPDATES[0], id, reading_id: null, quote: null, new_value: null, old_value: "vast", places: { name: naam, slug: id } });
+    await page.route(`${SUPABASE}/rest/v1/updates_queue**`, (r) => r.fulfill({ json: [...UPDATES, wis("u2", "Camping Twee"), wis("u3", "Camping Drie")] }));
+    await page.route("**/api/admin/triage-advies", (r) =>
+      r.fulfill({
+        json: {
+          advies: {
+            u1: { advies: "goedkeuren na blik", reden: "x", bewijs: null },
+            u2: { advies: "afwijzen", reden: "de bewaarde tekst noemt dit veld nog (zie bewijs)", bewijs: "Uitchecken tot 11:00 uur" },
+            u3: { advies: "afwijzen", reden: "de bewaarde tekst noemt dit veld nog (zie bewijs)", bewijs: "Vertrek voor 12.00 uur" },
+          },
+        },
+      }),
+    );
+    const calls: string[] = [];
+    await page.route(`${SUPABASE}/rest/v1/rpc/admin_reject_update**`, (r) => {
+      calls.push(r.request().postData() ?? "");
+      return r.fulfill({ json: { status: "rejected" } });
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/admin/mission-control");
+    await page.getByRole("button", { name: "Alle 2 met advies afwijzen nakijken" }).click();
+    const lijst = page.getByRole("region", { name: "2 voorstellen met advies afwijzen" });
+    await expect(lijst.getByText("“Uitchecken tot 11:00 uur”")).toBeVisible();
+    // niets gebeurt zonder bevestiging
+    expect(calls).toEqual([]);
+    const { violations } = await new AxeBuilder({ page }).include("section").withTags(["wcag2a", "wcag2aa"]).analyze();
+    expect(violations.map((v) => v.id)).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    await lijst.getByRole("checkbox", { name: /Camping Drie/ }).uncheck();
+    await expect(lijst.getByText("1 van 2 aangevinkt.")).toBeVisible();
+    await lijst.getByRole("button", { name: "Wijs 1 voorstel af" }).click();
+    await expect.poll(() => calls.map((c) => JSON.parse(c).p_id)).toEqual(["u2"]);
+    expect(JSON.parse(calls[0]).p_note).toMatch(/één keer afgewezen op advies/);
+    await expect(page.getByRole("status").getByText("1 voorstel afgewezen.")).toBeVisible();
+  });
+
   test("Kandidaten: nieuw toont de publicatie met kaart en afstand, en een besluit zet de status", async ({ page }) => {
     const patches: string[] = [];
     page.on("request", (req) => {
