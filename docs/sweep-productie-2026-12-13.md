@@ -16,7 +16,7 @@ open voor de dagelijkse runs vanaf 19 december.
 |---|---|---|---|
 | 08:05 tot 08:09 | alle specs behalve `@sweep` | 2 | 140 groen, 425 overgeslagen (sessiespecs en telefoon/computer), **9 rood in 5 bestanden**: dezelfde 9 als op 12 december |
 | 08:12 | de 5 bestanden met de fixes hieronder | 2 | 31 groen, 1 overgeslagen, 2 rood (`bbox` op telefoon en computer: de echte fout, zie onder) |
-| SWEEP_RIJ | `@sweep` (HTTP-sweep, canonical, juridisch, browser en axe per soort pagina) | 2 | SWEEP_UITKOMST |
+| 08:15 tot 08:35 | `@sweep` (HTTP-sweep, canonical, juridisch, browser en axe per soort pagina) | 2 | 127 groen, 6 overgeslagen (HTML-tests alleen op de computer), 1 rood: de HTTP-sweep, 2.010 pagina's, waarvan 8 plekpagina's met 404 (zie onder). Door die rode regel draaide de linkcheck erna niet |
 
 Lokaal (offline build, zoals CI) zijn de 5 aangepaste bestanden groen: 33 groen, 1 overgeslagen.
 
@@ -31,6 +31,19 @@ Op 12 december leek de blokkade van Vercel de oorzaak. Dat was het niet: zonder 
 | `outbound.spec.ts` (2) | Live staat bij het Google-cijfer ook de link "Bekijk op Google Maps"; de test klikte die (achter het routevenster) in plaats van "Google Maps" in het venster. De fix van 12 december (eigen site niet blokkeren) was nodig, maar niet genoeg | testfout | De link wordt gezocht in het venster "Route openen", met exacte naam |
 | `nearby.spec.ts` (2) | De test rekende op City Camping Utrecht (2,3 km van het testpunt, zonder stroom) uit de momentopname. Live staat die plek niet meer gepubliceerd, en is de dichtste plek (4,0 km) er een met stroom. Dan is er niets dichterbij om voor te stellen: het gedrag klopt | testfout (data) | De test kiest zelf een startpunt uit `/api/places`: een plek zonder stroom met de dichtste plek mét stroom op 1 tot 20 km |
 | `ux-audit.spec.ts` (1, alleen telefoon) | `/zoeken?gratis=1&provincie=Zeeland` gaf live "0 plekken in Zeeland": er staat geen enkele gratis plek meer in Zeeland (momentopname: 1, Camperparkeerplaats Hansweert). Het lege scherm met een voorstel werkt | testfout (data) | Filter Stroom in plaats van gratis (live 260 in Zeeland, momentopname 233) |
+
+## De rode regel uit de sweep
+
+8 plekpagina's uit de sitemap gaven 404: `camping-vis-west-terschelling`, `campland-arcen-arcen`, `de-pindabult-nijverdal`,
+`schreiershoek-dokkum`, `waterpark-langelille-langelille` en `-2` (67d, vannacht 02:08 UTC naar concept) en
+`de-akker-ommeren` en `de-roerdomp-oost-west-en-middelbeers` (67e, 04:05 UTC, met slot). Een concept geeft terecht 404.
+De sitemap die de sweep om 08:16 kreeg was nog die van vóór 02:08: Vercel gaf hem met `x-vercel-cache: STALE` en
+vernieuwde hem pas na die aanvraag (om 08:35 stond `de-akker-ommeren` er niet meer in, `age` 1165 s). Dat is
+stale-while-revalidate: de eerste bezoeker na een stille periode krijgt de vorige versie. **Testkwestie, geen fout op
+de site.** Fix: tegen een echte site haalt de sweep een STALE-sitemap tot vijf keer opnieuw op, met 5 s pauze.
+
+Niet herhaald (geen herhaling binnen een uur): de linkcheck en de 8 pagina's met de verse sitemap komen in de volgende
+run, uiterlijk bij taak 14 op 19 december.
 
 ## Opgemerkt, niet opgelost
 

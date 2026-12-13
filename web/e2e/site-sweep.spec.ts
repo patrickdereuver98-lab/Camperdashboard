@@ -65,7 +65,14 @@ const LEGAL = ["/privacy", "/cookies", "/voorwaarden", "/disclaimer", "/toeganke
 
 /** Haalt alle URL's uit de sitemap en zet ze om naar paden op de testserver */
 async function sitemapPaths(request: import("@playwright/test").APIRequestContext): Promise<string[]> {
-  const xml = await (await request.get("/sitemap.xml")).text();
+  let res = await request.get("/sitemap.xml");
+  // Tegen Vercel krijgt de eerste aanvraag na een stille periode de oude sitemap (STALE) en start pas dan de vernieuwing.
+  // Op 13 december stonden daardoor 8 plekken in de sweep die die nacht naar concept waren gegaan (404, backlog 83).
+  for (let i = 0; process.env.E2E_BASE_URL && res.headers()["x-vercel-cache"] === "STALE" && i < 5; i++) {
+    await new Promise((r) => setTimeout(r, 5000));
+    res = await request.get("/sitemap.xml");
+  }
+  const xml = await res.text();
   return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => {
     const u = new URL(m[1]);
     return `${u.pathname}${u.search}` || "/";
