@@ -1,4 +1,5 @@
 // Review R51: Dichtbij helpt verder als er niets past (voorstellen, Binnen 30 min, actieve filters, Wis filters).
+import { distanceKm } from "../src/lib/geo";
 import { expect, test } from "./fixtures";
 
 test.use({ geolocation: { latitude: 52.09, longitude: 5.12 }, permissions: ["geolocation"] });
@@ -36,7 +37,20 @@ test("lege staat met voorstellen, Binnen 30 min en Wis filters", async ({ page }
   await expect(page.getByRole("button", { name: "Nu open" })).toHaveAttribute("aria-pressed", "false");
 });
 
-test("wel plekken, maar de dichtste is meer dan 30 minuten: voorstel voor een plek dichterbij", async ({ page }) => {
+test("wel plekken, maar de dichtste is meer dan 30 minuten: voorstel voor een plek dichterbij", async ({ page, context, request }) => {
+  // Standplaats: een plek zonder stroom, met de dichtste plek mét stroom op 1 tot 20 km. Dan ligt er altijd een plek
+  // dichterbij zodra "Stroom" los mag. Gekozen uit de lijst van de site zelf: live en de momentopname verschillen, en bij
+  // Utrecht ligt live de dichtste plek met stroom ook het dichtst van allemaal (backlog 83)
+  type P = { slug: string; lat: number; lng: number; power?: boolean };
+  const all = (await (await request.get("/api/places")).json()) as P[];
+  const powered = all.filter((p) => p.power === true);
+  const start = all.find((p) => {
+    if (p.power === true) return false;
+    const nearest = Math.min(...powered.map((q) => distanceKm(p, q)));
+    return nearest > 1 && nearest < 20;
+  });
+  if (!start) throw new Error("geen plek zonder stroom met een plek met stroom op 1 tot 20 km");
+  await context.setGeolocation({ latitude: start.lat, longitude: start.lng });
   await page.route("**/api/distances**", async (route) => {
     const n = new URL(route.request().url()).searchParams.get("p")!.split(";").length - 1;
     const durationsS = Array.from({ length: n }, () => 45 * 60);
