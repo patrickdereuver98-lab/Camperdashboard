@@ -58,8 +58,11 @@ do $$ declare fout text; begin
 end $$;
 rollback;
 
--- Deel 2: twee sessies tegelijk
+-- Deel 2: twee sessies tegelijk. Eerst resten van een afgebroken eerdere run weg (eigen DATABASE_URL buiten CI).
 create extension if not exists dblink with schema extensions;
+delete from public.places where id in ('00000000-0000-4000-8000-000000000b92', '00000000-0000-4000-8000-000000000b93');
+delete from public.admins where user_id = '00000000-0000-0000-0000-000000000b98';
+delete from auth.users where id = '00000000-0000-0000-0000-000000000b98';
 insert into public.places (id, slug, name, kind, lat, lng, website, status, status_locked, price_eur, sources) values
   ('00000000-0000-4000-8000-000000000b92', 'lockvolgorde-botsing', 'Camping Botsing', 'camping', 52.2, 4.5,
    'https://botsing.voorbeeld.nl', 'published', true, 18, '{"website_parser": "51"}');
@@ -127,6 +130,35 @@ do $$ declare r jsonb; fout text; begin
   assert (select price_eur from public.places where id = '00000000-0000-4000-8000-000000000b92') = 18, 'prijs toch gewist';
   assert (select status from public.updates_queue where id = '00000000-0000-4000-8000-0000000b9201') = 'rejected', 'status overschreven';
 end $$;
+select * from extensions.dblink_get_result('beheer', false) as t(r jsonb);
+
+-- 2c. Review: de plek wordt verwijderd (het voorstel gaat mee via cascade) terwijl beheer op de plek wacht. Dan
+-- "Onbekende update", niet een stille goedkeuring.
+insert into public.places (id, slug, name, kind, lat, lng, website, status, status_locked, sources) values
+  ('00000000-0000-4000-8000-000000000b93', 'lockvolgorde-weg', 'Camping Weg', 'camping', 52.3, 4.6,
+   'https://weg.voorbeeld.nl', 'draft', true, '{"website_parser": "51"}');
+insert into public.updates_queue (id, place_id, field_changed, old_value, new_value, source) values
+  ('00000000-0000-4000-8000-0000000b9301', '00000000-0000-4000-8000-000000000b93', 'season', 'null', '"hele jaar"', 'pipeline');
+begin;
+select 1 from public.places where id = '00000000-0000-4000-8000-000000000b93' for update;
+select extensions.dblink_send_query('beheer', $s$select public.admin_apply_update('00000000-0000-4000-8000-0000000b9301')$s$);
+do $$ declare i int := 0; begin
+  loop
+    perform pg_stat_clear_snapshot();
+    exit when exists (select 1 from pg_stat_activity where application_name = 'herbouw-lockvolgorde' and wait_event_type = 'Lock');
+    i := i + 1;
+    assert i < 200, 'de beheersessie wacht na 20 s nog niet op een lock';
+    perform pg_sleep(0.1);
+  end loop;
+end $$;
+delete from public.places where id = '00000000-0000-4000-8000-000000000b93';
+commit;
+do $$ declare r jsonb; fout text; begin
+  select t.r into r from extensions.dblink_get_result('beheer', false) as t(r jsonb);
+  fout := extensions.dblink_error_message('beheer');
+  assert r is null and fout like '%Onbekende update%', format('verwacht "Onbekende update", kreeg %s / %s', r, fout);
+end $$;
+select * from extensions.dblink_get_result('beheer', false) as t(r jsonb);
 
 -- Opruimen
 select extensions.dblink_disconnect('beheer');

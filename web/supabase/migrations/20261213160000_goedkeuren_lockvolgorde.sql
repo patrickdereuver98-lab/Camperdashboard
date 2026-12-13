@@ -8,7 +8,8 @@
 -- voorstellen die Patrick gaat doorlopen terwijl de lezer draait, zetten we het nu recht.
 -- Nieuwe volgorde: 1) de voorstelrij lezen zonder lock (alleen place_id en de groep zijn nodig, die veranderen niet),
 -- 2) de plek locken, 3) alle rijen van de groep locken in vaste volgorde (order by id), 4) status opnieuw
--- controleren (een andere sessie kan het voorstel intussen hebben afgehandeld), 5) toepassen zoals voorheen.
+-- controleren (een andere sessie kan het voorstel intussen hebben afgehandeld of de plek verwijderd), 5) toepassen
+-- zoals voorheen.
 -- Achterwaarts compatibel: alleen deze functie; zelfde handtekening, rechten, foutmeldingen en uitkomst. Geen tabel,
 -- kolom of data verandert; publicatiestatus van plekken verandert niet door deze migratie.
 -- Basis: admin_apply_update uit 20261212060000 (gelijk aan live op 13 december 16.30 uur UTC).
@@ -39,6 +40,8 @@ begin
   v_ids := coalesce(private.queue_group(u), array[u.id]);
   perform 1 from public.updates_queue where id = any (v_ids || u.id) order by id for update;
   select * into u from public.updates_queue where id = p_id;
+  -- Review: de plek (en via cascade het voorstel) kan verwijderd zijn terwijl we op de plek wachtten
+  if not found then raise exception 'Onbekende update'; end if;
   if u.status <> 'pending' then raise exception 'Deze update is al afgehandeld'; end if;
 
   -- Eerst de regel, dan de tijd (de tijd hoort bij een vaste regel)
