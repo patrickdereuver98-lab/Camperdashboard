@@ -5,9 +5,9 @@ import { Icon } from "@/components/icons";
 export default function NotFound() {
   return (
     <main className="mx-auto w-full max-w-md px-4 pt-10 pb-16">
-      <h1 className="font-display text-h1 font-semibold">Deze pagina bestaat niet meer</h1>
+      <h1 className="font-display text-h1 font-semibold">Deze pagina bestaat niet</h1>
       <p className="mt-2 text-ink-2">
-        Misschien heeft de plek een andere naam gekregen of staat hij niet meer online. Zoek de plek opnieuw.
+        Misschien is het adres verkeerd getypt, heeft de plek een andere naam gekregen of staat hij niet meer online. Zoek de plek opnieuw.
       </p>
       <div className="mt-6 grid gap-3">
         <Link href="/zoeken" className="flex h-12 items-center justify-center gap-2 rounded-md bg-forest font-semibold text-on-forest hover:bg-forest-deep">
