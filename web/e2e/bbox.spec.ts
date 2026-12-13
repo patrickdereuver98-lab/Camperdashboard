@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { expectEdgeCache } from "./fixtures";
 
 type P = { slug: string; lat: number; lng: number };
 
@@ -7,7 +8,7 @@ test.describe("/api/places?bbox (PostGIS bounding box)", () => {
     const all = (await (await request.get("/api/places")).json()) as P[];
     const res = await request.get("/api/places?bbox=4.75,51.75,5.75,52.5");
     expect(res.ok()).toBe(true);
-    expect(res.headers()["cache-control"]).toContain("s-maxage=");
+    await expectEdgeCache(request, "/api/places?bbox=4.75,51.75,5.75,52.5", res);
     const some = (await res.json()) as P[];
     expect(some.length).toBeGreaterThan(0);
     expect(some.length).toBeLessThan(all.length);

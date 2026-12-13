@@ -492,6 +492,12 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   `onboarding@resend.dev` (geen eigen domein bij Resend; die mailt alleen naar het adres van het account). Migratie
   `20261212040000_alarmmail.sql` (herbouwtest `19_alarmmail`, droog geslaagd op live in een teruggedraaide transactie),
   tests in `tests/alarm.test.ts`. Live toepassen na samenvoegen. 🟡
+- Kaart-API per bounding box (backlog 83, T2, 13 december): `places_in_bbox` liep sinds R75 (8 december) als anon
+  tegen de statement_timeout van 3 s aan (4,5 s), omdat `(jsonb_populate_record(...)).*` de rij één keer per kolom
+  opbouwt. `/api/places?bbox=` viel daardoor stil terug op de momentopname (238 in plaats van 275 plekken in het
+  testvak). De site zelf roept de bbox-variant niet aan; alleen de openbare API had last. Migratie
+  `20261213090000_bbox_een_keer_per_rij.sql` (`cross join lateral`, 124 ms; droog geslaagd op live in een teruggedraaide
+  transactie), herbouwtest `23_bbox_een_keer_per_rij`. Live toepassen na samenvoegen. 🟡
 - A2 Statusbalk (sprintplan, 8 december): vijf lampjes bovenin het Overzicht (site, laatste lezing, back-up, deploy,
   fouten in 24 uur), groen, oranje, rood of grijs, altijd met reden; zonder bron grijs "Geen gegevens". Regels en
   termijnen in `web/src/lib/admin-status.ts` (lezing 24/48 uur zoals de bewaking, back-up wekelijks: 8/15 dagen, site
