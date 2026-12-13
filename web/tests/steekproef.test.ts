@@ -132,3 +132,52 @@ test("ronde 5 (12 december): bestanden passen bij elkaar, oordelen met bron, tel
   assert.deepEqual([samen.juist, samen.fout], [72, 3]);
   assert.equal(Math.round(samen.juistheid!.laag * 100), 89);
 });
+
+test("ronde 6 (12 december, alleen vast): bestanden passen bij elkaar, geen herhaling, vijf rondes samen boven 90%", async () => {
+  const { readFileSync } = await import("node:fs");
+  const lees = (d: string, f: string) => JSON.parse(readFileSync(new URL(`../../docs/data/${d}/${f}`, import.meta.url), "utf8"));
+  const trekking: { slug: string; laag: string }[] = lees("steekproef-2026-12-12-ronde6", "steekproef.json");
+  const uitkomst: {
+    slug: string;
+    vertrek: { oordeel: string; citaat: string | null; url: string | null };
+    aankomst: { oordeel: string };
+  }[] = lees("steekproef-2026-12-12-ronde6", "uitkomst.json");
+  assert.equal(trekking.length, 30);
+  assert.ok(trekking.every((p) => p.laag === "vast"));
+  const res = telling(trekking, uitkomst);
+  assert.deepEqual(res.ontbreekt, []);
+  for (const u of uitkomst) {
+    if (u.vertrek.oordeel !== "niet_leesbaar") {
+      assert.ok(u.vertrek.citaat && /^https?:\/\//.test(u.vertrek.url ?? ""), `bron ontbreekt bij ${u.slug}`);
+    }
+  }
+  const contact = /[\w.+-]+@[\w-]+\.\w+|\b0\d{1,3}[- ]?\d{6,8}\b/;
+  assert.doesNotMatch(JSON.stringify(uitkomst), contact);
+  assert.doesNotMatch(JSON.stringify(trekking), contact);
+  const vast = res.lagen.find((l) => l.laag === "vast")!;
+  assert.deepEqual([vast.juist, vast.fout, vast.twijfel, vast.niet_leesbaar], [27, 0, 2, 1]);
+  // Aankomst (bijvangst): één fout en drie ontbrekende, live rechtgezet (correcties-steekproef6.sql).
+  const aankomst = (o: string) => uitkomst.filter((u) => u.aankomst.oordeel === o).length;
+  assert.deepEqual([aankomst("fout"), aankomst("ontbreekt_bij_ons")], [1, 3]);
+  // Rondes 2 tot en met 6: geen plek dubbel (telling gooit dan), en de ondergrens van vast komt boven 90%.
+  const rondes = [
+    "steekproef-2026-12-08",
+    "steekproef-2026-12-09",
+    "steekproef-2026-12-11",
+    "steekproef-2026-12-12",
+    "steekproef-2026-12-12-ronde6",
+  ];
+  const alle = telling(
+    rondes.flatMap((d) => lees(d, "steekproef.json")),
+    rondes.flatMap((d) => lees(d, "uitkomst.json")),
+  );
+  const samen = alle.lagen.find((l) => l.laag === "vast")!;
+  assert.deepEqual([samen.juist, samen.fout, samen.twijfel], [99, 3, 8]);
+  assert.equal(Math.round(samen.juistheid!.p * 100), 97);
+  assert.equal(Math.round(samen.juistheid!.laag * 100), 92);
+  // Ook de eerste steekproef (16 november) is uitgesloten: geen slug daarvan in ronde 6.
+  const eerste = ["steekproef-vast.json", "steekproef-vrij.json", "steekproef-leeg.json"].flatMap((f) =>
+    lees("review-2026-11-16", f).map((p: { slug: string }) => p.slug),
+  );
+  assert.ok(trekking.every((p) => !eerste.includes(p.slug)));
+});

@@ -41,7 +41,8 @@ test("website en route tellen elk apart, met de slug van de plek", async ({ page
 
   // Route openen: in de vaste balk (telefoon) of bovenaan de zijkolom (groot scherm)
   await page.getByRole("button", { name: "Route openen" }).filter({ visible: true }).first().click();
-  await page.getByRole("link", { name: "Google Maps" }).click();
+  // Binnen het routevenster: live staat op de pagina ook "Bekijk op Google Maps" bij het Google-cijfer (backlog 83)
+  await page.getByRole("dialog", { name: "Route openen" }).getByRole("link", { name: "Google Maps", exact: true }).click();
   await expect.poll(() => events.filter((e) => e.p_name === "route").map((e) => e.p_props)).toContainEqual({ slug: place.slug, app: "Google Maps" });
   // Een route is geen doorklik naar de website
   expect(events.filter((e) => e.p_name === "outbound" && e.p_props.soort === "route")).toEqual([]);

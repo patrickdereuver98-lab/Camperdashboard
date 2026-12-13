@@ -16,6 +16,8 @@ export default function ReportPage() {
         Zie je op VrijStaan een review, foto of tekst die volgens jou illegaal is, inbreuk maakt op je rechten of niet klopt,
         meld het dan hier. We bekijken elke melding.
       </p>
+      {/* Bovenaan onder de inleiding, zoals op de andere juridische pagina's (components/prose.tsx; backlog 92) */}
+      <p className="mt-2 text-sm text-muted">Laatste update: 11 oktober 2026</p>
       <ul className="mt-4 list-disc space-y-1 pl-5 text-ink-2">
         <li>
           Klopt alleen een prijs, voorziening of openingstijd niet, gebruik dan de knop &quot;Gegevens corrigeren of aanvullen&quot;
@@ -34,7 +36,7 @@ export default function ReportPage() {
         <ReportForm />
       </Suspense>
       <p className="mt-6 text-sm text-muted">
-        Laatste update: 11 oktober 2026. Meer over hoe we met meldingen omgaan staat in de{" "}
+        Meer over hoe we met meldingen omgaan staat in de{" "}
         <Link href="/voorwaarden" className="underline">gebruiksvoorwaarden</Link>.
       </p>
     </div>

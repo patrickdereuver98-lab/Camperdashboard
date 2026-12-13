@@ -85,8 +85,10 @@ fi
 echo "Cron-rooster gelijk aan live ($(wc -l < "$cron_db") taken)"
 rm -f "$cron_db" "$cron_db.diff" "$cron_live"
 
+# Wachtwoord voor tests met een tweede sessie (dblink, backlog 91); de server verbindt met zichzelf
+db_wachtwoord="$(python3 -c 'import sys,urllib.parse as u;print(u.unquote(u.urlsplit(sys.argv[1]).password or "postgres"))' "$DATABASE_URL")"
 for t in $(ls "$here"/herbouw/*.test.sql 2>/dev/null | sort); do
-  if ! uit="$(psql_run "$DATABASE_URL" -f "$t" 2>&1)"; then
+  if ! uit="$(psql_run "$DATABASE_URL" -v db_wachtwoord="$db_wachtwoord" -f "$t" 2>&1)"; then
     echo "FOUT in test $(basename "$t"):" >&2; echo "$uit" >&2; exit 1
   fi
   echo "$uit" | grep -E 'geslaagd|ok' | sed 's/^ *//' || true

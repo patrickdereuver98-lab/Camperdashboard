@@ -6,6 +6,7 @@ import { Chip } from "@/components/chip";
 import { errorMessage } from "@/lib/supabase-browser";
 import { groupUpdates } from "@/lib/update-triage";
 import { Badge, Empty, ErrorNote, Loading, danger, db, primary, secondary, useQueueCounts, useQuery, when } from "../ui";
+import { BulkAfwijzen } from "./bulk-afwijzen";
 import { show, table, td, th, wrap } from "./tabel";
 
 // Mission Control, tabblad Triage Inbox: open voorstellen uit updates_queue met AI-advies, accepteren of afwijzen.
@@ -23,7 +24,7 @@ type Update = {
   ai_score: number | null;
   ai_advice: string | null;
   created_at: string;
-  places: { name: string; slug: string } | null;
+  places: { name: string; slug: string; status?: string } | null;
 };
 
 const FIELD_LABEL: Record<string, string> = { verified_at: "bevestigt gegevens" };
@@ -33,20 +34,40 @@ type Advies = { advies: string; reden: string; bewijs: string | null };
 const ADVIES_TOON: Record<string, "red" | "green" | "yellow"> = { afwijzen: "red", "goedkeuren na blik": "green", nakijken: "yellow" };
 const ADVIES_KEUZE = ["afwijzen", "goedkeuren na blik", "nakijken"];
 const WEEK = 7 * 864e5;
+// Plekstatus: een voorstel voor een concept of verborgen plek verandert niets wat een bezoeker ziet (backlog 90)
+const PLEK_STATUS = [
+  { key: "published", label: "gepubliceerd" },
+  { key: "draft", label: "concept" },
+  { key: "hidden", label: "verborgen" },
+] as const;
 
 function scoreTone(s: number | null) {
   return s === null ? "neutral" : s >= 70 ? "green" : s >= 40 ? "yellow" : "red";
 }
 
 export function TriageInbox() {
+  const [plekStatus, setPlekStatus] = useState<string | null>(null);
   const { data, error, loading, reload } = useQuery(
-    () =>
-      db()
-        .from("updates_queue")
-        .select("id, field_changed, old_value, new_value, source, submission_id, owner_reply_id, reading_id, quote, source_url, ai_score, ai_advice, created_at, places(name, slug)")
-        .eq("status", "pending")
-        .order("created_at")
-        .limit(200),
+    () => {
+      // Met een gekozen plekstatus filtert de database (inner join), zodat het filter over alle open voorstellen gaat en niet alleen over de eerste 200
+      const select =
+        "id, field_changed, old_value, new_value, source, submission_id, owner_reply_id, reading_id, quote, source_url, ai_score, ai_advice, created_at, " +
+        (plekStatus ? "places!inner(name, slug, status)" : "places(name, slug, status)");
+      const q = db().from("updates_queue").select(select).eq("status", "pending");
+      return (plekStatus ? q.eq("places.status", plekStatus) : q).order("created_at").limit(200);
+    },
+    [plekStatus],
+  );
+  // Aantal open voorstellen per plekstatus, onafhankelijk van het gekozen filter
+  const { data: tellers } = useQuery(
+    async () => {
+      const counts = await Promise.all(
+        PLEK_STATUS.map((s) =>
+          db().from("updates_queue").select("id, places!inner(status)", { count: "exact", head: true }).eq("status", "pending").eq("places.status", s.key),
+        ),
+      );
+      return { data: counts.map((c) => c.count), error: counts.find((c) => c.error)?.error ?? null };
+    },
     [],
   );
   const updates = (data ?? []) as unknown as Update[];
@@ -149,6 +170,21 @@ export function TriageInbox() {
         <Chip pressed={oud} onClick={() => setOud(!oud)}>Ouder dan 7 dagen</Chip>
         <p className="text-sm text-ink-2">Het advies is een volgorde, geen besluit. Jij beslist.</p>
       </div>
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter op plekstatus">
+        <Chip pressed={plekStatus === null} onClick={() => setPlekStatus(null)}>Alle plekken</Chip>
+        {PLEK_STATUS.map((s, i) => (
+          <Chip key={s.key} pressed={plekStatus === s.key} onClick={() => setPlekStatus(plekStatus === s.key ? null : s.key)}>
+            {s.label}{typeof tellers?.[i] === "number" ? ` (${tellers[i]})` : ""}
+          </Chip>
+        ))}
+      </div>
+      <BulkAfwijzen
+        rows={rows}
+        adviesVan={adviesVan}
+        bezig={busy !== null}
+        onBezig={(b) => setBusy(b ? "bulk" : null)}
+        onKlaar={() => { reload(); reloadCounts(); }}
+      />
       <ErrorNote message={error ?? err ?? adviesFout} />
       {loading && !rows.length ? (
         <Loading />

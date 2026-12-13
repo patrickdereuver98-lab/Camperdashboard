@@ -49,15 +49,17 @@ test("alleen een filter typen zet dat filter aan (Z3)", async ({ page }) => {
 
 test("tabblad Zoeken brengt je terug naar je filters", async ({ page, isMobile }) => {
   test.skip(!isMobile, "De tabbalk staat alleen op de telefoon");
-  await page.goto("/zoeken?gratis=1&provincie=Zeeland&waar=Zeeland");
+  // Stroom in plaats van gratis: live had Zeeland op 13 december geen enkele gratis plek meer, en dan is er niets om te
+  // tonen (backlog 83). Met stroom zijn het er honderden, ook in de momentopname.
+  await page.goto("/zoeken?v=stroom&provincie=Zeeland&waar=Zeeland");
   await expect(page.locator("article[data-slug]").first()).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Hoofdmenu" });
   // Pas na het laden weet de tabbalk je zoekopdracht
-  await expect(nav.getByRole("link", { name: "Zoeken" })).toHaveAttribute("href", /gratis=1/);
+  await expect(nav.getByRole("link", { name: "Zoeken" })).toHaveAttribute("href", /v=stroom/);
   await nav.getByRole("link", { name: /^Bewaard/ }).click();
   await expect(page).toHaveURL(/\/bewaard/);
   await nav.getByRole("link", { name: "Zoeken" }).click();
-  await expect(page).toHaveURL(/gratis=1/);
+  await expect(page).toHaveURL(/v=stroom/);
   await expect(page).toHaveURL(/provincie=Zeeland/);
 });
 

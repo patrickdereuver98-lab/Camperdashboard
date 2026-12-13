@@ -470,6 +470,17 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   transactie), tests in `tests/ops-scripts.test.ts` en `tests/admin-status.test.ts`. Live toepassen na samenvoegen.
   Open: de bewaking (`monitor.yml`) draait door GitHub maar ±2 keer per dag in plaats van elk uur (16 runs van 3 tot
   en met 9 december); een melding per mail vraagt een stap buiten de repo. 🟡
+- D2 rest, `web_stuck` (kwaliteitscontrole 12 december): één plek met een startpagina van 2,0 MB (Vierdaagsecamping
+  Warmoes, concept) liet de edge function `pipeline` elke lezing stoppen met "CPU Time exceeded" (functielogs 12
+  december: drie keer per ronde, om de 20 minuten). Na drie pogingen stond de rij vast (`web_stuck` = 1);
+  `enqueue_stale_scrape` sloot hem na een uur, maar zette hem in dezelfde aanroep weer op `attempts` = 0 omdat
+  `last_scraped_at` leeg bleef. Gevolg: elke 2,5 uur een nieuwe ronde, en nooit een rij met 'Afgebroken zonder
+  resultaat'. Migratie `20261212220000_afgebroken_lezing_niet_herhalen.sql`: de afgesloten rij krijgt op de plek
+  `last_scraped_at` en `sources.website_error`, net als na drie fouten in `apply_scrape`; daarna rust de gewone lezer
+  14 dagen en zet `enqueue_stealth` de plek als 'onleesbaar' bij de stealth-lezer. Herbouwtest
+  `22_afgebroken_lezing` (droog geslaagd op live in een teruggedraaide transactie; tegen de oude functie faalt hij op
+  `attempts` = 0). Live toepassen na samenvoegen. Open: de lezer zelf beschermen tegen zo'n grote pagina (opgemerkt in
+  de backlog). 🟡
 - D2 rest, alarm per mail (backlog 48, 12 december): `web/scripts/alarm.mjs`, elk uur door de bewaker-run. Kijkt naar
   `health()` met dezelfde regels als `check-health.mjs` (ook een stil leeskanaal), naar de laatste drie sitecontroles
   van `ops_probe` (alle drie mislukt = site onbereikbaar; een uur geen uitkomst = de controle zelf staat stil) en naar
@@ -481,6 +492,33 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   `onboarding@resend.dev` (geen eigen domein bij Resend; die mailt alleen naar het adres van het account). Migratie
   `20261212040000_alarmmail.sql` (herbouwtest `19_alarmmail`, droog geslaagd op live in een teruggedraaide transactie),
   tests in `tests/alarm.test.ts`. Live toepassen na samenvoegen. 🟡
+- Kaart-API per bounding box (backlog 83, T2, 13 december): `places_in_bbox` liep sinds R75 (8 december) als anon
+  tegen de statement_timeout van 3 s aan (4,5 s), omdat `(jsonb_populate_record(...)).*` de rij één keer per kolom
+  opbouwt. `/api/places?bbox=` viel daardoor stil terug op de momentopname (238 in plaats van 275 plekken in het
+  testvak). De site zelf roept de bbox-variant niet aan; alleen de openbare API had last. Migratie
+  `20261213090000_bbox_een_keer_per_rij.sql` (een lus in plpgsql die elke rij één keer leest en de contactvelden leeg
+  maakt; droog op live in een teruggedraaide transactie als anon: 275 plekken in het testvak, heel Nederland 2.494 in
+  106 ms, 0 contactvelden), herbouwtest `23_bbox_een_keer_per_rij`. Live toepassen na samenvoegen. 🟡
+- `health()` te traag (backlog 97, 13 december): de alarmcontrole kreeg om 06:33 en 08:33 UTC HTTP 500, want de
+  telling van mislukte net-aanroepen zocht per respons in heel `admin_logs` (alleen een deelindex op `request_id` voor
+  `pending`). Met oude statistieken een nested loop: live 628 ms en 4,3 miljoen vergeleken rijen (de bewaker mat
+  1,55 s); met de index 4 ms (gemeten in een teruggedraaide transactie). Migratie
+  `20261213120000_admin_logs_request_id.sql` (alleen een index), herbouwtest `24_admin_logs_request_id`. Live
+  toepassen na samenvoegen. 🟡
+- Kleine tekstfouten uit pagina-ronde 34b (backlog 92, 13 december): de FAQ "Wat betekenen de icoontjes bij een
+  plek?" noemt het icoon voor onbekend nu "in zandkleur", zoals de legenda ("Zandkleur: weten we nog niet"), in plaats
+  van "lichtgrijs" (migratie `20261213140000_faq_icoon_zandkleur.sql`, vervangt alleen die ene zin en is herhaalbaar;
+  herbouwtest `25_faq_icoon_zandkleur`; momentopname bijgewerkt). De 404 heet "Deze pagina bestaat niet" en noemt ook
+  een verkeerd getypt adres. Op `/melden` staat "Laatste update" bovenaan, zoals op de andere juridische pagina's.
+  Test `tests/tekst-ronde-34b.test.ts`, e2e `place.spec.ts` aangepast. Live toepassen na samenvoegen; de FAQ is
+  daarna binnen enkele uren zichtbaar (cache `hours`). 🟡
+- Lock-volgorde bij goedkeuren (backlog 91, 13 december): `admin_apply_update` lockt nu eerst de plek en daarna de
+  voorstelrijen van de groep (op `id`), en controleert daarna de status opnieuw, net als `apply_scrape` en
+  `admin_take_submission` (eerst `places`). Vooraf gemeten: `pg_stat_database.deadlocks` = 0 sinds 2 oktober en geen
+  deadlock in de Postgres-logs van 24 uur; het is dus nooit gebeurd. Migratie
+  `20261213160000_goedkeuren_lockvolgorde.sql` (alleen deze functie, geen data), herbouwtest
+  `26_goedkeuren_lockvolgorde` met een tweede sessie via `dblink` (faalt op de oude functie). Live toepassen na
+  samenvoegen. 🟡
 - A2 Statusbalk (sprintplan, 8 december): vijf lampjes bovenin het Overzicht (site, laatste lezing, back-up, deploy,
   fouten in 24 uur), groen, oranje, rood of grijs, altijd met reden; zonder bron grijs "Geen gegevens". Regels en
   termijnen in `web/src/lib/admin-status.ts` (lezing 24/48 uur zoals de bewaking, back-up wekelijks: 8/15 dagen, site
@@ -632,5 +670,7 @@ Leidraad: [README, VrijStaan 2.0](README.md#vrijstaan-20---visie-strategie--toek
 - ✅ Pipeline Supabase-versie 86 (12 december 2026): backlog 47 ("(incl. kinderen)" in de zin over meer dan twee personen is een extra persoon, geen kind; een bedrag "per boeking" is verhuur, #330), uitgerold met `web/scripts/deploy-pipeline.sh origin/acceptatie`.
 - ✅ Pipeline Supabase-versie 87 (12 december 2026): backlog 46b/46c, de AI-lezer controleert een vertrektijd tegen zijn citaat (aankomst-, huur-, tarief- en stiltezinnen zijn geen vertrektijd, #334), uitgerold met `web/scripts/deploy-pipeline.sh origin/acceptatie`. Gepubliceerd 2.507 (De Strohalm en De Tovertuin naar concept).
 - ✅ Pipeline Supabase-versie 88 (12 december 2026): backlog 82 (#346), `apply_scrape` maakt geen voorstel om de vertrekregel te wissen uit een lezing die de oude bronzin nergens las (`vertrekzin.ts`, migratie `20261212120000_vertrekzin_niet_gelezen` live). Uitgerold door de orchestrator met `web/scripts/deploy-pipeline.sh` op de merge van #346.
+
+- ✅ Triage Inbox: afwijzen in één keer (13 december 2026, backlog 94): knop **Alle n met advies afwijzen nakijken** over de getoonde lijst (filters op plekstatus en leeftijd gelden), een nakijklijst met vinkjes en één bevestiging met het aantal; per voorstel `admin_reject_update` met de notitie "In één keer afgewezen op advies (beheer, backlog 94)". Alleen na een klik van de beheerder, geen migratie. `src/lib/triage-bulk.ts`, `mission-control/bulk-afwijzen.tsx`; tests `tests/triage-bulk.test.ts` (6) en `e2e/admin-mission-control.spec.ts` (mobiel en desktop, axe op het paneel)
 
 - ✅ Axe op alle beheerschermen (11 december 2026, backlog 45): `web/e2e/admin-a11y.spec.ts` loopt de 20 beheerroutes door op 390 en 1440 px, licht en donker, plus vijf schermen met inhoud; 90 van 90 groen, geen uitzonderingen. Hersteld: label op het tekstvak van de mededeling (Instellingen) en het contrast van de gele `Badge` in `admin/ui.tsx` (tekst in inkt, 3,7:1 → boven 4,5:1). Verslag: `docs/review/45/README.md`. Geen data of migraties geraakt.

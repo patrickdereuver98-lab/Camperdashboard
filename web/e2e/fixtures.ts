@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from "@playwright/test";
+import { test as base, expect, type APIRequestContext, type APIResponse, type Page } from "@playwright/test";
 import snapshot from "../src/data/snapshot.json";
 import { rankForPrerender } from "../src/lib/prerender";
 import { SKIP_ON_REMOTE } from "./remote";
@@ -46,6 +46,25 @@ export const test = base.extend<{ pageErrors: Error[]; welcomeSeen: boolean; wel
   ],
 });
 export { expect };
+
+/**
+ * Een API-antwoord mag op de CDN blijven staan (bij drukte komt de kaartdata van de edge, niet van de database). Lokaal
+ * (`next start`) staat `s-maxage=` in de header. Vercel gebruikt `s-maxage` zelf en haalt het weg voordat het antwoord de
+ * deur uitgaat (backlog 83: live staat er `public, max-age=300`), dus tegen een echte site moet een tweede aanvraag van
+ * dezelfde URL uit de edge-cache komen.
+ */
+export async function expectEdgeCache(request: APIRequestContext, path: string, res: APIResponse) {
+  if (!process.env.E2E_BASE_URL) {
+    expect(res.headers()["cache-control"]).toContain("s-maxage=");
+    return;
+  }
+  expect(res.headers()["cache-control"]).toMatch(/\bpublic\b/);
+  // Een koude URL kan de tweede keer nog MISS zijn (de cache vult zich net, of een andere edge-node): kort opnieuw vragen.
+  // Gaat uit van Vercel (`x-vercel-cache`); een andere host achter E2E_BASE_URL heeft die header niet.
+  await expect
+    .poll(async () => (await request.get(path)).headers()["x-vercel-cache"], { message: `${path} komt uit de edge-cache`, timeout: 10_000 })
+    .toMatch(/^(HIT|STALE)$/);
+}
 
 /**
  * Plekkenlijst nabootsen, ook voor `?slugs=` (Bewaard en Mijn reis halen alleen hun eigen plekken op, taak 7): de
