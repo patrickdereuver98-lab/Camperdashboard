@@ -86,8 +86,9 @@ de backlog (eerst `rm -rf .next`).
 - [x] 27 vragen in 6 groepen; antwoorden gelezen in de tabel `faq` (live, 10 december)
 - [x] "Hoe werkt de volgorde Aanbevolen?" klopt met `lib/search.ts` (10, 2, 1, 0,3, 0,3 en 0,15 punten)
 - [x] "Wat betekenen de icoontjes?": rode streep klopt (`Sign`, `--alert`)
-- [ ] Opgemerkt, niet aangepast: de FAQ noemt het icoon voor onbekend "lichtgrijs", de legenda in de app "Zandkleur".
-  Zelfde icoon, twee namen. Het antwoord staat in de database (beheer, FAQ); laten staan tot iemand de FAQ toch bijwerkt.
+- [x] **Hersteld (backlog 92, 13 december):** de FAQ noemde het icoon voor onbekend "lichtgrijs", de legenda in de app
+  "Zandkleur". Nu "Een icoontje in zandkleur betekent dat we het nog niet weten" (migratie
+  `20261213140000_faq_icoon_zandkleur`).
 
 ### Toegankelijkheid
 - [x] Beloftes (14 px, 44 px, 320 px zonder zijwaarts schuiven) gelden ook op deze pagina's na de twee fixes hieronder
@@ -114,8 +115,8 @@ de backlog (eerst `rm -rf .next`).
 - [x] Wettelijke tekst (art. 16 DSA), labels en foutmeldingen bij het veld
 - [x] **Hersteld:** het vinkje "Ik verklaar te goeder trouw" stond in een label van één regel (24 px) op 1440 px. Het
   label is nu minstens 44 px hoog.
-- [ ] Opgemerkt: "Laatste update" staat hier onderaan, op de andere juridische pagina's bovenaan. Het is een formulier;
-  laten staan.
+- [x] **Hersteld (backlog 92, 13 december):** "Laatste update" stond hier onderaan, op de andere juridische pagina's
+  bovenaan. Nu bovenaan, onder de inleiding (zoals `components/prose.tsx`).
 
 ### Plek aanmelden (stap 1), Inloggen, Account
 - [x] Stap 1 van 4 met één primaire knop; verplichte velden met `*` en uitleg
@@ -126,8 +127,8 @@ de backlog (eerst `rm -rf .next`).
 
 ### 404
 - [x] Kop, uitleg, één primaire knop (Naar zoeken) en Naar start als tekstlink; tabbalk blijft
-- [ ] Opgemerkt: "Deze pagina bestaat niet meer" gaat uit van een oude plekpagina (de meeste 404's). Voor een
-  verkeerd getypt adres klopt "meer" niet helemaal; laten staan.
+- [x] **Hersteld (backlog 92, 13 december):** "Deze pagina bestaat niet meer" ging uit van een oude plekpagina. Nu
+  "Deze pagina bestaat niet", en de uitleg noemt ook een verkeerd getypt adres.
 
 ### Offline-pagina (service worker)
 - [x] Licht en donker (eigen kleuren in `sw.js`), knoppen 48 px, axe 0
