@@ -5,13 +5,20 @@
 -- Klepperstee en 't Zwammetje (bevestigd door beheer, 26 november) blijft staan: places_before_write leegt hem bij een
 -- nieuwe notitie, daarom zet de laatste stap hem terug uit de back-up.
 -- Back-up: private.t4_twee_tijden_20261213 (mag weg na 13 maart 2027).
--- EENMALIG uitgevoerd op 13 december 2026; niet opnieuw draaien. Terugzetten:
+-- EENMALIG uitgevoerd op 13 december 2026; niet opnieuw draaien. Terugzetten in twee stappen (in één stap leegt
+-- places_before_write de vertrekcontrole, want times_note wijzigt terwijl departure_checked_at gelijk blijft):
 --   begin; set local vrijstaan.bron = 'beheer';
 --   update public.places p set departure = b.departure, checkout_until = b.checkout_until, times_note = b.times_note,
---     website = b.website, departure_check = b.departure_check, departure_checked_at = b.departure_checked_at,
---     departure_checked_by = b.departure_checked_by, sources = b.sources
+--     website = b.website, sources = b.sources
 --   from private.t4_twee_tijden_20261213 b where p.id = b.id;
+--   update public.places p set departure_check = b.departure_check, departure_checked_at = b.departure_checked_at,
+--     departure_checked_by = b.departure_checked_by
+--   from private.t4_twee_tijden_20261213 b
+--   where p.id = b.id and b.departure_checked_at is not null and p.departure_checked_at is null;
 --   commit;
+-- De status staat niet in deze stap: places_before_write rekent hem zelf uit (geen van de zeven heeft status_locked).
+-- Na uitvoering per plek nagekeken (13 december): alle 7 gepubliceerd vóór en na, de vertrekcontrole alleen terug bij
+-- klepperstee-ouddorp-2 en t-zwammetje-gennep, met dezelfde datum als in de back-up.
 begin;
 create table private.t4_twee_tijden_20261213 as
   select id, slug, status, departure, checkout_until, checkin_from, times_note, website, departure_check,
