@@ -505,6 +505,13 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   1,55 s); met de index 4 ms (gemeten in een teruggedraaide transactie). Migratie
   `20261213120000_admin_logs_request_id.sql` (alleen een index), herbouwtest `24_admin_logs_request_id`. Live
   toepassen na samenvoegen. 🟡
+- Kleine tekstfouten uit pagina-ronde 34b (backlog 92, 13 december): de FAQ "Wat betekenen de icoontjes bij een
+  plek?" noemt het icoon voor onbekend nu "in zandkleur", zoals de legenda ("Zandkleur: weten we nog niet"), in plaats
+  van "lichtgrijs" (migratie `20261213140000_faq_icoon_zandkleur.sql`, vervangt alleen die ene zin en is herhaalbaar;
+  herbouwtest `25_faq_icoon_zandkleur`; momentopname bijgewerkt). De 404 heet "Deze pagina bestaat niet" en noemt ook
+  een verkeerd getypt adres. Op `/melden` staat "Laatste update" bovenaan, zoals op de andere juridische pagina's.
+  Test `tests/tekst-ronde-34b.test.ts`, e2e `place.spec.ts` aangepast. Live toepassen na samenvoegen; de FAQ is
+  daarna binnen enkele uren zichtbaar (cache `hours`). 🟡
 - A2 Statusbalk (sprintplan, 8 december): vijf lampjes bovenin het Overzicht (site, laatste lezing, back-up, deploy,
   fouten in 24 uur), groen, oranje, rood of grijs, altijd met reden; zonder bron grijs "Geen gegevens". Regels en
   termijnen in `web/src/lib/admin-status.ts` (lezing 24/48 uur zoals de bewaking, back-up wekelijks: 8/15 dagen, site

@@ -132,7 +132,8 @@ scheidingslijn (`divide-y`). Geen kaart in een kaart in een kaart.
 
 - Lijniconen van 1,75 px, in `ink-2` of `forest`. Eén set, één lijndikte.
 - Voorzieningen: icoon zonder gevuld blok. Aanwezig = bosgroen icoon op een heel lichte groene ondergrond;
-  niet aanwezig = grijs icoon met een rode streep; onbekend = lichtgrijs icoon.
+  niet aanwezig = grijs icoon met een rode streep; onbekend = lichtgrijs icoon op zand. In tekst voor bezoekers heet
+  onbekend "zandkleur", zoals in de legenda (backlog 92).
 - Geen emoji. Icoon-knoppen hebben altijd een `aria-label`.
 
 ## 9. Beweging
