@@ -33,7 +33,7 @@ import { AI_VERSION, cleanText, condense, parseAnswer, SCHEMA, SYSTEM, textHash,
 import { MAX_PAGES, pageUrl, parsePage } from "./bekendmakingen.ts";
 import { checkReview, corroborate, isRelevant, REVIEW_SYSTEM, REVIEW_VERSION, reviewPage, type ReviewRow, type ReviewVerdict } from "./review-lezer.ts";
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@5.9.6";
-import { vertrekzinGelezen } from "./vertrekzin.ts";
+import { bronAdres, bronPagina, bruikbareBron, vertrekzinGelezen, zelfdePagina } from "./vertrekzin.ts";
 import { OIDC_AUDIENCE, OIDC_ISSUER, stealthDeeper, stealthMayWipe, stealthPages, stealthPlan, workflowClaimsOk, workflowForAction } from "./stealth.ts";
 import { addExtraPages, decodeHtml, emptySite, deeperLinks, homeCandidates, sameSite, extractLinks, needsSitemap, onePage, parseSitemap, pdfLinks, pdfMax, FOCUS_PDFS, rankLinks, sitemapsFromRobots, gone, pdfOutcome, withDeadline } from "./pages.ts";
 
@@ -409,8 +409,10 @@ async function scrapeOne(place: { id: string; website: string; focus?: boolean |
     seen.push({ url: picked[i] ?? home.href, html: sub });
   });
   const data = await extractAll(pages, home, () => loadPdfs(pdfs.map((href) => () => fetchPdf(new URL(href), signal))), failed.length, links, seen);
-  return { data, seen };
+  return { data, seen, home };
 }
+
+type Data = Record<string, unknown> & { fields?: string[] };
 
 /** Uitlezen zoals de scraper dat doet, ook voor pagina's die de stealth-lezer aanlevert */
 async function extractAll(pages: string[], home: URL, pdfs: () => Promise<PdfResult>, failed: number, links: number, seen?: SeenPage[]) {
@@ -431,22 +433,62 @@ async function extractAll(pages: string[], home: URL, pdfs: () => Promise<PdfRes
   if (failed) data._pages_failed = failed;
   else if (emptySite(links, data.fields?.length ?? 0)) data._pages_failed = 1;
   data._parser = PARSER;
+  if (seen) markSourcePage(data, seen);
   return data;
+}
+
+/** 95: leest deze lezing een vertrekregel, dan het adres van de pagina met de bronzin erbij (apply_scrape bewaart het) */
+function markSourcePage(data: Data, seen: SeenPage[]) {
+  if (data.departure === undefined) return;
+  const url = bronPagina(typeof data.times_note === "string" ? data.times_note : null, seen);
+  // Langer dan 500 tekens niet (afkappen geeft een kapot adres; apply_scrape weigert het ook)
+  if (url && url.length <= 500) data._vertrekzin_url = url;
 }
 
 /**
  * Backlog 82: leest deze lezing geen vertrekregel terwijl de plek er een heeft, staat dan de bronzin (tijdnotitie) nog
  * in de gelezen pagina's? Zo niet, dan had deze lezing de pagina met de zin niet en maakt apply_scrape geen voorstel om
  * de regel te wissen (`_vertrekzin_niet_gelezen`). Lukt het opvragen niet, dan zoals voorheen (wel een voorstel).
+ *
+ * Backlog 95: is bekend op welke pagina de zin stond, dan eerst die pagina. Is hij in deze lezing al gelezen, of haalt
+ * `refetch` hem nu gericht op, dan is de pagina gelezen: geen vlag, en bij een gerichte haal een nieuwe uitlezing met
+ * die pagina erbij (vindt die de regel weer, dan is er geen voorstel; staat de zin er niet meer, dan wel). Lukt het
+ * ophalen niet (ook 404), of is de pagina bijna leeg of gelijk aan een al gelezen pagina, dan de vlag zoals bij 82. De stealth-lezer haalt niets op (die sites weigeren de gewone lezer).
  */
-async function markDepartureUnseen(id: string, data: Record<string, unknown>, pages: string[]) {
-  if (data.departure !== undefined || data._pages_failed) return;
-  const { data: p, error } = await db.from("places").select("departure, times_note").eq("id", id).maybeSingle();
+async function markDepartureUnseen(id: string, data: Data, seen: SeenPage[], refetch?: { home: URL; signal?: AbortSignal }): Promise<Data> {
+  if (data.departure !== undefined || data._pages_failed) return data;
+  const { data: p, error } = await db.from("places").select("departure, times_note, sources").eq("id", id).maybeSingle();
   if (error) {
     await log("warn", `vertrekzin ${id}: ${error.message}`);
-    return;
+    return data;
   }
-  if (p?.departure && vertrekzinGelezen(p.times_note, pages) === false) data._vertrekzin_niet_gelezen = 1;
+  if (!p?.departure || vertrekzinGelezen(p.times_note, seen.map((x) => x.html)) !== false) return data;
+  const bron = bronAdres(p.sources, p.times_note);
+  if (bron && seen.some((x) => zelfdePagina(x.url, bron))) return data;
+  if (bron && refetch) {
+    const html = await fetchSource(bron, refetch.home, refetch.signal);
+    if (html && bruikbareBron(html, seen)) {
+      seen.push({ url: bron, html });
+      const next = extract(seen.map((x) => x.html), refetch.home) as Data;
+      next._parser = PARSER;
+      markSourcePage(next, seen);
+      return next;
+    }
+  }
+  data._vertrekzin_niet_gelezen = 1;
+  return data;
+}
+
+/** 95: de pagina (of PDF) met de bronzin, alleen op de eigen site van de plek; mislukt het, dan null */
+async function fetchSource(href: string, home: URL, signal?: AbortSignal): Promise<string | null> {
+  try {
+    const url = new URL(href);
+    if (!/^https?:$/.test(url.protocol) || !sameSite(url.host, home.host)) return null;
+    return /\.pdf($|\?)/i.test(url.pathname) ? await fetchPdf(url, signal) : await fetchPage(url, "html", 9000, signal);
+  } catch {
+    if (signal?.aborted) throw signal.reason;
+    return null;
+  }
 }
 
 // ── Stealth-lezer (bronnenbeleid §3a) ──────────────────────────────────────
@@ -500,12 +542,12 @@ async function stealthApply(body: Record<string, unknown>) {
     seen,
   );
   if (!stealthMayWipe(pages.length, data.fields?.length ?? 0)) data._pages_failed ??= 1;
-  await markDepartureUnseen(id, data, seen.map((p) => p.html));
+  const checked = await markDepartureUnseen(id, data, seen);
   const meta = { robots_disallows: body.robots_disallows === true, pages: pages.length, proxy: body.proxy === true };
-  const { error } = await db.rpc("apply_stealth", { p_id: id, p_data: data, p_error: null, p_meta: meta });
+  const { error } = await db.rpc("apply_stealth", { p_id: id, p_data: checked, p_error: null, p_meta: meta });
   if (error) throw new Error(`apply_stealth: ${error.message}`);
-  await storeText(id, seen, data, "stealth");
-  return { id, ok: true, fields: data.fields ?? [] };
+  await storeText(id, seen, checked, "stealth");
+  return { id, ok: true, fields: checked.fields ?? [] };
 }
 
 /** Diagnose (alleen lezen): welke pagina's kiest de scraper en welke zinnen over vertrekken staan erop */
@@ -571,8 +613,11 @@ async function runScrape(n: number) {
       try {
         // Eén trage of dode site mag de batch niet ophouden (pg_net wacht op de traagste aanroep). Na 45 s stopt ook het
         // ophalen zelf (AbortSignal), zodat er geen verzoeken naar die site blijven doorlopen (DATA-16)
-        const { data, seen } = await withDeadline((signal) => scrapeOne(p, signal), 45_000, "Site te traag (45 s)");
-        await markDepartureUnseen(p.id, data, seen.map((x) => x.html));
+        // 95: ook het gericht ophalen van de pagina met de bronzin valt binnen de 45 s
+        const { data, seen } = await withDeadline(async (signal) => {
+          const r = await scrapeOne(p, signal);
+          return { data: await markDepartureUnseen(p.id, r.data, r.seen, { home: r.home, signal }), seen: r.seen };
+        }, 45_000, "Site te traag (45 s)");
         const { error } = await db.rpc("apply_scrape", { p_id: p.id, p_data: data });
         if (error) throw new Error(`apply_scrape: ${error.message}`);
         await storeText(p.id, seen, data, "scrape");
