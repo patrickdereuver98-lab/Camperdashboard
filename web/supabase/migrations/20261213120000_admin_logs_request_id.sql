@@ -11,5 +11,9 @@
 -- Met deze index is de anti-join snel welk plan er ook gekozen wordt.
 --
 -- Alleen een index: geen data, geen functies, geen rechten. Achterwaarts compatibel. `admin_logs` is klein
--- (±23.000 rijen, 9 MB); een gewone `create index` houdt de tabel enkele milliseconden vast voor schrijven.
+-- (±23.000 rijen, 9 MB); het bouwen duurt tientallen milliseconden, maar `create index` wacht op een SHARE-lock en
+-- schrijvers (net-callbacks, cron-logs) wachten dan achter de migratie. Daarom een lock_timeout van 5 s binnen de
+-- transactie van de migratie: lukt de lock niet, dan faalt de migratie en draai je hem gewoon opnieuw.
+-- `admin_logs_pending` blijft: die dient de afhandeling van openstaande aanroepen (review database-reviewer).
+select set_config('lock_timeout', '5s', true);
 create index if not exists admin_logs_request_id on public.admin_logs (request_id) where request_id is not null;

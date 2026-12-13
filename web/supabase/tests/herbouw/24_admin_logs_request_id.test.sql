@@ -14,7 +14,7 @@ end $$;
 -- Het plan van de anti-join uit health() moet de index gebruiken, ook als Postgres geen hash-join mag kiezen (het
 -- live geval met oude statistieken). Een volledige scan per respons mag niet meer.
 insert into public.admin_logs (ts, kind, source, status, request_id, details)
-select now(), 'api', 'herbouw-request-id', 'done', g, '{}'::jsonb from generate_series(1, 2000) g;
+select now(), 'api', 'herbouw-request-id', 'ok', g, '{}'::jsonb from generate_series(1, 2000) g;
 analyze public.admin_logs;
 
 set local enable_hashjoin = off;
