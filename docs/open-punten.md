@@ -40,6 +40,8 @@ Vervallen sinds 11 december: **P7** (support is voorlopig Patrick) en **P18** (m
 
 ## 3. Wat de autopilot zelf oppakt (hoeft niets van jou)
 
+0. **Supabase-egress (backlog 98, voorrang 1, 17 december):** 10,6 van 5 GB in de huidige cyclus van het Gratis-plan; vanaf 16 januari 2027 beperkt als dat zo blijft. Gemeten: driekwart kwam van "Plekken in de buurt" op de plekpagina (506 rijen voor zes kaarten). Deel 1 (buurplekken, ±99 naar ±2,5 kB per plekpagina) staat in een PR; daarna het meetscript met alarm boven 4 GB per cyclus en de volledige lijst van de zoekpagina's. Na de doorzet naar `main` kun je het volgen in Supabase, Settings, Usage, Egress.
+
 In deze volgorde (bouwer-run ongeveer 16 per dag; de bewaker merget; de volledige lijst met bewijs staat in [backlog.md](backlog.md), de dagplanning in [todo-vandaag.md](todo-vandaag.md)):
 
 1. **Vertrektijd en prijs (de kernbelofte):** per reden tellen waarom 784 plekken geen vertrekregel hebben (84), de twee plekken met een casinopagina als website (85), Otterberg en de overgebleven plekken met twee tijden (87), de twee websites die de lezer niet kan lezen (88), daarna de gewone lezer tegen te grote pagina's (89). Herlees-portie 5 wacht op P22. De steekproef is klaar: vijf rondes, vast 99 van 102 juist (97%, ondergrens 92%).

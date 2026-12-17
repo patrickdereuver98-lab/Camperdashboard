@@ -519,6 +519,12 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   `20261213160000_goedkeuren_lockvolgorde.sql` (alleen deze functie, geen data), herbouwtest
   `26_goedkeuren_lockvolgorde` met een tweede sessie via `dblink` (faalt op de oude functie). Live toepassen na
   samenvoegen. 🟡
+- Egress onder 5 GB, deel 1 (backlog 98, 17 december): "Plekken in de buurt" op de plekpagina haalde alle plekken
+  in een vak van ±55 km op (gemiddeld 506 volledige rijen, ±99 kB gzip) om er zes te tonen; 126.830 keer sinds 10
+  oktober en driekwart van de Supabase-egress. Nu eerst `id, lat, lng` in een vak van ±11 km (gem. 36 rijen), het
+  grote vak alleen als het kleine niet bewijsbaar de dichtste zes geeft (1,6%), daarna zes volledige rijen
+  (`lib/nearby-rings.ts`, `tests/nearby-rings.test.ts`). Zelfde uitkomst (live op 15 plekken, 15 gelijk), ruw 412 naar
+  7,9 kB. Geen migratie, cacheduur ongewijzigd. Meting en prognose in [backlog 98](../backlog.md). 🟡
 - A2 Statusbalk (sprintplan, 8 december): vijf lampjes bovenin het Overzicht (site, laatste lezing, back-up, deploy,
   fouten in 24 uur), groen, oranje, rood of grijs, altijd met reden; zonder bron grijs "Geen gegevens". Regels en
   termijnen in `web/src/lib/admin-status.ts` (lezing 24/48 uur zoals de bewaking, back-up wekelijks: 8/15 dagen, site
