@@ -210,3 +210,23 @@ test("controleer: droog mailt en schrijft niets; ALARM_TO wint van het adres in 
   await controleer({ ...anders.deps, adres: "ander@example.nl" });
   assert.equal(anders.gestuurd[0].to, "ander@example.nl");
 });
+
+test("controleer: geschatte egress boven 4 GB per 30 dagen is een alarm en staat als regel in de mail", async () => {
+  const w = wereld({});
+  const hoog = await controleer({ ...w.deps, egress: async () => ({ verzoeken: 5000, bytes: 200e6 }) });
+  assert.ok(hoog.alarmen.some((a) => a.sleutel === "egress" && /6,0 GB/.test(a.bericht)));
+  assert.ok(hoog.regels.some((r) => r.startsWith("Supabase-egress") && /200 MB/.test(r)));
+  assert.match(w.gestuurd[0].text, /Supabase-egress/);
+
+  const laag = await controleer({ ...wereld({}).deps, egress: async () => ({ verzoeken: 3000, bytes: 40e6 }) });
+  assert.ok(!laag.alarmen.some((a) => a.sleutel === "egress"));
+});
+
+test("controleer: egress niet te schatten houdt een open egress-alarm open en is een notitie", async () => {
+  const open_: Alarm = { sleutel: "egress", bericht: "Supabase-egress op koers voor ±8,0 GB" };
+  const w = wereld({ gemeld: [open_] });
+  const uit = await controleer({ ...w.deps, egress: async () => { throw new Error("logs antwoordden met HTTP 429"); } });
+  assert.ok(uit.alarmen.some((a) => a.sleutel === "egress"));
+  assert.equal(uit.verschil.opgelost.length, 0);
+  assert.ok(uit.notities.some((n) => /egress niet geschat: logs antwoordden met HTTP 429/.test(n)));
+});
