@@ -72,13 +72,16 @@ Daarna één keer handmatig starten: Actions → **Back-up** → *Run workflow*,
 | Back-up en hersteltest | `backup.yml`, wekelijks | Idem |
 | Fouten in de site | Tabel `app_logs`, te zien in **Beheer → Logs** | Nog niemand automatisch; kijk wekelijks |
 | Pipeline | **Beheer → Overzicht** en **Logs → Data-imports** | Nog niemand automatisch |
-| Alarm per mail | `web/scripts/alarm.mjs`, elk uur door de bewaker-run: `health()` (ook een stil leeskanaal), de laatste drie sitecontroles van `ops_probe` en de laatste back-up | Het adres in `private.alarm_instelling`, alleen bij een nieuw of opgelost alarm (via Resend) |
+| Alarm per mail | `web/scripts/alarm.mjs`, elk uur door de bewaker-run: `health()` (ook een stil leeskanaal), de laatste drie sitecontroles van `ops_probe`, de laatste back-up en de geschatte Supabase-egress van de laatste 24 uur (`web/scripts/egress.mjs`, alarm boven 4 GB per 30 dagen, backlog 98) | Het adres in `private.alarm_instelling`, alleen bij een nieuw of opgelost alarm (via Resend) |
 
 Alarmadres zetten of wijzigen (één regel SQL, het adres staat nooit in de repo):
 `update private.alarm_instelling set adres = 'jij@voorbeeld.nl', gewijzigd_at = now();`. Zonder eigen domein bij
 Resend komt een alarmmail alleen aan op het adres waarmee het Resend-account is aangemaakt. Proef:
 `node web/scripts/alarm.mjs --proef <adres>`; wat de laatste runs zagen:
 `select gedraaid_at, mail, nieuw, opgelost, reden from private.alarm_run order by gedraaid_at desc limit 10;`.
+Egress los nakijken: `node web/scripts/egress.mjs` (verzoeken, rijen per soort, schatting en prognose per 30 dagen;
+nodig: `SUPABASE_ACCESS_TOKEN`). Het is een schatting uit de gateway-logs (rijen maal gemeten gzip-bytes per rij); de
+echte teller staat in Supabase, Settings, Usage, Egress.
 
 Om de site mee te bewaken: GitHub → Settings → Secrets and variables → Actions → **Variables** → `SITE_URL` met het
 adres zonder `/` aan het eind (bijvoorbeeld `https://vrijstaan.nl`). Zorg dat je in GitHub onder *Settings →

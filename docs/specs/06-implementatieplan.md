@@ -481,6 +481,14 @@ Volledig plan: [verbeterplan beveiliging](../beveiliging/verbeterplan.md). 2FA i
   `22_afgebroken_lezing` (droog geslaagd op live in een teruggedraaide transactie; tegen de oude functie faalt hij op
   `attempts` = 0). Live toepassen na samenvoegen. Open: de lezer zelf beschermen tegen zo'n grote pagina (opgemerkt in
   de backlog). 🟡
+- Egress onder 5 GB, deel 2 (backlog 98, 17 december): `web/scripts/egress.mjs` schat het dataverkeer uit Supabase van
+  de laatste 24 uur uit de gateway-logs (Management API, `edge_logs`: rijen uit `content-range` maal de gemeten
+  gzip-grootte per rij: 620 B volledig, 195 B samenvatting, 40 B klein, plus 950 B kop per verzoek). `alarm.mjs` zet de
+  schatting elk uur als regel in de uitvoer en de mail, en geeft alarm `egress` boven 4 GB per 30 dagen (open tot onder 3,5 GB, tegen een mail per uur rond de grens; Gratis-plan
+  5 GB). Niet te schatten houdt een open alarm open. Op 17 december 20:00 UTC: ±268 MB in 24 uur (prognose 8,0 GB),
+  vooral door 808 keer de volledige lijst op 16 december tussen 20:07 en 20:41 UTC. Elke Vercel-build kost daarnaast
+  ±10 MB (100 vooraf gebouwde plekpagina's met de oude buurplekken; na deel 1 ±0,5 MB). Tests `tests/egress.test.ts`,
+  `tests/alarm.test.ts`. 🟡
 - D2 rest, alarm per mail (backlog 48, 12 december): `web/scripts/alarm.mjs`, elk uur door de bewaker-run. Kijkt naar
   `health()` met dezelfde regels als `check-health.mjs` (ook een stil leeskanaal), naar de laatste drie sitecontroles
   van `ops_probe` (alle drie mislukt = site onbereikbaar; een uur geen uitkomst = de controle zelf staat stil) en naar

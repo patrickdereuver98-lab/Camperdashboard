@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // D2 rest (backlog 48): alarm per mail. De bewaker-run draait dit elk uur. Het kijkt naar dezelfde dingen als de
 // workflow Bewaking (public.health() met web/scripts/check-health.mjs, waaronder een stil leeskanaal), naar de laatste
-// drie sitecontroles van private.ops_probe (elke 10 minuten) en naar de laatste run van de wekelijkse back-up. Alleen bij
+// drie sitecontroles van private.ops_probe (elke 10 minuten), naar de laatste run van de wekelijkse back-up en naar het
+// geschatte dataverkeer uit Supabase (egress, web/scripts/egress.mjs: alarm boven 4 GB per 30 dagen). Alleen bij
 // iets nieuws of iets dat opgelost is gaat er één mail uit, via Resend (de bestaande koppeling: in de bewaker-omgeving
 // zet de proxy de sleutel in het verzoek, buiten die omgeving RESEND_API_KEY). Elke run komt in private.alarm_run.
 //
@@ -18,6 +19,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { literal } from "./autopilot-log.mjs";
 import { evaluate } from "./check-health.mjs";
+import { egressAlarm, haalSchatting, regel as egressRegel } from "./egress.mjs";
 import { REPO, schoon } from "./github-stand.mjs";
 
 export const SUPABASE_URL = "https://qkrmthrhwmmmwswmfgwc.supabase.co";
@@ -163,6 +165,7 @@ export function buildSql(run) {
  *   lees: () => Promise<{ vorige_health: object | null, gemeld: Alarm[] | null, site: { at: string, status: string, bericht: string | null }[], adres: string | null }>,
  *   health: () => Promise<Record<string, unknown>>,
  *   backup: () => Promise<{ id: number, conclusion: string | null, created_at: string }[] | null>,
+ *   egress?: () => Promise<{ verzoeken: number, bytes: number }>,
  *   stuur: (to: string, mail: { subject: string, text: string }, idempotencyKey: string) => Promise<{ kind: "sent", id: string | null } | { kind: "mislukt", reden: string }>,
  *   schrijf: (run: Parameters<typeof buildSql>[0]) => Promise<void>,
  *   adres?: string | null,
@@ -201,6 +204,20 @@ export async function controleer(deps) {
     notities.push(`back-up niet nagekeken: ${schoon(e instanceof Error ? e.message : String(e), 120)}`);
   }
 
+  // Backlog 98: geschatte egress van de laatste 24 uur; als regel in de mail en een alarm boven 4 GB per 30 dagen
+  if (deps.egress) {
+    try {
+      const s = await deps.egress();
+      regels = [...regels, egressRegel(s)];
+      const a = egressAlarm(s, (lees.gemeld ?? []).some((g) => g.sleutel === "egress"));
+      if (a) alarmen.push(a);
+    } catch (e) {
+      // Niet geschat is niet opgelost: een open egress-alarm blijft staan
+      alarmen.push(...(lees.gemeld ?? []).filter((a) => a.sleutel === "egress"));
+      notities.push(`egress niet geschat: ${schoon(e instanceof Error ? e.message : String(e), 120)}`);
+    }
+  }
+
   // Zelfde vorm als wat in alarm_run komt, zodat een sleutel van nu gelijk is aan die van de vorige run
   const schoon_ = alarmen.map(schoonAlarm);
   alarmen.length = 0;
@@ -219,7 +236,7 @@ export async function controleer(deps) {
 
   const run = { health, alarmen, mail: uitkomst.mail, nieuw: v.nieuw.length, opgelost: v.opgelost.length, reden: uitkomst.reden };
   if (!deps.droog) await deps.schrijf(run);
-  return { ...run, verschil: v, onderwerp: mail?.subject ?? null, zouMailen: !!mail && !!deps.droog && !!adres, notities };
+  return { ...run, verschil: v, onderwerp: mail?.subject ?? null, zouMailen: !!mail && !!deps.droog && !!adres, notities, regels };
 }
 
 /** SQL via web/scripts/sql.sh; geeft de rijen van de laatste uitvoer terug */
@@ -279,6 +296,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
         const uit = execFileSync("gh", ["api", `repos/${REPO}/actions/workflows/backup.yml/runs?status=completed&per_page=10`], { encoding: "utf8", timeout: 30_000 });
         return JSON.parse(uit).workflow_runs ?? [];
       },
+      egress: () => haalSchatting(fetch, process.env.SUPABASE_ACCESS_TOKEN ?? ""),
       stuur,
       schrijf: async (run) => void sql(buildSql(run)),
       adres: process.env.ALARM_TO || null,
@@ -291,6 +309,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     for (const a of uit.alarmen) console.log(`  ${v.nieuw.includes(a) ? "nieuw" : "open "}  ${a.bericht}`);
     for (const a of v.opgelost) console.log(`  weg    ${a.bericht}`);
     for (const n of uit.notities) console.log(`  let op: ${n}`);
+    for (const r of uit.regels.filter((r) => r.startsWith("Supabase-egress"))) console.log(`  ${r}`);
     process.exit(uit.mail === "mislukt" ? 1 : 0);
   } catch (e) {
     console.error(`alarm: run mislukt: ${e instanceof Error ? e.message : String(e)}`);
