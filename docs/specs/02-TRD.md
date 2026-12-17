@@ -137,10 +137,30 @@ omgevingsvariabelen en waar elk geheim staat: `web/.env.example`.
 | Eerste weergave plekpagina op 4G | < 2,5 s (LCP), CLS < 0,1 |
 | Zoekresultaten na filteren | < 100 ms (filtering in de browser op samenvattingen) |
 | Versheid van data op de site | ≤ enkele minuten (cacheprofiel `plekken`, 5 minuten); wijzigingen in beheer direct (`revalidateTag`) |
+| Dataverkeer uit Supabase (egress) | Ruim onder 5 GB per factureringsperiode (Gratis-plan). Een query haalt alleen de rijen en kolommen op die de pagina toont; nooit honderden rijen om er een paar te laten zien (backlog 98) |
 | Website-gegevens | Elke plek met website minstens één keer per volledige ronde gelezen (±4 uur per ronde) |
 | OSM | Elke provincie eens per 7 dagen |
 | Beschikbaarheid | Vercel en Supabase gratis niveau, geen SLA; terugval op de snapshot als Supabase onbereikbaar is. Eén plek die bij een storing niet in de snapshot staat, geeft een fout en geen 404 (`withFallbackRow` in `lib/fallback.ts`, backlog 81): de snapshot is kleiner dan de live data, dus "niet in de snapshot" is geen bewijs dat de plek niet bestaat |
 | Back-up | Op het gratis niveau niet zelf terug te zetten via het dashboard (check de actuele voorwaarden van Supabase). Maak daarom zelf kopieën: `pg_dump` van de database en `export_snapshot()` + `web/scripts/write_snapshot.py` voor de snapshot in de repo |
+
+## Cache- en egressbeleid (backlog 98, 17 december 2026)
+
+- **Waar het verkeer zit:** bijna alle Supabase-egress komt van de site zelf (server-side rendering op Vercel), niet
+  van CI (offline build, gemockte e2e) of scripts. Supabase stuurt gzip; tel in gzip-bytes.
+- **`use cache` is per instantie:** op Vercel blijft de in-memory `use cache` niet tussen verzoeken of instanties
+  bewaard (`node_modules/next/dist/docs/.../use-cache.md`). Wat per verzoek rendert (zoeken met `connection()`) of
+  bij elke ISR-verversing (plekpagina's, elke 5 minuten bij bezoek) vraagt Supabase dus opnieuw. Elke query moet
+  daarom klein zijn: alleen de rijen die de pagina toont.
+- **Plekken in de buurt:** eerst `id, lat, lng` in een vak van ±0,1° × ±0,16°, alleen bij te weinig bewijsbaar
+  dichtste plekken het vak van ±0,5° × ±0,8°; daarna alleen de gekozen plekken volledig (`lib/nearby-rings.ts`).
+  Zelfde uitkomst als het oude grote vak; ±2,5 kB in plaats van ±99 kB gzip per plekpagina.
+- **Versheid gaat voor:** cacheduur van plekgegevens blijft 5 minuten (`plekken`), de scraper ververst elk half uur,
+  beheer ververst direct (`revalidateTag`). Een gedeelde cache (Vercel Data Cache via `fetch` met `next.revalidate`
+  en tags, of `use cache: remote`) mag alleen met dezelfde 5 minuten en tag `places`, zodat een vertrektijd nooit
+  langer oud blijft. Die cache telt op Vercel in eenheden van 8 kB per lezing en schrijving; de gratis grens van
+  Hobby staat niet in de gelezen documentatie, dus eerst meten voordat de volledige lijst (2,4 MB ruw) erin gaat.
+- **CDN:** `/api/places` en `/api/places/suggest` hebben `s-maxage=300, stale-while-revalidate=86400`; de bbox wordt
+  op een raster van 0,25° afgerond en begrensd tot rond Nederland, `places_in_bbox` heeft `limit 5000`.
 
 ## Omgevingen en oplevering
 

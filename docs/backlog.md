@@ -73,6 +73,61 @@ Elke taak: bewijs in de PR-beschrijving, tests, docs bijgewerkt in dezelfde comm
 | 89 | **De gewone lezer beschermen tegen te grote pagina's** (rest van `web_stuck`, zie "Opgemerkt") | Op 12 december bleef `web_stuck` op 1 door de startpagina van Vierdaagsecamping Warmoes (2,0 MB HTML; `pipeline` stopte keer op keer op "CPU Time exceeded"); de oplossing van #358 sluit de rij af, maar een volgende grote pagina geeft hetzelfde. Zit zo'n plek in een batch met andere, dan stopt de CPU-grens ook die lezingen (afgeleid uit de code, niet gemeten) | `web/supabase/functions/pipeline/` (paginalimiet vóór het ontleden), test; uitrol door de orchestrator | HTML boven een vaste grens (kies uit de code en meet op de Warmoes-pagina) wordt afgekapt of overgeslagen met een regel in `sources`, nooit stil; test met een grote pagina; `web_stuck` blijft 0; pipeline-versie in het implementatieplan | M | niets |
 | 71 | **`LANCERING.md` op de stand van 14 december, en opnieuw op 18 december** (laatste stand vóór de bevriezing) | Alleen `health()`, `gh api`, curl en `npm test` van die dag. Bekend afwijkend: de Spelregels onderaan zeggen dat alles rechtstreeks naar `main` gaat en `acceptatie` vervallen is (README 164); de kop zegt "Bijgewerkt 10 december" | `docs/LANCERING.md` | Elk getal met datum en bron; Spelregels kloppen met de werkwijze (`acceptatie` is de basis, dagelijkse doorzet); blokkades 1 tot en met 4 opnieuw nagelopen; geen 🔄 zonder wat er nog mist | S | niets (14 december) |
 | 78 | **Lab-meting op productie vóór de bevriezing** (16 of 17 december, na de doorzet van de dag ervoor) | Stand 11 december ([verslag](lab-meting-2026-12-11-productie.md)): start 2,0 s, zoeken 2,55 s (net erboven), plekpagina 2,8 en 2,9 s, Mijn reis 2,6 en 2,8 s; LANCERING 3.3 staat daarom op 🔄 en P26 wacht op de vraag of de plekpagina nog wat wordt. Na 19 december mogen alleen fixes | `web/scripts/lab-meting.mjs`, nieuw `docs/lab-meting-2026-12-<dag>-productie.md`, `docs/LANCERING.md` 2.3 en 3.3 | Zes pagina's, terugkerend en eerste bezoek, naast 11 december; CLS en axe; productie-controle van `app_logs` sinds de uitrol; LANCERING 3.3 bijgewerkt | S | doorzet van de dag ervoor (P21) |
+| 98 | **Egress onder 5 GB** (Supabase Gratis-plan: 10,6 van 5 GB in de huidige cyclus; vanaf 16 januari 2027 beperkt als het zo blijft) | Gemeten 17 december, zie "Taak 98: meting" hieronder: driekwart van het dataverkeer was het blok "Plekken in de buurt" op de plekpagina (gemiddeld 506 volledige rijen, ±99 kB gzip, voor zes kaarten; 126.830 keer sinds 10 oktober). Bijna alles komt van de site zelf op Vercel (server-side rendering), niet van CI of scripts | `web/src/lib/places.ts`, `web/src/lib/nearby-rings.ts` (nieuw), `web/tests/nearby-rings.test.ts`; daarna een meetscript naast `web/scripts/alarm.mjs` | Buurplekken exact gelijk, maar eerst alleen id en ligging in een klein vak en daarna zes volledige rijen; prognose onder 2 GB per 30 dagen bij het verkeer van oktober tot december; meetscript met alarm boven 4 GB per cyclus | M | niets | **Deel 1 gebouwd 17 december (bouwer, PR "Backlog 98 egress: buurplekken"): live op 15 plekken nagerekend, 15 keer dezelfde buurplekken, ruw 412 kB naar 7,9 kB per plekpagina (52 keer minder). Open: meetscript en alarm (deel 2), de volledige lijst van de zoekpagina's (deel 3).** |
+
+### Taak 98: meting van 17 december 2026 (Supabase-egress)
+
+Hoe gemeten: `extensions.pg_stat_statements` (teller sinds 10 oktober 2026, 68 dagen) met `web/scripts/sql.sh`; de
+grootte per aanroep met `curl` op dezelfde PostgREST-adressen, zonder en met gzip (de server op Vercel krijgt gzip:
+Node stuurt `accept-encoding: gzip, deflate` en Supabase antwoordt met `content-encoding: gzip`, nagemeten); de herkomst
+met de Supabase-logs (`logs`, bron `edge_logs`, velden `request.cf.asOrganization` en `request.headers.user_agent`;
+het Gratis-plan bewaart ze ongeveer een dag, dus alleen 16 december 20:00 UTC tot 17 december 20:00 UTC). Geen
+`Prefer: count=exact` in de site (één query met telling, 97 keer, uit een script).
+
+| Waar (code) | Kolommen | Rijen per aanroep | Aanroepen sinds 10 okt | Per aanroep (ruw / gzip) | Totaal gzip |
+|---|---|---|---|---|---|
+| Plekpagina, "Plekken in de buurt" (`getNearby`, vak ±0,5° × ±0,8°) | 35 (samenvatting) | gem. 506, max 834 | 126.830 | 506 kB / 99 kB | ±12,6 GB |
+| Volledige lijst (`getSummaries`: zoeken, uitslapers, overige plekken, provincie- en plaatspagina's, `/api/places`, sitemap) | 35 (samenvatting) | 2.495 in 3 pagina's | 23.736 pagina's (±7.900 lijsten) | 2,4 MB / ±440 kB per lijst | ±3,5 GB |
+| Plekpagina zelf (`getPlace`) | 52 (alles) | 1 | 127.663 | 2,8 kB / ±1 kB | ±0,13 GB |
+| Sitemap (`getSlugs`) | 5 | 2.495 in 3 pagina's | 3.063 pagina's | 159 kB / 27 kB per pagina | ±0,08 GB |
+| "Laatste update" (`getLastUpdate`) | 1 | 1 | 3.630 | < 1 kB | verwaarloosbaar |
+| Kaart per gebied (`/api/places?bbox`, RPC `places_in_bbox`) | 35 | wisselend | staat niet in de top 25 | n.v.t. | verwaarloosbaar |
+| Scripts en lab (`google-ratings.mjs`, `google-discover.mjs`, `refresh-snapshot.mjs`, `steekproef.mjs`) | 4 tot 52 | 2.495 | tientallen (87, 97, 30, 22) | | < 0,05 GB |
+
+Samen ±16 GB gzip in 68 dagen, ±7 GB per 30 dagen gemiddeld; de huidige cyclus (10,6 GB) viel samen met de drukke
+dagen van 11 tot en met 14 december. Het begin van de cyclus staat niet in de Management API: onbekend.
+
+**Wie vraagt het op (logs, 24 uur tot 17 december 20:00 UTC, 2.719 verzoeken):** 1.828 van Vercel (`node`, de site
+zelf op de server), 630 van de edge functions van Supabase (`Deno`, de pipeline), 209 van Microsoft (GitHub Actions en
+browsers van beheer), 181 browsers. Op `places`: 620 van Vercel (300 buurplekken, 299 plekpagina's, 3 volledige
+lijsten), 42 van AWS Frankfurt (`node`, ook de site), 3 van Microsoft. Op 16 december van 20:07 tot 20:41 UTC kwam de
+volledige lijst 808 keer binnen vanaf drie AWS-adressen in Frankfurt (`node`), zonder deployment op dat moment
+(Vercel-lijst): dynamische zoekpagina's op de server, waar de in-memory `use cache` niet tussen instanties gedeeld
+wordt (`web/AGENTS.md`, docs `use-cache.md`: "Serverless: cache entries typically don't persist across requests").
+CI bouwt offline (`build:offline`) en de e2e mockt Supabase, dus CI en scripts zijn samen hooguit enkele procenten.
+Bots versus echte bezoekers is niet te scheiden: de server vraagt Supabase namens beide en de Vercel-logs van een
+Hobby-project gaan maar een uur terug (Observability Plus is nodig voor meer): onbekend.
+
+**Besparing, uitgerekend (gzip):**
+
+| Ingreep | Voor | Na | Per week bij het gemiddelde sinds 10 oktober (13.000 buurplek-aanroepen) | Per week bij 17 december (2.100) |
+|---|---|---|---|---|
+| Deel 1: buurplekken eerst id en ligging in een vak van ±0,1° × ±0,16° (gem. 36 rijen, 98,4% klaar), anders het oude vak; daarna 6 volledige rijen | ±99 kB | ±2,5 kB (ruw 412 naar 7,9 kB, live op 15 plekken) | **±1,26 GB minder** | ±0,20 GB minder |
+| Deel 3 (open): volledige lijst gedeeld cachen tussen instanties | ±440 kB per lijst, ±800 lijsten per week | afhankelijk van de cache | tot ±0,35 GB minder | |
+
+Prognose na deel 1: ±0,45 GB per week (±1,9 GB per 30 dagen) bij hetzelfde verkeer, waarvan driekwart de volledige
+lijst. Tien keer zoveel bezoekers op de plekpagina's kost daarna ±0,2 GB per week extra; de zoekpagina's schalen
+harder (elke serverrender zonder warme cache kost ±440 kB), daarom deel 3.
+
+**Vertrektijd en versheid:** niets aan de cacheduur veranderd: de plekgegevens blijven 5 minuten vers (`plekken`), de
+scraper ververst elk half uur, beheer ververst direct. Een gedeelde cache voor deel 3 krijgt dezelfde 5 minuten en
+de tag `places`, zodat een vertrektijd nooit langer oud blijft dan nu.
+
+**Wat Patrick na de uitrol kan controleren:** Supabase, Settings, Usage, Egress. De teller loopt per
+factureringsperiode; na de merge naar `main` hoort de dagelijkse aanwas zichtbaar te dalen (bij 17 december van ±35
+MB naar ±10 MB per dag; op drukke dagen meer). In de SQL-editor: `select calls from extensions.pg_stat_statements
+where query like '%"lat" >= $2%' and query like '%price_extras%'` stijgt dan niet meer (het vak vraagt nu alleen
+`id, lat, lng`; de zes volledige rijen komen met `id = any(...)`).
 
 ### Beheerdashboard (voorrang 2, [`admin-redesign.md`](admin-redesign.md))
 

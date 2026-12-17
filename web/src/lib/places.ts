@@ -5,6 +5,7 @@ import { distanceKm } from "./geo";
 import { departureKind, inDepartureGroup, isOpenOn, type DepartureFacts } from "./search";
 import { PRERENDER_LIMIT, rankForPrerender } from "./prerender";
 import { inBbox, type Bbox } from "./bbox";
+import { nearestIds } from "./nearby-rings";
 import { cleanDescription } from "./description";
 import { rankPhotos } from "./photos";
 import { fetchAllPages } from "./paging";
@@ -315,19 +316,29 @@ export async function getTopPlaceSlugs(limit = PRERENDER_LIMIT): Promise<string[
   return rankForPrerender(await getSummaries(), limit).map((p) => p.slug);
 }
 
-/** Plekken in de buurt: alleen een vak rond de plek ophalen (±55 km), niet de hele lijst */
+/**
+ * Plekken in de buurt (binnen ±55 km). Eerst alleen id en ligging in een klein vak, alleen bij te weinig plekken het
+ * grote vak; daarna alleen de gekozen plekken volledig (lib/nearby-rings.ts). Vroeger kwamen hier gemiddeld 506 volledige
+ * rijen binnen (±99 kB) voor zes kaarten: driekwart van het Supabase-dataverkeer (backlog 98).
+ */
 export async function getNearby(place: Pick<Place, "id" | "lat" | "lng">, limit = 6) {
   "use cache";
   cacheTag("places");
   const { website_photos } = await getSettings();
-  const box =
-    `lat=gte.${(place.lat - 0.5).toFixed(3)}&lat=lte.${(place.lat + 0.5).toFixed(3)}` +
-    `&lng=gte.${(place.lng - 0.8).toFixed(3)}&lng=lte.${(place.lng + 0.8).toFixed(3)}`;
   const r = await withFallback(
-    async () =>
-      (await rest<Record<string, unknown>>(`places?select=${SUMMARY_COLUMNS}&status=eq.published&${box}`, { all: false })).map(
-        (r) => toSummary(normalize(toCamel<Place>(r), website_photos)),
-      ),
+    async () => {
+      const ids = await nearestIds({ id: place.id, lat: place.lat, lng: place.lng }, limit, async (box) =>
+        (await rest<{ id: string; lat: number | string; lng: number | string }>(`places?select=id,lat,lng&status=eq.published&${box}`, { all: false })).map(
+          (row) => ({ id: row.id, lat: Number(row.lat), lng: Number(row.lng) }),
+        ),
+      );
+      if (!ids.length) return [];
+      return (
+        await rest<Record<string, unknown>>(`places?select=${SUMMARY_COLUMNS}&status=eq.published&id=in.(${ids.map((x) => x.id).join(",")})`, {
+          all: false,
+        })
+      ).map((r) => toSummary(normalize(toCamel<Place>(r), website_photos)));
+    },
     () => SNAP.places.map((p) => toSummary(normalize(p, website_photos))),
   );
   setLife(r, "plekken");
