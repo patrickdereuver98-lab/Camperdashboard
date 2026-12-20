@@ -81,3 +81,11 @@ Op 2 november 2026 toegevoegd (verzoek eigenaar, marketingplan `docs/marketing/p
 meegeleverde muziek of Hyperframes. Huisregels die voorgaan staan in `.claude/skills/brag-slim/VRIJSTAAN.md`.
 De volledige `/brag` (met Hyperframes en muziek, ±20 MB) is bewust niet overgenomen; de Studio in het dashboard
 gebruikt dezelfde werkwijze (HTML met tijdlijn, Chromium, ffmpeg) zonder extra pakket.
+
+## ECC-plugin (20 december 2026)
+
+- `ecc@ecc` uit marketplace `affaan-m/ECC` (v2.2.3, MIT) staat aan via `extraKnownMarketplaces` en `enabledPlugins` in
+  `.claude/settings.json`, zodat ook cloud-sessies hem laden.
+- Gecontroleerd: de hooks doen geen netwerkverkeer naar derden en wissen alleen eigen tijdelijke bestanden. Standaardprofiel
+  `standard` bevat wel `gateguard-fact-force` (blokkeert edits tot feiten zijn onderzocht) en `config-protection`
+  (blokkeert wijzigingen aan lint-configs); dat remt de autopilot. Daarom staat `ECC_HOOK_PROFILE=minimal` in `env`.
