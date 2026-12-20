@@ -30,6 +30,18 @@
     ]
   },
   "env": {
-    "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "2"
+    "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "2",
+    "ECC_HOOK_PROFILE": "minimal"
+  },
+  "extraKnownMarketplaces": {
+    "ecc": {
+      "source": {
+        "source": "github",
+        "repo": "affaan-m/ECC"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "ecc@ecc": true
   }
 }
