@@ -1,6 +1,6 @@
 import { bearer } from "@/lib/dependency-log";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/env";
-import { GEMINI_DEFAULT_MODEL, geminiJson } from "@/lib/gemini";
+import { GEMINI_DEFAULT_MODEL, aiUit, geminiJson } from "@/lib/gemini";
 import { CHANNELS, CONTENT_SCHEMA, PILLARS, SYSTEM, checkContent, contentPrompt, parseVariants } from "@/lib/marketing/content";
 import type { Channel, Pillar } from "@/lib/marketing/db-types";
 import { parseFacts } from "@/lib/marketing/facts";
@@ -19,6 +19,7 @@ export async function POST(request: Request) {
   if (limited) return limited;
   const token = bearer(request.headers);
   if (!token) return Response.json({ error: "Log in als beheerder" }, { status: 401 });
+  if (aiUit()) return Response.json({ error: "AI staat uit (AI_UIT=1)" }, { status: 503 });
   const key = process.env.GEMINI_API_KEY;
   if (!key) return Response.json({ error: "GEMINI_API_KEY ontbreekt op de server" }, { status: 503 });
 

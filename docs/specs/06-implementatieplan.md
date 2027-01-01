@@ -612,6 +612,10 @@ Bewust niet weggehaald: `lib/push.ts` (clientkant van de pushmelding; de drukte 
 blijven voor later, besluit 27 november), losse beheerscripts in `web/scripts/` die in de handleiding staan, en
 exports die alleen intern gebruikt worden (alleen het woord `export` weghalen geeft veel conflicten met de open PR's).
 
+## Kostenstop 1 januari 2027 ✅
+
+- Workflows `google-cijfers` (Places API, dagelijks 250 plekken) en `ai-dependency-triage` (Gemini) staan uit op GitHub (handmatig aan te zetten). Noodschakelaar `AI_UIT=1` voor de overige Gemini-aanroepen (mail van eigenaren, Mission Control, edge function `pipeline`); sleutels blijven staan.
+
 ## Marktanalyse 3 december 2026: opvolging
 
 Besluiten van Patrick na de marktanalyse (README 156 tot 158).
