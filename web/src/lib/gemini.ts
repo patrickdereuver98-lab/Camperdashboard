@@ -5,6 +5,9 @@
  * server; het model is instelbaar met GEMINI_MODEL, omdat Google oudere Flash-modellen uitfaseert.
  */
 
+/** Noodschakelaar (1 januari 2027): met AI_UIT=1 doet de site geen enkele betaalde AI-aanroep. De sleutel blijft staan. */
+export const aiUit = () => process.env.AI_UIT === "1";
+
 export const GEMINI_DEFAULT_MODEL = "gemini-2.5-flash";
 
 type Options = {
@@ -40,6 +43,7 @@ export function isTemporaryAiError(e: unknown): boolean {
 
 /** Eén aanroep met een JSON-schema; geeft de ruwe JSON-tekst terug of gooit een GeminiError */
 export async function geminiJson(key: string, model: string, text: string, o: Options): Promise<string> {
+  if (aiUit()) throw new GeminiError("AI staat uit (AI_UIT=1)", false);
   let res: Response;
   try {
     res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {

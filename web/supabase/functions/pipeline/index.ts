@@ -724,6 +724,7 @@ async function aiReadOne(key: string, p: AiRow) {
  * poging terug ("limiet:") en wacht de lease van een uur af.
  */
 async function runAi(n: number) {
+  if (Deno.env.get("AI_UIT") === "1") return { skipped: "AI_UIT=1: AI staat uit" };
   const key = Deno.env.get("GEMINI_API_KEY");
   if (!key) return { skipped: "GEMINI_API_KEY ontbreekt in de edge-geheimen" };
   const { data: batch, error } = await db.rpc("next_ai_batch", { p_limit: n });
@@ -790,6 +791,7 @@ async function reviewReadOne(key: string, p: ReviewBatchRow) {
 }
 
 async function runReviews(n: number) {
+  if (Deno.env.get("AI_UIT") === "1") return { skipped: "AI_UIT=1: AI staat uit" };
   const key = Deno.env.get("GEMINI_API_KEY");
   if (!key) return { skipped: "GEMINI_API_KEY ontbreekt in de edge-geheimen" };
   const { data: batch, error } = await db.rpc("next_review_batch", { p_limit: n });

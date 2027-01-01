@@ -2,6 +2,7 @@ import { bearer } from "@/lib/dependency-log";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/env";
 import { rateLimited } from "@/lib/rate-limit";
 import { GEMINI_DEFAULT_MODEL, askGemini, triageText } from "@/lib/update-triage";
+import { aiUit } from "@/lib/gemini";
 
 type Row = {
   id: string;
@@ -26,6 +27,7 @@ export async function POST(request: Request) {
   if (limited) return limited;
   const token = bearer(request.headers);
   if (!token) return Response.json({ error: "Log in als beheerder" }, { status: 401 });
+  if (aiUit()) return Response.json({ error: "AI staat uit (AI_UIT=1)" }, { status: 503 });
   const key = process.env.GEMINI_API_KEY;
   if (!key) return Response.json({ error: "GEMINI_API_KEY ontbreekt op de server" }, { status: 503 });
 
