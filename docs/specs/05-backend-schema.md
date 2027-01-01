@@ -387,6 +387,13 @@ herlees-portie 4 was dat 33 van de 36 wis-voorstellen). Regel, tijd en notitie b
 `20261120500000`; `sources.vertrekzin_niet_gelezen` krijgt het tijdstip, zodat die plekken te tellen zijn, en verdwijnt
 bij de volgende lezing zonder de vlag (een haperende lezing laat het staan). Staat de zin er wel, of is er niets te
 controleren (geen notitie, of alleen een eigen zin van de pipeline), dan blijft het voorstel zoals voorheen.
+Sinds migratie `20261213200000_vertrekzin_bronpagina` (backlog 95) bewaart `apply_scrape` bij een gelezen vertrekregel
+`sources.vertrekzin_bron` = `{url, notitie, at}`: het adres van de pagina met de bronzin (`_vertrekzin_url` van de
+pipeline), de eerste 120 tekens van de notitie waar het bij hoort en het tijdstip. Alleen als de notitie van die
+lezing ook opgeslagen wordt (niet bij een notitie onder beheer of een regel die bleef staan). Mist een latere lezing de
+zin, dan haalt de pipeline die pagina gericht op (alleen op de eigen site, binnen de 45 s; de stealth-lezer haalt
+niets): gelezen betekent geen vlag, dus een wis-voorstel als de zin weg is, of de regel weer gelezen; niet te halen of
+een notitie die niet meer zo begint betekent de vlag zoals bij 82.
 Staat de scraper stil, dan zegt `health()` waarom: `scrape_paused` (taken `scrape` en `scrape-refresh` uit) en
 `rem_paused_at` (laatste pauze door de herlees-rem in `app_logs`), migratie `20261203200000`, README 155.
 Per leeskanaal (migratie `20261210040000_leeskanalen`, sprintplan D2): `private.leeskanalen()` geeft `web_last` (laatste

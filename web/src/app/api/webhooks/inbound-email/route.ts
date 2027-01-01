@@ -1,5 +1,5 @@
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/env";
-import { GEMINI_DEFAULT_MODEL, isTemporaryAiError } from "@/lib/gemini";
+import { GEMINI_DEFAULT_MODEL, aiUit, isTemporaryAiError } from "@/lib/gemini";
 import {
   type Inbound,
   type OwnerReply,
@@ -90,6 +90,9 @@ export async function POST(request: Request) {
   if (body && looksLikeOptOut(body)) {
     // Afmelden hangt nooit van een AI-antwoord af
     reply = { ...reply, intent: "unsubscribe", summary: "Wil geen mail meer." };
+  } else if (body && aiUit()) {
+    // Noodschakelaar: de mail wordt ongelezen bewaard, zonder AI-aanroep
+    reply = UNREAD_REPLY;
   } else if (body) {
     const key = process.env.GEMINI_API_KEY;
     if (!key) return Response.json({ error: "GEMINI_API_KEY ontbreekt op de server" }, { status: 503 });
